@@ -5,7 +5,7 @@ React 19, TypeScript, TanStack Query, Vite, Tailwind CSS и unlikely-ui; Go API 
 
 Сайт: [campus.kreoniz.ru](https://campus.kreoniz.ru).
 
-[Проморолик «На кофе между парами?»](media/campus-promo.mp4) · 30 секунд.
+[Проморолик «У тебя когда окно?»](media/campus-promo-v2.mp4) · 26 секунд.
 
 ## Запуск
 

@@ -124,3 +124,23 @@ header avatar and closing M2 illustration use the project artwork documented abo
 Use case: photorealistic-natural. Make a single landscape 3:2 editorial photograph for a Russian university students' short film about finding a shared coffee break. Bird's-eye, direct flash plus long afternoon sunlight on a warm putty-gray speckled laminate cafeteria table. At center-right two different young adults' hands from OPPOSITE edges bring two simple takeaway cups very close together, caught a split second before a toast. One pale mint ribbed cuff enters from the bottom left, one dark aubergine jacket sleeve enters from the upper right. Top view into the coffees, one deep black americano with a thin amber crema ring and one flat white with a small delicate rosetta. Plain cream rolled paper rims and plain paper cup walls, no lids. A sliver of squared cream exercise notebook with faint pencil geometry and an apple-green gel pen near the upper left frame boundary. Composition is tightly and organically cropped, the pair of coffees is unmistakably the subject. Strong solid diagonal shadows and a pool of real warm sunlight. Touches of 35 mm color negative grain, warm highlights, natural skin texture, sharp beautiful coffee and hands. Art-directed student magazine photography, expressive, unposed, tactile. Confident muted sage and butterscotch palette with dark inky shadows. Fill frame with the photograph. No faces, no letters, no words, no graphic overlays, no typography, no logos, no jewelry focus, no artificial light leaks or film borders.
 
 </details>
+
+## «У тебя когда окно?» promotional film
+
+The [second cut](../media/campus-promo-v2.mp4) runs for 26.4 seconds at
+60 frames per second. It follows one question from a friend's message through
+the Campus calendar to a shared coffee break. The search results, four
+lessons, free interval and comparison address come from the app running on
+fictional schedule data. The paper ticket and chat conversation are motion
+graphics. The closing QR code encodes the public Campus home page.
+
+The film titles, messages and captured interface all use Onest. The font is
+rasterized into the video. [Onest and its SIL Open Font License](https://github.com/google/fonts/tree/main/ofl/onest)
+
+The soundtrack combines a recorded acoustic guitar loop with percussion cut
+from a recording of an espresso cup and teaspoon. Both recordings are CC0 and
+were edited and mixed for this cut. [Guitar by deadrobotmusic](https://freesound.org/people/deadrobotmusic/sounds/548260/) · [Cup and spoon by KaleidacousticsAudio](https://freesound.org/people/KaleidacousticsAudio/sounds/627649/)
+
+The phone photograph and the two isolated hands holding coffee were made with
+the built-in ImageGen tool. The phone screen was composited for the film and
+each hand was animated separately. [Production prompts](assets/campus-promo-v2-prompts.txt)
