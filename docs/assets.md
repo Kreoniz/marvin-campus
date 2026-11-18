@@ -106,3 +106,21 @@ subtitle, badge and sticker. The exact [text edit prompt](assets/campus-name-pro
 is retained. `public/social/og-campus-v1.jpg` is the resized 1200×630 JPEG export
 with embedded metadata stripped. Existing mascot and installation artwork is
 retained; earlier preview files remain available at their existing URLs.
+
+## «На кофе между парами?» promotional film
+
+The [30-second film](../media/campus-promo.mp4) uses the Campus interface with
+fictional lessons for the two groups from the app's built-in example. Campus
+calculated the 12:00–12:45 shared window and produced the comparison link shown
+in the conversation. The closing QR code points to the public home page.
+
+The coffee photograph was generated with the built-in ImageGen tool. The
+instrumental score and interface sounds were synthesized for the film. The
+header avatar and closing M2 illustration use the project artwork documented above.
+
+<details>
+<summary>Coffee photograph generation prompt</summary>
+
+Use case: photorealistic-natural. Make a single landscape 3:2 editorial photograph for a Russian university students' short film about finding a shared coffee break. Bird's-eye, direct flash plus long afternoon sunlight on a warm putty-gray speckled laminate cafeteria table. At center-right two different young adults' hands from OPPOSITE edges bring two simple takeaway cups very close together, caught a split second before a toast. One pale mint ribbed cuff enters from the bottom left, one dark aubergine jacket sleeve enters from the upper right. Top view into the coffees, one deep black americano with a thin amber crema ring and one flat white with a small delicate rosetta. Plain cream rolled paper rims and plain paper cup walls, no lids. A sliver of squared cream exercise notebook with faint pencil geometry and an apple-green gel pen near the upper left frame boundary. Composition is tightly and organically cropped, the pair of coffees is unmistakably the subject. Strong solid diagonal shadows and a pool of real warm sunlight. Touches of 35 mm color negative grain, warm highlights, natural skin texture, sharp beautiful coffee and hands. Art-directed student magazine photography, expressive, unposed, tactile. Confident muted sage and butterscotch palette with dark inky shadows. Fill frame with the photograph. No faces, no letters, no words, no graphic overlays, no typography, no logos, no jewelry focus, no artificial light leaks or film borders.
+
+</details>
