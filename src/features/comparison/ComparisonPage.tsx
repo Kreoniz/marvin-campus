@@ -12,6 +12,7 @@ import { scheduleNavigation } from '../../lib/keyboard.ts';
 import { monday, omskToday } from '../../lib/dates.ts';
 import useScheduleHotkeys from './model/use-schedule-hotkeys.ts';
 import SiteHeader from '../../app/ui/SiteHeader.tsx';
+import ReleaseNotesDialog from '../../app/ui/ReleaseNotesDialog.tsx';
 import GroupPicker, { GroupPickerTrigger } from '../groups/ui/GroupPicker.tsx';
 import ComparisonToolbar from './ui/ComparisonToolbar.tsx';
 import ComparisonStatus from './ui/ComparisonStatus.tsx';
@@ -595,7 +596,8 @@ export default function ComparisonPage({
               </>
             )}
           </main>
-          <footer className="app-footer my-4 flex justify-end text-[11px] text-u-muted compact:text-[10px]">
+          <footer className="app-footer my-4 flex flex-wrap items-center justify-between gap-x-3 text-[11px] text-u-muted compact:text-[10px]">
+            <ReleaseNotesDialog />
             <a
               className="inline-flex items-center gap-[5px] no-underline hover:underline"
               href={vucOnly ? 'https://vuc.omgtu.ru' : 'https://rasp.omgtu.ru'}
