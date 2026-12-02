@@ -37,6 +37,7 @@ import { useResourceInspector } from '../../resources/ResourceInspector.tsx';
 import LessonDocument from '../../resources/LessonDocument.tsx';
 import { scheduleLabels } from '../../../lib/selection-labels.ts';
 import MilitaryPreview from '../../resources/MilitaryPreview.tsx';
+import MilitaryInline from '../../resources/MilitaryInline.tsx';
 
 interface LessonCardProps {
   block: LessonBlock;
@@ -105,7 +106,7 @@ export default function LessonCard({
   const hasGroup = members.some(isGroup);
   const events = block.parallel ?? [lesson];
   const military =
-    hasGroup && events.every((event) => isMilitaryPreparation(event.subject));
+    hasGroup && events.some((event) => isMilitaryPreparation(event.subject));
   const audience = compactAudience(events);
   const badges = [
     ...new Map(
@@ -150,6 +151,7 @@ export default function LessonCard({
   const long = lesson.end - lesson.start >= 240;
   const [memberCapacity, setMemberCapacity] = useState(1);
   const [memberColumns, setMemberColumns] = useState(1);
+  const [inlineEntries, setInlineEntries] = useState(0);
   const memberMetrics = surfaceMembers.map((member) => ({
     label: groupLabel(member),
     saved: savedMember(member),
@@ -160,8 +162,6 @@ export default function LessonCard({
     const trigger = cardTrigger.current;
     if (!trigger || !shared) return;
     const metrics: typeof memberMetrics = JSON.parse(metricsKey);
-    // Measure the heading itself, since long military lessons have a compact
-    // trigger independent of the height of their time interval.
     const context = document.createElement('canvas').getContext('2d');
     const measure = () => {
       if (!trigger.isConnected) return;
@@ -199,7 +199,7 @@ export default function LessonCard({
         1,
         Math.min(3, metrics.length, Math.floor(width / minimum)),
       );
-      const rows = !military && height >= 440 ? 2 : 1;
+      const rows = height >= 440 ? 2 : 1;
       const slots = columns * rows;
       setMemberColumns(columns);
       setMemberCapacity(
@@ -214,7 +214,7 @@ export default function LessonCard({
     observer.observe(trigger);
     void document.fonts.ready.then(measure);
     return () => observer.disconnect();
-  }, [military, shared, metricsKey]);
+  }, [shared, metricsKey]);
   const visibleMembers = surfaceMembers.slice(0, memberCapacity);
   const dimmed = spotlightIds.length > 0 && !spotlight;
   const hiddenMembers = surfaceMembers.filter(
@@ -222,7 +222,7 @@ export default function LessonCard({
   );
   const hiddenSaved = hiddenMembers.some(savedMember);
   const remote = events.every((event) => event.remote);
-  const accessibleLabel = `${formatDay(lesson.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} ${sharedEvent ? (allGroups ? 'Общая пара: ' : 'Одно занятие в нескольких расписаниях: ') : ''}${labels}, ${military && !block.parallel ? 'ВУЦ, ' : ''}${events.map((event) => `${event.subject}, ${event.kind || 'Тип занятия не указан'}, ${room(event)}`).join('; ')}, ${timeLabel(lesson.start)}–${timeLabel(lesson.end)}${block.parallel ? '. Одновременные занятия одного расписания.' : ''}${spotlight ? `. Подсветка: ${spotlights.map((member) => member.label).join(', ')}.` : ''}`;
+  const accessibleLabel = `${formatDay(lesson.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} ${sharedEvent ? (allGroups ? 'Общая пара: ' : 'Одно занятие в нескольких расписаниях: ') : ''}${labels}, ${events.map((event) => `${event.subject}, ${event.kind || 'Тип занятия не указан'}, ${room(event)}`).join('; ')}, ${timeLabel(lesson.start)}–${timeLabel(lesson.end)}${block.parallel ? '. Одновременные занятия одного расписания.' : ''}${spotlight ? `. Подсветка: ${spotlights.map((member) => member.label).join(', ')}.` : ''}`;
   const background = dimmed
     ? block.parallel
       ? 'bg-[repeating-linear-gradient(135deg,var(--lesson-stripe-base)_0_9px,var(--lesson-stripe-accent)_9px_18px)]'
@@ -259,11 +259,6 @@ export default function LessonCard({
     !spotlightIds.includes(scheduleKey(group));
   const participantBackground = (group: Selection, inCard = false) =>
     participantClasses(savedMember(group), memberDimmed(group, inCard));
-  const militarySurface = spotlight
-    ? 'border-(--chip) bg-u-selection text-u-selection-ink'
-    : dimmed
-      ? 'border-u-line-soft bg-u-surface text-u-muted'
-      : 'border-u-line bg-u-surface text-u-ink';
   const [open, setOpen] = useState(false);
   const [compactPopup, setCompactPopup] = useState(false);
   const [hoverSide, setHoverSide] = useState<'left' | 'right'>();
@@ -348,7 +343,7 @@ export default function LessonCard({
   }
   return (
     <div
-      className={`lesson-position absolute z-[2] [container-type:size] ${members.every((member) => member.kind === 'vuc') ? '' : 'motion-safe:animate-lesson-appear'} ${military ? 'before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:border-l-2 before:border-u-muted' : ''}`}
+      className={`lesson-position absolute z-[2] [container-type:size] ${members.every((member) => member.kind === 'vuc') ? '' : 'motion-safe:animate-lesson-appear'}`}
       style={style}
       data-source-member={
         presentationOwner ? scheduleKey(presentationOwner) : undefined
@@ -415,12 +410,7 @@ export default function LessonCard({
       >
         <Popover.Trigger
           ref={cardTrigger}
-          openOnHover={
-            !(
-              hasGroup &&
-              events.some((event) => isMilitaryPreparation(event.subject))
-            )
-          }
+          openOnHover
           delay={100}
           closeDelay={120}
           data-lesson-keys={JSON.stringify(
@@ -446,7 +436,7 @@ export default function LessonCard({
             } as CSSProperties
           }
           data-resource-kind={resourceKind}
-          className={`lesson-card relative flex w-full cursor-pointer flex-col items-stretch justify-start gap-0.5 overflow-hidden rounded-(--u-radius) ${military ? 'military-card max-h-full min-h-[min(100%,44px)]' : 'h-full'} ${compact ? 'p-1' : 'p-[5px]'} [@container(height<36px)]:px-[3px] [@container(height<36px)]:py-0 text-left text-[11px] leading-[1.2] motion-safe:transition-[background-color,border-color,color,--lesson-stripe-base,--lesson-stripe-accent] motion-safe:duration-300 motion-safe:ease-out hover:shadow-[0_0_0_1px_var(--u-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--u-ink) ${military ? militarySurface : resourceSurface && !block.parallel ? `resource-card resource-${resourceKind} bg-u-surface text-u-ink ${border}` : `${background} ${dimmed || shared || allSaved ? 'text-u-ink' : 'text-[#142016]'} ${border}`} ${remote ? 'remote-lesson border-2 border-dashed' : 'border'} ${shared ? 'shared-card' : ''} ${block.parallel ? 'parallel-card' : ''} ${allSaved ? 'saved-card' : ''}`}
+          className={`lesson-card relative flex size-full cursor-pointer flex-col items-stretch justify-start gap-0.5 overflow-hidden rounded-(--u-radius) ${compact ? 'p-1' : 'p-[5px]'} [@container(height<36px)]:px-[3px] [@container(height<36px)]:py-0 text-left text-[11px] leading-[1.2] motion-safe:transition-[background-color,border-color,color,--lesson-stripe-base,--lesson-stripe-accent] motion-safe:duration-300 motion-safe:ease-out hover:shadow-[0_0_0_1px_var(--u-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--u-ink) ${resourceSurface && !block.parallel ? `resource-card resource-${resourceKind} bg-u-surface text-u-ink` : `${background} ${dimmed || shared || allSaved ? 'text-u-ink' : 'text-[#142016]'}`} ${border} ${remote ? 'remote-lesson border-2 border-dashed' : 'border'} ${shared ? 'shared-card' : ''} ${block.parallel ? 'parallel-card' : ''} ${allSaved ? 'saved-card' : ''}`}
           onClick={() => {
             setHovering(false);
             track('lesson_opened', { remote: lesson.remote });
@@ -468,13 +458,10 @@ export default function LessonCard({
             <span
               className={`card-subject min-w-0 flex-1 truncate ${presentationOwner && !compact ? 'text-xs' : 'text-[11px]'} font-bold ${!block.parallel ? '[@container(height>=74px)]:line-clamp-2 [@container(height>=74px)]:whitespace-normal' : ''}`}
             >
-              {military && !block.parallel
-                ? 'ВУЦ'
-                : block.parallel
-                  ? `${events.length} занятия`
-                  : lesson.subject || 'Занятие'}
+              {block.parallel
+                ? `${events.length} занятия`
+                : lesson.subject || 'Занятие'}
             </span>
-            {military && <Icon name="right" size={12} />}
           </span>
           {(military || long || (presentationOwner && !compact)) && (
             <span className="card-time relative z-[1] text-[10px] [@container(height<38px)]:hidden">
@@ -583,29 +570,33 @@ export default function LessonCard({
               )}
             </span>
           ) : null}
-          {!military && (
-            <span
-              className={`card-meta relative z-[1] flex min-w-0 flex-none items-center gap-[3px] text-[10px] [@container(height<52px)]:hidden`}
-            >
-              <span className="card-room min-w-0 flex-1 truncate">
-                {shared && resourceKind === 'auditorium' ? audience : place}
-              </span>
-              {presentationOwner && !shared && saved && (
-                <Icon name="clock" size={10} />
-              )}
-              <span className="kind-badges flex shrink-0 gap-0.5">
-                {badges.map((kind) => (
-                  <Badge
-                    key={kind.label}
-                    className={`kind-badge min-h-0 rounded-[3px] border px-0.5 py-px text-[9px] leading-none font-semibold ${dimmed || resourceSurface || allSaved || shared ? 'border-u-line bg-u-surface text-u-ink' : 'border-[#14201640] bg-[#f7f5ebc9] text-[#142016]'}`}
-                    data-kind={kind.tone}
-                    title={kind.title}
-                  >
-                    {kind.label}
-                  </Badge>
-                ))}
-              </span>
+          <span
+            className={`card-meta relative z-[1] flex min-w-0 flex-none items-center gap-[3px] text-[10px] [@container(height<52px)]:hidden`}
+          >
+            <span className="card-room min-w-0 flex-1 truncate">
+              {shared && resourceKind === 'auditorium' ? audience : place}
             </span>
+            {presentationOwner && !shared && saved && (
+              <Icon name="clock" size={10} />
+            )}
+            <span className="kind-badges flex shrink-0 gap-0.5">
+              {badges.map((kind) => (
+                <Badge
+                  key={kind.label}
+                  className={`kind-badge min-h-0 rounded-[3px] border px-0.5 py-px text-[9px] leading-none font-semibold ${dimmed || resourceSurface || allSaved || shared ? 'border-u-line bg-u-surface text-u-ink' : 'border-[#14201640] bg-[#f7f5ebc9] text-[#142016]'}`}
+                  data-kind={kind.tone}
+                  title={kind.title}
+                >
+                  {kind.label}
+                </Badge>
+              ))}
+            </span>
+          </span>
+          {military && (
+            <MilitaryInline
+              date={lesson.date}
+              onVisibleEntriesChange={setInlineEntries}
+            />
           )}
           {shared && (
             <span
@@ -749,11 +740,14 @@ export default function LessonCard({
                 }}
               />
               <LessonDocument lesson={event} />
-              {hasGroup && isMilitaryPreparation(event.subject) && (
-                <MilitaryPreview date={event.date} />
-              )}
             </div>
           ))}
+          {military && (
+            <MilitaryPreview
+              date={lesson.date}
+              entriesMode={inlineEntries > 0 ? 'collapsed' : 'open'}
+            />
+          )}
           {!block.parallel && participants()}
           {saved && (
             <p className="saved-lesson-note mt-2 mb-1 flex items-baseline gap-1 text-[11px] text-u-muted">

@@ -255,8 +255,8 @@ the visible date/offset across geometry changes. Lane allocation reserves both
 the true interval and the minimum painted height, so short events cannot collide.
 In compact mode, nonoverlapping events from different sources can reuse the same lane. An isolated
 lesson stays compact. Pressing a card highlights it without moving its geometry.
-Calendar positions still represent the actual duration. Military preparation uses
-a small trigger at the start of its interval and a line extending to its end.
+Calendar positions still represent the actual duration. A long military
+preparation card uses that space to show the chosen VUC platoon's lessons.
 Simultaneous distinct lessons of one group use stripes. Saved comparison ranges
 retain their color with dashed edges and a weaker free-window fill. Layers use
 the same usable comparison subset independently of spotlight selection.
@@ -333,10 +333,12 @@ The general calendar still accepts mixed VUC selections. Military-preparation
 lesson details can preview one personally chosen VUC schedule for the same date;
 this preference does not join a comparison or infer a group-to-platoon mapping.
 
-A military-preparation row in List shows its exact interval and participants. It
-opens the same-date preview through a disclosure. Day and Week request the
-preview when the lesson details are opened. The preview has independent
-freshness and retention and uses the personally chosen platoon. Document
+A military-preparation row in List shows its exact interval and participants.
+The personally chosen platoon's lessons are visible once per day next to the
+first such row. In Day and Week, long military preparation cards show as many
+complete platoon lessons as fit and indicate how many more are available.
+The full list is accessible in the grid card's details. The preview has
+independent freshness and retention. Document
 warnings, source intervals, unparsed cells, and the original download remain
 available in details and on the dedicated VUC page. An explicit empty personal
 choice remains empty even if one VUC is in the comparison. Download availability

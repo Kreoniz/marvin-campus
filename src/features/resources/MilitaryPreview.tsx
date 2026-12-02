@@ -16,7 +16,13 @@ function vucPageURL(refs: VucRef[], date: string) {
   );
   return url.pathname + url.search;
 }
-export default function MilitaryPreview({ date }: { date: string }) {
+export default function MilitaryPreview({
+  date,
+  entriesMode = 'open',
+}: {
+  date: string;
+  entriesMode?: 'open' | 'collapsed' | 'hidden';
+}) {
   const id = useId();
   const {
     catalogue,
@@ -152,7 +158,16 @@ export default function MilitaryPreview({ date }: { date: string }) {
               {covered && !unresolved && !lessons.length && (
                 <p className="text-xs">По документу занятий нет.</p>
               )}
-              {entries}
+              {entriesMode === 'collapsed' && lessons.length > 0 ? (
+                <details className="military-full-entries mt-2">
+                  <summary className="min-h-9 cursor-pointer rounded-sm py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-u-ink">
+                    Все занятия на этот день · {lessons.length}
+                  </summary>
+                  {entries}
+                </details>
+              ) : entriesMode === 'open' ? (
+                entries
+              ) : null}
               {hasNotes && (
                 <details className="mt-2 text-xs leading-relaxed">
                   <summary className="min-h-8 cursor-pointer rounded-sm py-1.5 focus-visible:outline-2 focus-visible:outline-u-ink">

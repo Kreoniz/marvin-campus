@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Skeleton } from 'unlikely-ui/skeleton';
 import { agendaIntervals, dayAgenda } from '../../../lib/agenda.ts';
 import { formatDay, timeLabel } from '../../../lib/dates.ts';
@@ -25,44 +25,28 @@ import {
 } from '../../resources/LessonResources.tsx';
 import LessonDocument from '../../resources/LessonDocument.tsx';
 import { scheduleLabels } from '../../../lib/selection-labels.ts';
+import MilitaryInline from '../../resources/MilitaryInline.tsx';
 import MilitaryPreview from '../../resources/MilitaryPreview.tsx';
 import DayEmpty from './DayEmpty.tsx';
 import { isMilitaryPreparation } from '../../../lib/lesson-kind.ts';
 
-function MilitaryAgenda({
-  date,
-  subject,
-  participants,
-  children,
-}: {
-  date: string;
-  subject: string;
-  participants: ReactNode;
-  children: ReactNode;
-}) {
+function MilitaryAgenda({ date }: { date: string }) {
   const [visited, setVisited] = useState(false);
   return (
-    <details
-      className="agenda-military group"
-      onToggle={(event) => {
-        if (event.currentTarget.open) setVisited(true);
-      }}
-    >
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-u-ink [&::-webkit-details-marker]:hidden">
-        <span className="shrink-0 text-sm font-bold">ВУЦ</span>
-        <span className="sr-only"> — {subject}</span>
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-          {participants}
-        </span>
-        <span className="shrink-0 motion-safe:transition-transform motion-safe:duration-150 group-open:rotate-90">
-          <Icon name="right" size={16} />
-        </span>
-      </summary>
-      <div className="pb-2">
-        {children}
-        {visited && <MilitaryPreview date={date} />}
-      </div>
-    </details>
+    <>
+      <MilitaryInline date={date} />
+      <details
+        className="agenda-military mt-1"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setVisited(true);
+        }}
+      >
+        <summary className="min-h-11 cursor-pointer rounded-sm py-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-u-ink">
+          Взвод и документ ВУЦ
+        </summary>
+        {visited && <MilitaryPreview date={date} entriesMode="hidden" />}
+      </details>
+    </>
   );
 }
 
@@ -107,6 +91,13 @@ export default function DayAgenda({
         (member) => !hiddenKinds.includes(selectionKind(member)),
       ),
     );
+  const military = hiddenKinds.includes('group')
+    ? undefined
+    : entries.find(
+        (entry) =>
+          entry.members.some(isGroup) &&
+          isMilitaryPreparation(entry.lesson.subject),
+      );
   return (
     <section
       className="day-agenda px-3 py-1 compact:px-4"
@@ -152,9 +143,6 @@ export default function DayAgenda({
                         member.kind === 'auditorium' &&
                         member.label.trim() === lesson.room.trim(),
                     );
-                  const military =
-                    entry.members.some(isGroup) &&
-                    isMilitaryPreparation(lesson.subject);
                   const participants = members.map((member) => {
                     const memberDimmed =
                       spotlightIds.length > 0 &&
@@ -267,7 +255,7 @@ export default function DayAgenda({
                               } as CSSProperties)
                             : undefined
                         }
-                        className={`relative min-w-0 ${military ? 'px-1' : 'px-1 py-2'} ${members.length === 1 && ['lecturer', 'auditorium'].includes(selectionKind(members[0])) ? `resource-card resource-${selectionKind(members[0])}` : ''} motion-safe:transition-colors motion-safe:duration-300 motion-safe:ease-out ${dimmed ? 'bg-u-surface text-u-muted' : 'bg-u-raised'} ${lesson.remote ? 'remote-lesson border-2 border-dashed border-u-muted' : ''}`}
+                        className={`relative min-w-0 px-1 py-2 ${members.length === 1 && ['lecturer', 'auditorium'].includes(selectionKind(members[0])) ? `resource-card resource-${selectionKind(members[0])}` : ''} motion-safe:transition-colors motion-safe:duration-300 motion-safe:ease-out ${dimmed ? 'bg-u-surface text-u-muted' : 'bg-u-raised'} ${lesson.remote ? 'remote-lesson border-2 border-dashed border-u-muted' : ''}`}
                       >
                         {spotlight && (
                           <span className="sr-only">
@@ -278,24 +266,15 @@ export default function DayAgenda({
                             .
                           </span>
                         )}
-                        {military ? (
-                          <MilitaryAgenda
-                            date={lesson.date}
-                            subject={lesson.subject}
-                            participants={participants}
-                          >
-                            {metadata}
-                          </MilitaryAgenda>
-                        ) : (
-                          <>
-                            <h4 className="m-0 text-sm leading-snug font-bold wrap-anywhere">
-                              {lesson.subject || 'Занятие'}
-                            </h4>
-                            <div className="mt-1 flex flex-wrap gap-1">
-                              {participants}
-                            </div>
-                            {metadata}
-                          </>
+                        <h4 className="m-0 text-sm leading-snug font-bold wrap-anywhere">
+                          {lesson.subject || 'Занятие'}
+                        </h4>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {participants}
+                        </div>
+                        {metadata}
+                        {entry === military && (
+                          <MilitaryAgenda date={lesson.date} />
                         )}
                       </article>
                     </li>

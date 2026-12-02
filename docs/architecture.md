@@ -169,8 +169,10 @@ Its saved selection uses a separate local key; canonical source IDs and the
 existing configured-document API remain unchanged. `MilitaryPreview` reads
 same-date VUC data within academic military-preparation details; its remembered
 personal choice is presentation state, independent of comparison participants.
-The compact military trigger leaves the event's full time interval in the layout.
-The same-date preview mounts when its lesson popup or list disclosure opens.
+The shared preview shows the lessons for the selected date inline on the grid
+and once in the day list. Only the grid measures how many complete rows fit
+inside its existing time interval. The list disclosure holds the platoon
+selector and document links.
 Document rows remain complete on the dedicated page.
 Popover hover, safe pointer travel and press semantics build on Base UI;
 Campus explicitly pins an open preview on its first press.
