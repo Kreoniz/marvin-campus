@@ -79,6 +79,18 @@ export default function LessonCard({
         (order.get(scheduleKey(b)) ?? Infinity),
     );
   const cardTrigger = useRef<HTMLButtonElement>(null);
+  const renderedIdentity = useRef(block.identity);
+  useLayoutEffect(() => {
+    const changed = renderedIdentity.current !== block.identity;
+    renderedIdentity.current = block.identity;
+    if (!changed || matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
+    const animation = cardTrigger.current?.animate(
+      [{ opacity: 0.78 }, { opacity: 1 }],
+      { duration: 150, easing: 'ease-out' },
+    );
+    return () => animation?.cancel();
+  }, [block.identity]);
   const popover = useRef<HTMLDivElement>(null);
   const resourceAction = useRef(false);
   const focusLeft = useRef(false);

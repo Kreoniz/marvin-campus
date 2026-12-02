@@ -294,7 +294,10 @@ Comparisons live in readable URLs, not on the server. Current-week source data
 is cached for thirty minutes, future weeks for an hour, past weeks for a day; group
 searches for a day. A successful stale snapshot is available for at most another
 24 hours and retains its original check time. There is no manual source refresh.
-Usable saved responses appear during reload and revalidation. A stable status row
+Usable saved responses appear during reload and revalidation, including when
+other selected schedules are still pending. A visible online comparison
+revalidates active schedules when freshness ends. A failed or stale response
+does not start an automatic retry loop. A stable status row
 shows freshness and opens per-group details; affected cards/participants use a
 muted background and clock marker. Derived results and empty days identify saved
 data too. A missing or expired snapshot never becomes an empty schedule.

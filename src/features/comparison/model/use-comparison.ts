@@ -4,6 +4,9 @@ import { readShare } from '../../../lib/api.ts';
 import { track } from '../../../lib/analytics.ts';
 import {
   nextSnapshotChangeAt,
+  preferredSnapshot,
+  snapshotDeadline,
+  STALE_GRACE,
   usableSnapshot,
 } from '../../../lib/cache-policy.ts';
 import { assignColors, type GroupColors } from '../../../lib/colors.ts';
@@ -23,7 +26,10 @@ import {
   scheduleKey,
   validSelection,
 } from '../../../lib/schedule-ref.ts';
-import { readSavedScheduleState } from '../../../lib/saved-schedules.ts';
+import {
+  readSavedScheduleState,
+  savedSchedulePath,
+} from '../../../lib/saved-schedules.ts';
 import usePresentationCohort from './use-presentation-cohort.ts';
 import { selectionData } from '../../../lib/selection-analytics.ts';
 import {
@@ -170,50 +176,87 @@ function useSchedules(selection: Selection[], week: string, enabled: boolean) {
     week: string;
     entries: Record<string, Awaited<ReturnType<typeof readSavedScheduleState>>>;
   }>({ week: '', entries: {} });
-  const cacheRevision = JSON.stringify(
-    queries.map((query) => [
-      query.dataUpdatedAt,
-      query.errorUpdatedAt,
-      query.fetchStatus,
-    ]),
-  );
   useEffect(() => {
     let cancelled = false;
-    void Promise.all(
-      ids.map(async (key) => {
+    const revisions = new Map<string, number>();
+    function read(path?: string) {
+      for (const key of ids) {
         const ref = latestSelection.current.find(
-          (ref) => scheduleKey(ref) === key,
-        )!;
-        return [key, await readSavedScheduleState(ref, week)] as const;
-      }),
-    ).then((entries) => {
-      if (!cancelled) setSaved({ week, entries: Object.fromEntries(entries) });
-    });
+          (selection) => scheduleKey(selection) === key,
+        );
+        if (!ref || (path && savedSchedulePath(ref, week) !== path)) continue;
+        const revision = (revisions.get(key) ?? 0) + 1;
+        revisions.set(key, revision);
+        void readSavedScheduleState(ref, week).then((entry) => {
+          if (cancelled || revisions.get(key) !== revision) return;
+          setSaved((previous) => {
+            const entries = previous.week === week ? previous.entries : {};
+            const old = entries[key];
+            if (
+              old?.offline.status === entry.offline.status &&
+              old.offline.checkedAt === entry.offline.checkedAt &&
+              old.offline.usableUntil === entry.offline.usableUntil &&
+              old.snapshot?.stale === entry.snapshot?.stale &&
+              old.snapshot?.warning === entry.snapshot?.warning
+            )
+              return previous;
+            return { week, entries: { ...entries, [key]: entry } };
+          });
+        });
+      }
+    }
+    const revisit = () => read();
+    const cacheChanged = (event: Event) =>
+      read((event as CustomEvent<string>).detail);
+    read();
+    window.addEventListener('focus', revisit);
+    window.addEventListener('online', revisit);
+    window.addEventListener('campus-public-cache-change', cacheChanged);
     return () => {
       cancelled = true;
+      window.removeEventListener('focus', revisit);
+      window.removeEventListener('online', revisit);
+      window.removeEventListener('campus-public-cache-change', cacheChanged);
     };
-  }, [ids, week, now, cacheRevision]);
+  }, [ids, week]);
   const availableSchedules: GroupSchedule[] = selection.map((ref) => {
     const key = scheduleKey(ref),
       query = queries[ids.indexOf(key)];
-    const data =
-      query?.data ??
-      (saved.week === week ? saved.entries[key]?.snapshot : undefined);
-    const snapshot = usableSnapshot(
-      data,
+    const local = saved.week === week ? saved.entries[key] : undefined;
+    const observed = Math.max(now, Date.now(), query?.dataUpdatedAt ?? 0);
+    const snapshot = preferredSnapshot(
+      query?.data,
+      local?.snapshot,
       week,
-      Math.max(now, Date.now(), query?.dataUpdatedAt ?? 0),
+      observed,
     );
+    const offline = local?.offline;
+    const stored = usableSnapshot(local?.snapshot, week, observed);
     const paused = query?.fetchStatus === 'paused';
     return {
       selection: ref,
       snapshot,
-      offline: saved.week === week ? saved.entries[key]?.offline : undefined,
+      offline:
+        offline?.status === 'available'
+          ? {
+              ...offline,
+              status: stored ? 'available' : 'expired',
+              usableUntil: stored
+                ? new Date(
+                    snapshotDeadline(
+                      stored,
+                      week,
+                      monday(omskToday(new Date(observed))),
+                    ) + STALE_GRACE,
+                  ).toISOString()
+                : offline.usableUntil,
+            }
+          : offline,
       error:
         query?.error?.message ||
         (paused && !snapshot
           ? 'Нет сети. Это расписание ещё не сохранено на устройстве.'
-          : data && !snapshot
+          : (query?.data || offline?.status === 'expired') && !snapshot
             ? 'Сохранённый снимок слишком старый. Нужны данные источника.'
             : undefined),
       loading: !snapshot && !!query?.isPending && !paused,

@@ -1,13 +1,20 @@
 import { queryOptions } from '@tanstack/react-query';
-import { loadWeek } from './api.ts';
+import { loadWeek, RequestError } from './api.ts';
 import {
   CACHE_RETENTION,
+  activeSnapshotRefreshDelay,
   scheduleKey as groupQueryKey,
   snapshotStaleTime,
 } from './cache-policy.ts';
 import { isGroup } from './schedule-ref.ts';
 import { loadResourceWeek, loadVucWeek } from '../features/resources/api.ts';
 import type { ScheduleData, Selection, Snapshot } from './types.ts';
+
+function mayRecheck({ state }: { state: { error: unknown } }) {
+  return !(
+    state.error instanceof RequestError && state.error.retryAt > Date.now()
+  );
+}
 
 export function selectionWeekOptions(selection: Selection, week: string) {
   const queryKey = isGroup(selection)
@@ -25,6 +32,12 @@ export function selectionWeekOptions(selection: Selection, week: string) {
           : loadResourceWeek(selection, week, signal),
     staleTime: (query) =>
       snapshotStaleTime(query.state.data, week, query.state.dataUpdatedAt),
+    refetchInterval: (query) =>
+      globalThis.navigator?.onLine === false
+        ? false
+        : activeSnapshotRefreshDelay(query.state, week, Date.now()),
+    refetchOnWindowFocus: mayRecheck,
+    refetchOnReconnect: mayRecheck,
     gcTime: CACHE_RETENTION,
     retry: false,
     networkMode: isGroup(selection) ? 'offlineFirst' : 'always',

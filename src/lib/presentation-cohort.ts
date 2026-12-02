@@ -2,13 +2,11 @@ import { scheduleKey } from './schedule-ref.ts';
 import { usableSnapshot } from './cache-policy.ts';
 import type { GroupSchedule } from './types.ts';
 
-export const INITIAL_REVEAL_MS = 2_000;
 export const LATE_REVEAL_MS = 1_200;
 
 export interface PresentationCohort {
   key: string;
   scope?: string;
-  startedAt: number;
   entries?: GroupSchedule[];
   changedAt?: number;
 }
@@ -62,7 +60,6 @@ export function advanceCohort(
     state = {
       key,
       scope,
-      startedAt: now,
       // An added schedule must not blank already visible, same-week inputs.
       // New-week content has a different scope and is never retained here.
       entries:
@@ -73,11 +70,10 @@ export function advanceCohort(
   }
   const settled = entries.every((entry) => !entry.fetching);
   if (!state.entries) {
-    const ready = entries.every((entry) => entry.snapshot || !entry.loading);
-    if (settled || ready || now >= state.startedAt + INITIAL_REVEAL_MS) {
+    if (settled || entries.some((entry) => entry.snapshot)) {
       return { state: { ...state, entries, changedAt: undefined } };
     }
-    return { state, wakeAt: state.startedAt + INITIAL_REVEAL_MS };
+    return { state };
   }
   if (sameEntries(state.entries, entries)) {
     return {
@@ -108,13 +104,14 @@ export function cohortSchedules(
   );
   return current.map((entry) => {
     const old = published.get(scheduleKey(entry.selection));
-    const snapshot = usableSnapshot(old?.snapshot, week, now);
+    const snapshot =
+      usableSnapshot(old?.snapshot, week, now) ??
+      (old?.snapshot ? usableSnapshot(entry.snapshot, week, now) : undefined);
     return {
       selection: entry.selection,
       snapshot,
       error:
         entry.error ||
-        old?.error ||
         (old?.snapshot && !snapshot
           ? 'Сохранённый снимок слишком старый. Нужны данные источника.'
           : undefined),

@@ -11,7 +11,7 @@ import type {
 import { selectionKind } from '../../../lib/schedule-ref.ts';
 import { formatDay, timeLabel } from '../../../lib/dates.ts';
 import { compareDay, comparisonScope } from '../../../lib/domain.ts';
-import { lessonBlocks } from '../../../lib/lesson-layout.ts';
+import { lessonBlocks, presentationKeys } from '../../../lib/lesson-layout.ts';
 import type { GroupColors } from '../../../lib/colors.ts';
 import DayEmpty from '../../schedule/ui/DayEmpty.tsx';
 import LessonCard from '../../schedule/ui/LessonCard.tsx';
@@ -56,7 +56,9 @@ export default function DayDetail({
   const saved = included.some(
     (group) => group.snapshot && (group.snapshot.stale || group.error),
   );
-  const placed = lessonBlocks(schedules, day).filter((block) =>
+  const blocks = lessonBlocks(schedules, day);
+  const keys = presentationKeys(blocks);
+  const placed = blocks.filter((block) =>
     block.members.some(
       (member) => !hiddenKinds.includes(selectionKind(member)),
     ),
@@ -181,7 +183,7 @@ export default function DayDetail({
                     />
                     {placed.map((block) => (
                       <LessonCard
-                        key={block.identity}
+                        key={keys.get(block.identity)}
                         block={block}
                         colors={colors}
                         subgroupCatalog={subgroupCatalog}

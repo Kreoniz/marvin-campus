@@ -83,11 +83,20 @@ function saveData(key, body) {
       }),
     );
     const keys = await cache.keys();
+    const changed = [key];
     for (const request of keys.slice(
       0,
       Math.max(0, keys.length - PUBLIC_DATA_LIMIT),
     ))
-      await cache.delete(request);
+      if (await cache.delete(request)) changed.push(request.url ?? request);
+    const paths = changed.map((entry) => {
+      const url = new URL(entry, self.location.origin);
+      return url.pathname + url.search;
+    });
+    try {
+      for (const client of (await self.clients.matchAll?.()) ?? [])
+        client.postMessage({ type: 'CAMPUS_DATA_CHANGED', paths });
+    } catch {}
     return true;
   });
   saving = result.catch(() => {});
@@ -111,17 +120,16 @@ self.addEventListener('message', (event) => {
         .catch(() => event.ports?.[0]?.postMessage({ saved: false })),
     );
 });
-async function networkData(request, key) {
-  try {
-    const response = await fetch(request);
-    // HTTP errors remain errors; only unavailable network uses the offline copy.
-    if (response.ok) {
-      try {
+function networkData(request, key) {
+  const received = fetch(request);
+  const persisted = received
+    .then(async (response) => {
+      if (response.ok)
         await saveData(key, await readPublicResponse(response.clone()));
-      } catch {}
-    }
-    return response;
-  } catch (error) {
+    })
+    .catch(() => {});
+  // HTTP errors remain errors; only unavailable network uses the offline copy.
+  const response = received.catch(async (error) => {
     if (request.signal.aborted) throw error;
     try {
       const body = await readPublicResponse(
@@ -152,7 +160,8 @@ async function networkData(request, key) {
       },
       { status: 503 },
     );
-  }
+  });
+  return { response, persisted };
 }
 function canUsePreviousShell(path) {
   return (
@@ -181,7 +190,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   const key = dataKey(url);
   if (key) {
-    event.respondWith(networkData(request, key));
+    const { response, persisted } = networkData(request, key);
+    event.respondWith(response);
+    event.waitUntil(persisted);
     return;
   }
   // Keep one build's HTML and assets together until a requested update.

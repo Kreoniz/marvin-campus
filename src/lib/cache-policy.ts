@@ -60,6 +60,52 @@ export function usableSnapshot<T>(
   };
 }
 
+export function preferredSnapshot<T>(
+  memory: Snapshot<T> | undefined,
+  stored: Snapshot<T> | undefined,
+  week: string,
+  now: number,
+): Snapshot<T> | undefined {
+  const live = usableSnapshot(memory, week, now);
+  const saved = usableSnapshot(stored, week, now);
+  if (
+    !live ||
+    (saved && Date.parse(saved.checkedAt) > Date.parse(live.checkedAt))
+  )
+    return saved;
+  // An equal network observation may carry a newer failure or offline warning.
+  return live;
+}
+
+export function activeSnapshotRefreshDelay(
+  state: {
+    data?: Snapshot<unknown>;
+    dataUpdatedAt: number;
+    fetchStatus: string;
+    error: unknown;
+  },
+  week: string,
+  now: number,
+) {
+  const snapshot = state.data;
+  if (
+    !snapshot ||
+    snapshot.stale ||
+    state.error ||
+    state.fetchStatus !== 'idle'
+  )
+    return false;
+  const deadline = snapshotDeadline(
+    snapshot,
+    week,
+    monday(omskToday(new Date(now))),
+  );
+  // A stale response from a proxy must not create an immediate request loop.
+  if (!Number.isFinite(deadline) || state.dataUpdatedAt > deadline)
+    return false;
+  return Math.max(1, deadline + 1 - now);
+}
+
 // A focused, idle tab still has to mark stale data and stop using old snapshots.
 // Monday can shorten a future week's TTL before its original deadline.
 export function snapshotChangeAt(

@@ -83,7 +83,9 @@ export default function ComparisonSummary({
           )}
           {!comparing ? (
             <p className="m-0 text-sm font-semibold">
-              Общий результат недоступен
+              {excluded.some((row) => row.loading)
+                ? 'Загружаем остальные расписания…'
+                : 'Общий результат недоступен'}
             </p>
           ) : !result.presence.length ? (
             <p className="m-0 text-sm font-semibold">

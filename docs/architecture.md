@@ -58,9 +58,11 @@
   changing live settings or removing prior sets. See `docs/vuc.md`.
 - `presentation-cohort` and `use-presentation-cohort`: publication policy above
   independent query caches. A week and typed selection set define a generation;
-  cold responses wait at most two seconds, later changes coalesce for 1.2 seconds
-  while requests run. Same-week retained inputs survive selection changes.
-  Snapshot deadlines and current errors are checked independently of publication.
+  the first usable snapshot is shown as soon as it arrives, and later changes
+  coalesce for at most 1.2 seconds while requests run. Same-week retained inputs
+  survive selection changes. Snapshot deadlines and current errors are checked
+  independently of publication. A unique source occurrence can keep its card
+  through an edit to its time or room without changing shared-event matching.
 - `src/features/schedule`: time grid and lesson cards; geometry stays separate
   from the pure calculations in `src/lib`. Day and week views both render the
   same consolidated `lessonBlocks` events. `features/schedule/model` allocates
@@ -120,7 +122,9 @@
   stylesheets or parallel control resets. TanStack React Query owns browser request state;
   the service worker owns persistent offline responses. The active view reads
   exact kind/owner/week saved responses with `saved-schedules.ts`, orchestrated by
-  `use-comparison.ts`, while normal requests run. This transient fallback never overwrites Query data or errors.
+  `use-comparison.ts`, while normal requests run. The newer usable observation
+  wins for display without overwriting Query data or errors. Persistence runs
+  in the worker after the network response can be delivered.
   `public-cache.js` supplies shared validation, payload bounds and effective
   deadlines to foreground readers and the standalone worker; `pwa-build.ts`
   inlines it into the worker and includes it in the build hash. First-page

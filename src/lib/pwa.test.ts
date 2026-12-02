@@ -28,6 +28,7 @@ function worker(
   build = 'test',
   assets = ['/', '/assets/app.js'],
   stores = new Map<string, Map<string, Response>>(),
+  beforeWrite?: () => Promise<void>,
 ) {
   const handlers: Record<string, (event: any) => void> = {};
   let network: () => Promise<Response> = async () => {
@@ -54,11 +55,13 @@ function worker(
         const data = stores.get(name) ?? new Map<string, Response>();
         stores.set(name, data);
         return {
-          put: async (key: string, response: Response) =>
-            data.set(
+          put: async (key: string, response: Response) => {
+            await beforeWrite?.();
+            return data.set(
               new URL(key, 'https://campus.example').href,
               response.clone(),
-            ),
+            );
+          },
           match: async (key: string) =>
             data.get(new URL(key, 'https://campus.example').href)?.clone(),
           keys: async () => [...data.keys()],
@@ -72,6 +75,12 @@ function worker(
     context,
     handlers,
     network: (fn: () => Promise<Response>) => (network = fn),
+    async networkData(request: Request, key: string): Promise<Response> {
+      const { response, persisted } = context.networkData(request, key);
+      const result = await response;
+      await persisted;
+      return result;
+    },
   };
 }
 const key = 'https://campus.example/api/schedule/370?week=2026-10-12';
@@ -103,15 +112,62 @@ function snapshot(expiresAt = new Date(Date.now() + 600_000).toISOString()) {
   };
 }
 
+test(
+  'a public response arrives before its service worker cache write finishes',
+  { timeout: 1_000 },
+  async () => {
+    let release!: () => void;
+    const writing = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let started!: () => void;
+    const startedWrite = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const w = worker(undefined, undefined, undefined, () => {
+      started();
+      return writing;
+    });
+    const body = snapshot();
+    w.network(async () => Response.json(body));
+    let response!: Promise<Response>;
+    let persisted!: Promise<void>;
+    w.handlers.fetch({
+      request,
+      respondWith: (value: Promise<Response>) => {
+        response = value;
+      },
+      waitUntil: (value: Promise<void>) => {
+        persisted = value;
+      },
+    });
+    try {
+      await startedWrite;
+      assert.deepEqual(await (await response).json(), body);
+      assert.equal(
+        await readSavedSchedule(370, '2026-10-12', w.context.caches),
+        undefined,
+      );
+    } finally {
+      release();
+    }
+    await persisted;
+    assert.deepEqual(
+      await readSavedSchedule(370, '2026-10-12', w.context.caches),
+      body,
+    );
+  },
+);
+
 test('offline snapshots are labelled and retain the server timestamp/deadline', async () => {
   const w = worker(),
     body = snapshot();
   w.network(async () => Response.json(body));
-  assert.equal((await w.context.networkData(request, key)).status, 200);
+  assert.equal((await w.networkData(request, key)).status, 200);
   w.network(async () => {
     throw new TypeError('offline');
   });
-  const cached = await (await w.context.networkData(request, key)).json();
+  const cached = await (await w.networkData(request, key)).json();
   assert.equal(cached.stale, true);
   assert.equal(cached.checkedAt, body.checkedAt);
   assert.equal(cached.expiresAt, body.expiresAt);
@@ -162,7 +218,7 @@ test('HTTP failures and cancellation are not silently replaced by cached success
     w.network(async () =>
       Response.json({ error: 'refresh failed' }, { status }),
     );
-    assert.equal((await w.context.networkData(request, key)).status, status);
+    assert.equal((await w.networkData(request, key)).status, status);
   }
   const controller = new AbortController();
   controller.abort();
@@ -170,7 +226,7 @@ test('HTTP failures and cancellation are not silently replaced by cached success
     throw new Error('cancelled');
   });
   await assert.rejects(
-    w.context.networkData(new Request(key, { signal: controller.signal }), key),
+    w.networkData(new Request(key, { signal: controller.signal }), key),
     /cancelled/,
   );
 });
@@ -186,7 +242,7 @@ test('the page can restore the saved schedule while its ordinary network request
         finish = resolve;
       }),
   );
-  const network = w.context.networkData(request, key);
+  const network = w.networkData(request, key);
   const restored = await readSavedSchedule(370, '2026-10-12', w.context.caches);
   assert.deepEqual(restored, saved);
   finish(Response.json({ error: 'refresh failed' }, { status: 503 }));
@@ -198,21 +254,21 @@ test('the page can restore the saved schedule while its ordinary network request
 });
 test('unknown and expired offline data are errors; refresh replaces the same key', async () => {
   const w = worker();
-  assert.equal((await w.context.networkData(request, key)).status, 503);
+  assert.equal((await w.networkData(request, key)).status, 503);
   await w.context.saveData(
     key,
     snapshot(new Date(Date.now() - 86_400_001).toISOString()),
   );
-  assert.equal((await w.context.networkData(request, key)).status, 503);
+  assert.equal((await w.networkData(request, key)).status, 503);
   const refreshed = snapshot();
   const refreshedKey = w.context.dataKey(new URL(key + '&refresh=1'));
   assert.equal(refreshedKey, key);
   w.network(async () => Response.json(refreshed));
-  await w.context.networkData(new Request(key + '&refresh=1'), refreshedKey);
+  await w.networkData(new Request(key + '&refresh=1'), refreshedKey);
   w.network(async () => {
     throw new TypeError('offline');
   });
-  assert.equal((await w.context.networkData(request, key)).status, 200);
+  assert.equal((await w.networkData(request, key)).status, 200);
 });
 test('worker excludes analytics, writes, search and config; data storage is bounded', async () => {
   const w = worker();
@@ -265,7 +321,7 @@ test('worker excludes analytics, writes, search and config; data storage is boun
   );
   assert.equal(
     (
-      await w.context.networkData(
+      await w.networkData(
         new Request(key.replace('/370?', '/1?')),
         key.replace('/370?', '/1?'),
       )
@@ -274,7 +330,7 @@ test('worker excludes analytics, writes, search and config; data storage is boun
   );
   assert.equal(
     (
-      await w.context.networkData(
+      await w.networkData(
         new Request(key.replace('/370?', '/105?')),
         key.replace('/370?', '/105?'),
       )
@@ -318,6 +374,7 @@ function intercepted(w: ReturnType<typeof worker>, path: string) {
     respondWith: (value: Promise<Response>) => {
       response = value;
     },
+    waitUntil() {},
   });
   return response;
 }
@@ -513,8 +570,7 @@ test('both persistent paths reject mismatched kinds, owners, week dates and malf
         await w.context.caches.open(PUBLIC_DATA_CACHE)
       ).put(pathKey(ref), Response.json(bad));
       assert.equal(
-        (await w.context.networkData(new Request(pathKey(ref)), pathKey(ref)))
-          .status,
+        (await w.networkData(new Request(pathKey(ref)), pathKey(ref))).status,
         503,
       );
       assert.equal(
@@ -604,7 +660,7 @@ test('worker and foreground share the effective expiry cutoff across Omsk Monday
       now,
     );
     assert.equal(
-      (await w.context.networkData(new Request(path), path)).status,
+      (await w.networkData(new Request(path), path)).status,
       state.snapshot ? 200 : 503,
     );
     assert.equal(
@@ -637,7 +693,7 @@ test('oversized payloads, quota denial, missing entries and eviction do not prom
     'unavailable',
   );
   w.context.caches = denied;
-  assert.equal((await w.context.networkData(request, key)).status, 503);
+  assert.equal((await w.networkData(request, key)).status, 503);
   const noStorageWorker = {
     active: {
       postMessage: (data: unknown, ports: MessagePort[]) => {

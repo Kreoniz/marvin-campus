@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import {
   advanceCohort,
   cohortSchedules,
-  INITIAL_REVEAL_MS,
   LATE_REVEAL_MS,
 } from './presentation-cohort.ts';
 import type {
@@ -37,7 +36,7 @@ const row = (
   error,
 });
 
-test('staggered cold requests publish one complete cohort instead of each response', () => {
+test('the first usable snapshot appears immediately while other schedules are pending', () => {
   const first = snapshot('first'),
     second = snapshot('second');
   let state = advanceCohort(undefined, 'a', [row(1), row(2)], now).state;
@@ -47,14 +46,17 @@ test('staggered cold requests publish one complete cohort instead of each respon
     [row(1, first, false), row(2)],
     now + 450,
   ).state;
-  assert.equal(state.entries, undefined);
+  assert.equal(state.entries?.[0].snapshot, first);
   const held = cohortSchedules(
     state,
     [row(1, first, false), row(2)],
     week,
     now + 450,
   );
-  assert.ok(held.every((entry) => !entry.snapshot && entry.loading));
+  assert.equal(held[0].snapshot, first);
+  assert.equal(held[0].loading, false);
+  assert.equal(held[1].snapshot, undefined);
+  assert.equal(held[1].loading, true);
   state = advanceCohort(
     state,
     'a',
@@ -80,22 +82,17 @@ test('bounded reveal includes known data, coalesces late arrivals, and settles f
     now,
   ).state;
   const partial = [row(1, a, false), row(2), row(3)];
-  state = advanceCohort(state, 'a', partial, now + INITIAL_REVEAL_MS).state;
+  state = advanceCohort(state, 'a', partial, now + 300).state;
   assert.equal(
-    cohortSchedules(state, partial, week, now + INITIAL_REVEAL_MS).filter(
+    cohortSchedules(state, partial, week, now + 300).filter(
       (entry) => entry.snapshot,
     ).length,
     1,
   );
   const late = [row(1, a, false), row(2, b, false), row(3)];
-  state = advanceCohort(state, 'a', late, now + INITIAL_REVEAL_MS + 100).state;
+  state = advanceCohort(state, 'a', late, now + 400).state;
   assert.equal(state.entries?.[1].snapshot, undefined);
-  state = advanceCohort(
-    state,
-    'a',
-    late,
-    now + INITIAL_REVEAL_MS + 100 + LATE_REVEAL_MS,
-  ).state;
+  state = advanceCohort(state, 'a', late, now + 400 + LATE_REVEAL_MS).state;
   assert.equal(state.entries?.[1].snapshot, b);
   const failed = [
     row(1, a, false),
@@ -159,8 +156,9 @@ test('revalidation holds valid old data but cannot extend a held snapshot hard e
     'old',
   );
   const expired = cohortSchedules(state, updating, week, now + 1_001);
-  assert.ok(expired.every((entry) => !entry.snapshot));
-  assert.match(expired[0].error!, /слишком старый/);
+  assert.equal(expired[0].snapshot, fresh);
+  assert.equal(expired[1].snapshot, undefined);
+  assert.match(expired[1].error!, /слишком старый/);
 });
 
 test('adding a schedule retains known same-week inputs without retaining removed or other-week inputs', () => {

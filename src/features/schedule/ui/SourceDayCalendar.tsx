@@ -15,13 +15,14 @@ import type {
 import {
   comparisonIssue,
   comparisonScope,
+  lessonsFor,
   compareDay,
 } from '../../../lib/domain.ts';
 import { formatDay, timeLabel } from '../../../lib/dates.ts';
 import { scheduleKey, selectionKind } from '../../../lib/schedule-ref.ts';
 import { scheduleLabels } from '../../../lib/selection-labels.ts';
 import type { GroupColors } from '../../../lib/colors.ts';
-import { lessonBlocks } from '../../../lib/lesson-layout.ts';
+import { lessonBlocks, presentationKeys } from '../../../lib/lesson-layout.ts';
 import {
   sourceLayout,
   sourceJump,
@@ -84,8 +85,11 @@ export default function SourceDayCalendar({
     (schedule) => !hiddenKinds.includes(selectionKind(schedule.selection)),
   );
   const blocks = lessonBlocks(schedules, day);
+  const keys = presentationKeys(blocks);
   const { start, end } = calendarBounds(
-    blocks.map((block) => block.lesson),
+    vucOnly
+      ? blocks.map((block) => block.lesson)
+      : schedules.flatMap(lessonsFor),
     vucOnly,
   );
   const events = sourceLayout(
@@ -127,6 +131,9 @@ export default function SourceDayCalendar({
   const eventsRef = useRef(events);
   eventsRef.current = events;
   const hasSnapshot = schedules.some((schedule) => schedule.snapshot);
+  const unavailable = visible.filter(
+    (schedule) => !schedule.loading && comparisonIssue(schedule, day),
+  );
   function syncScroll() {
     const viewport = scroller.current;
     if (!viewport) return;
@@ -234,16 +241,14 @@ export default function SourceDayCalendar({
         ref={header}
         className="source-header sticky top-0 z-[7] overflow-hidden bg-u-surface compact:top-11"
       >
-        {visible.some((schedule) => comparisonIssue(schedule, day)) &&
-          !(loading && !hasSnapshot) && (
-            <p className="m-0 px-3 py-1 text-xs text-u-muted" role="status">
-              Нет подтверждённых данных:{' '}
-              {visible
-                .filter((schedule) => comparisonIssue(schedule, day))
-                .map((schedule) => label(schedule.selection))
-                .join(', ')}
-            </p>
-          )}
+        {unavailable.length > 0 && !(loading && !hasSnapshot) && (
+          <p className="m-0 px-3 py-1 text-xs text-u-muted" role="status">
+            Нет подтверждённых данных:{' '}
+            {unavailable
+              .map((schedule) => label(schedule.selection))
+              .join(', ')}
+          </p>
+        )}
       </div>
       <p
         ref={noticeElement}
@@ -310,7 +315,7 @@ export default function SourceDayCalendar({
               events.occurrences.map(
                 ({ block, top, height: cardHeight, left, member }) => (
                   <LessonCard
-                    key={block.identity}
+                    key={keys.get(block.identity)}
                     block={block}
                     presentationOwner={member}
                     colors={colors}

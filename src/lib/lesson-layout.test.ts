@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scheduleKey } from './schedule-ref.ts';
-import { lessonBlocks } from './lesson-layout.ts';
+import { lessonBlocks, presentationKeys } from './lesson-layout.ts';
 import { lessonKind } from './lesson-kind.ts';
 import { lessonGroupLabel } from './subgroups.ts';
 import type {
@@ -38,6 +38,22 @@ const group = (
     expiresAt: '',
     stale: false,
   },
+});
+test('a unique occurrence keeps its presentation key when its room changes', () => {
+  const initial = lesson('stable');
+  const changed = { ...initial, room: '202' };
+  const before = lessonBlocks([group(1, [initial])], date);
+  const after = lessonBlocks([group(1, [changed])], date);
+  assert.notEqual(before[0].identity, after[0].identity);
+  assert.equal(
+    presentationKeys(before).get(before[0].identity),
+    presentationKeys(after).get(after[0].identity),
+  );
+  const conflicting = lessonBlocks(
+    [group(1, [initial]), group(2, [changed])],
+    date,
+  );
+  assert.equal(new Set(presentationKeys(conflicting).values()).size, 2);
 });
 test('shared events render once beside other events, independently of selection order', () => {
   const a = group(1, [lesson('shared')]),

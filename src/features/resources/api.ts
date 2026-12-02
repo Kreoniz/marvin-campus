@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
+import { RequestError } from '../../lib/api.ts';
 import { CACHE_RETENTION, snapshotStaleTime } from '../../lib/cache-policy.ts';
 import { cachePwaResponse } from '../../lib/pwa.ts';
 import {
@@ -54,7 +55,10 @@ async function load<T>(path: string, signal?: AbortSignal): Promise<T> {
     throw new Error('Сервер вернул непонятный ответ. Попробуй позже.');
   }
   if (!response.ok)
-    throw new Error(body.error || 'Не удалось получить расписание.');
+    throw new RequestError(
+      body.error || 'Не удалось получить расписание.',
+      response,
+    );
   return body as T;
 }
 function searchOptions<T>(

@@ -1,11 +1,79 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  preferredSnapshot,
+  activeSnapshotRefreshDelay,
   snapshotStaleTime,
   snapshotChangeAt,
   usableSnapshot,
   STALE_GRACE,
 } from './cache-policy.ts';
+
+test('a newer usable stored observation competes with an expired memory observation', () => {
+  const week = '2026-10-26';
+  const now = Date.parse('2026-10-28T07:00:00Z');
+  const build = (checkedAt: string, expiresAt: string) => ({
+    data: { lessons: [] },
+    checkedAt,
+    expiresAt,
+    stale: false,
+  });
+  const expired = build('2026-10-27T06:00:00Z', '2026-10-27T06:30:00Z');
+  const stored = build('2026-10-28T06:50:00Z', '2026-10-28T07:20:00Z');
+  assert.equal(preferredSnapshot(expired, stored, week, now), stored);
+  assert.equal(preferredSnapshot(stored, expired, week, now), stored);
+
+  const failed = { ...stored, stale: true, warning: 'Источник недоступен.' };
+  assert.equal(preferredSnapshot(failed, stored, week, now), failed);
+});
+
+test('an active observation schedules one check at freshness, without looping on a stale response or error', () => {
+  const week = '2026-10-26';
+  const received = Date.parse('2026-10-26T06:02:00Z');
+  const expires = Date.parse('2026-10-26T06:30:00Z');
+  const data = {
+    data: {},
+    checkedAt: '2026-10-26T06:00:00Z',
+    expiresAt: '2026-10-26T06:30:00Z',
+    stale: false,
+  };
+  const state = {
+    data,
+    dataUpdatedAt: received,
+    fetchStatus: 'idle',
+    error: null,
+  };
+  assert.equal(activeSnapshotRefreshDelay(state, week, expires - 50), 51);
+  assert.equal(activeSnapshotRefreshDelay(state, week, expires + 5), 1);
+  assert.equal(
+    activeSnapshotRefreshDelay({ ...state, error: new Error() }, week, expires),
+    false,
+  );
+  assert.equal(
+    activeSnapshotRefreshDelay(
+      { ...state, fetchStatus: 'fetching' },
+      week,
+      expires,
+    ),
+    false,
+  );
+  assert.equal(
+    activeSnapshotRefreshDelay(
+      { ...state, data: { ...data, stale: true } },
+      week,
+      expires,
+    ),
+    false,
+  );
+  assert.equal(
+    activeSnapshotRefreshDelay(
+      { ...state, dataUpdatedAt: expires + 1 },
+      week,
+      expires + 1,
+    ),
+    false,
+  );
+});
 const checked = Date.parse('2026-10-12T02:00:00Z');
 const snapshot = {
   data: [],

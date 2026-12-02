@@ -161,6 +161,33 @@ export function lessonBlocks(
   return blocks;
 }
 
+// A change of room or time can change the comparison identity while leaving
+// the same occurrence on screen. Only reuse a presentation key when the
+// source occurrence is unique on this date, including inside parallel blocks.
+export function presentationKeys(blocks: LessonBlock[]) {
+  const counts = new Map<string, number>();
+  const occurrence = (lesson: Lesson) =>
+    JSON.stringify([lesson.source ?? 'rasp', lesson.date, lesson.id]);
+  for (const block of blocks) {
+    for (const lesson of block.parallel ?? [block.lesson]) {
+      if (!lesson.id) continue;
+      const key = occurrence(lesson);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+  return new Map(
+    blocks.map((block) => {
+      const key = occurrence(block.lesson);
+      return [
+        block.identity,
+        !block.parallel && block.lesson.id && counts.get(key) === 1
+          ? `event:${key}`
+          : `block:${block.identity}`,
+      ];
+    }),
+  );
+}
+
 // Only occurrences already proven to be the same source event reach this
 // projection. Retained memberLessons still expose every original source record.
 function displayLesson(lessons: Lesson[]): Lesson {

@@ -16,7 +16,7 @@ import {
 import { dayContent } from '../../../lib/day-content.ts';
 import { scheduleLabels } from '../../../lib/selection-labels.ts';
 import type { GroupColors } from '../../../lib/colors.ts';
-import { lessonBlocks } from '../../../lib/lesson-layout.ts';
+import { lessonBlocks, presentationKeys } from '../../../lib/lesson-layout.ts';
 import { sourceLayout } from '../model/source-layout.ts';
 import { calendarBounds } from '../model/calendar-bounds.ts';
 import useCalendarNavigation from '../model/use-calendar-navigation.ts';
@@ -125,6 +125,7 @@ export default function Calendar({
       empty: dayContent(schedules, date, hiddenKinds).knownEmpty,
       result: compareDay(schedules, date),
       scope,
+      keys: presentationKeys(blocks),
       saved: scope.included.some(
         (group) => group.snapshot && (group.snapshot.stale || group.error),
       ),
@@ -329,7 +330,7 @@ export default function Calendar({
                         {column.events.occurrences.map(
                           ({ block, top, height, left, member }) => (
                             <LessonCard
-                              key={block.identity}
+                              key={column.keys.get(block.identity)}
                               block={block}
                               colors={colors}
                               subgroupCatalog={subgroupCatalog}

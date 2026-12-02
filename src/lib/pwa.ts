@@ -27,6 +27,12 @@ let state = serverState;
 let initialized = false;
 const listeners = new Set<() => void>();
 
+function announceCacheChange(path: string) {
+  window.dispatchEvent(
+    new CustomEvent('campus-public-cache-change', { detail: path }),
+  );
+}
+
 function update(next: Partial<PwaState>) {
   state = { ...state, ...next };
   for (const listener of listeners) listener();
@@ -64,6 +70,15 @@ export function initPwa() {
     update({ installed: true, install: undefined }),
   );
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    if (
+      event.data?.type === 'CAMPUS_DATA_CHANGED' &&
+      Array.isArray(event.data.paths)
+    ) {
+      for (const path of event.data.paths)
+        if (typeof path === 'string') announceCacheChange(path);
+    }
+  });
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (state.updating) location.reload();
   });
@@ -110,7 +125,8 @@ export function cachePwaResponse(
   return handoffPwaResponse(navigator.serviceWorker.ready, path, body).then(
     (saved) => {
       // Re-read the actual cache: an acknowledgement alone is not availability.
-      window.dispatchEvent(new Event('campus-public-cache-change'));
+      const key = new URL(target.key);
+      announceCacheChange(key.pathname + key.search);
       return saved;
     },
   );
