@@ -10,6 +10,10 @@ import (
 	"marvin-campus/internal/timetable"
 )
 
+func (s *Server) timetableService() timetable.Service {
+	return timetable.Service{Cache: s.Cache, Source: s.Source, Location: s.Location}
+}
+
 // Versioned, explicit traffic semantics. Cache mode cannot fall through to the
 // old loading routes. Neither mode can access private attendance data.
 func (s *Server) timetable(w http.ResponseWriter, r *http.Request) {
@@ -31,7 +35,7 @@ func (s *Server) timetable(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "Некорректный запрос расписания.")
 		return
 	}
-	service := timetable.Service{Cache: s.Cache, Source: s.Source, Location: s.Location}
+	service := s.timetableService()
 	var result timetable.Result
 	if allowed == "term" {
 		result, err = service.Groups(r.Context(), query.Get("term"), mode)

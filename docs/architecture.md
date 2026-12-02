@@ -2,6 +2,9 @@
 
 - `cmd/campus`: application configuration and graceful HTTP shutdown.
 - `internal/httpapi`: routes, validation, response policies and client limits.
+- `internal/timetable`: public planned snapshots and group/lecturer lesson
+  overlaps. The optional HTTPS MCP endpoint shares the site's cache, upstream
+  client and request limits. MCP access uses an invitation token.
 - `internal/cache`: SQLite snapshots, freshness, same-key load coalescing and
   admission of at most 32 distinct refreshes. Fresh hits and existing-flight
   joins do not consume another refresh slot. Eviction recency writes have minute

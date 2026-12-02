@@ -56,7 +56,11 @@ func main() {
 		slog.Error("invalid VUC originals", "error", err)
 		os.Exit(1)
 	}
-	app := &httpapi.Server{Cache: db, Shares: shares, Source: upstream.New(env("UPSTREAM_URL", "https://rasp.omgtu.ru")), Location: location, StaticDir: env("STATIC_DIR", "./dist"), UmamiID: os.Getenv("UMAMI_WEBSITE_ID"), TrustedProxies: proxies, VUC: vucData}
+	app := &httpapi.Server{
+		Cache: db, Shares: shares, Source: upstream.New(env("UPSTREAM_URL", "https://rasp.omgtu.ru")),
+		Location: location, StaticDir: env("STATIC_DIR", "./dist"), UmamiID: os.Getenv("UMAMI_WEBSITE_ID"),
+		TrustedProxies: proxies, VUC: vucData, TimetableMCPToken: os.Getenv("CAMPUS_MCP_TOKEN"),
+	}
 	server := &http.Server{Addr: env("LISTEN_ADDR", ":8080"), Handler: app.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 55 * time.Second, IdleTimeout: 60 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

@@ -26,14 +26,15 @@ import (
 )
 
 type Server struct {
-	Cache          *cache.Cache
-	Source         *upstream.Client
-	Location       *time.Location
-	StaticDir      string
-	UmamiID        string
-	Shares         *share.Store
-	TrustedProxies []netip.Prefix
-	VUC            *vuc.Store
+	Cache             *cache.Cache
+	Source            *upstream.Client
+	Location          *time.Location
+	StaticDir         string
+	UmamiID           string
+	Shares            *share.Store
+	TrustedProxies    []netip.Prefix
+	VUC               *vuc.Store
+	TimetableMCPToken string
 }
 
 func (s *Server) Handler() http.Handler {
@@ -45,6 +46,10 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.Handle("GET /api/v1/timetable/groups", limits.wrap(http.HandlerFunc(s.timetable), s.TrustedProxies))
 	mux.Handle("GET /api/v1/timetable/weeks/{id}", limits.wrap(http.HandlerFunc(s.timetable), s.TrustedProxies))
+	timetableMCP := limits.wrap(s.timetableMCP(), s.TrustedProxies)
+	mux.Handle("GET /mcp", timetableMCP)
+	mux.Handle("POST /mcp", timetableMCP)
+	mux.Handle("DELETE /mcp", timetableMCP)
 	mux.Handle("GET /api/groups", limits.wrap(http.HandlerFunc(s.groups), s.TrustedProxies))
 	mux.Handle("GET /api/vuc", limits.wrap(http.HandlerFunc(s.vucSearch), s.TrustedProxies))
 	mux.Handle("GET /api/vuc/{id}", limits.wrap(http.HandlerFunc(s.vucWeek), s.TrustedProxies))

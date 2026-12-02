@@ -1,9 +1,7 @@
 package httpapi
 
 import (
-	"context"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -19,15 +17,8 @@ func (s *Server) resources(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "Выберите преподавателя или аудиторию и введите от 2 до 80 символов.")
 		return
 	}
-	key := "v1:resource-search:" + kind + ":" + strings.ToUpper(term)
-	snapshot, err := s.Cache.Get(r.Context(), key, 24*time.Hour, func(ctx context.Context) ([]byte, error) {
-		data, err := s.Source.Fetch(ctx, "/api/search?"+url.Values{"term": {term}, "type": {kind}}.Encode())
-		if err != nil {
-			return nil, err
-		}
-		return schedule.NormalizeResources(data, kind)
-	})
-	s.respond(w, snapshot, err)
+	result, err := s.timetableService().Search(r.Context(), kind, term, "load")
+	s.respond(w, result.Snapshot(), err)
 }
 
 func (s *Server) resourceWeek(w http.ResponseWriter, r *http.Request) {
@@ -42,19 +33,11 @@ func (s *Server) resourceWeek(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "Неделя должна начинаться с понедельника: YYYY-MM-DD.")
 		return
 	}
-	now := time.Now().In(s.Location)
+	now := s.Cache.Now().In(s.Location)
 	if start.Before(schedule.Monday(now).AddDate(-2, 0, 0)) || start.After(schedule.Monday(now).AddDate(2, 0, 0)) {
 		fail(w, 400, "Выберите неделю в пределах двух лет от сегодняшней даты.")
 		return
 	}
-	key := "v1:resource-week:" + kind + ":" + strconv.Itoa(id) + ":" + start.Format("2006-01-02")
-	snapshot, err := s.Cache.Get(r.Context(), key, schedule.TTL(start, now), func(ctx context.Context) ([]byte, error) {
-		query := url.Values{"start": {start.Format("2006.01.02")}, "finish": {start.AddDate(0, 0, 6).Format("2006.01.02")}, "lng": {"1"}}
-		data, err := s.Source.Fetch(ctx, "/api/schedule/"+kind+"/"+strconv.Itoa(id)+"?"+query.Encode())
-		if err != nil {
-			return nil, err
-		}
-		return schedule.NormalizeResourceWeek(data, kind, id, start)
-	})
-	s.respond(w, snapshot, err)
+	result, err := s.timetableService().ScheduleWeek(r.Context(), kind, id, start.Format(time.DateOnly), "load")
+	s.respond(w, result.Snapshot(), err)
 }
