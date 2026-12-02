@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -14,7 +15,6 @@ import { Field } from 'unlikely-ui/field';
 import { groupOptions, scheduleOptions } from '../../../lib/queries.ts';
 import { STALE_GRACE, snapshotChangeAt } from '../../../lib/cache-policy.ts';
 import {
-  kindIcon,
   kindLabel,
   scheduleKey,
   selectionKind,
@@ -86,6 +86,10 @@ export default function GroupPicker({
   const [clock, setClock] = useState(Date.now());
   const [announcement, setAnnouncement] = useState('');
   const input = useRef<HTMLInputElement>(null);
+  const resultOrder = useRef<{
+    term: string;
+    positions: Map<string, number>;
+  } | null>(null);
   const searchId = useId();
   const term = query.trim().toUpperCase();
   const showManagement = managing || (!term && !vucOnly);
@@ -206,6 +210,14 @@ export default function GroupPicker({
           now,
         )
       : undefined;
+  const knownPositions =
+    resultOrder.current?.term === term
+      ? resultOrder.current.positions
+      : undefined;
+  const appendPosition = Number.MAX_SAFE_INTEGER;
+  const isExactGroup = ({ selection }: SearchResult) =>
+    selectionKind(selection) === 'group' &&
+    selection.label.trim().toUpperCase() === term;
   const visible: SearchResult[] = !enabled
     ? []
     : sources
@@ -242,17 +254,21 @@ export default function GroupPicker({
         )
         .sort(
           (a, b) =>
-            Number(selectedKeys.has(scheduleKey(a.selection))) -
-              Number(selectedKeys.has(scheduleKey(b.selection))) ||
-            Number(
-              selectionKind(b.selection) === 'group' &&
-                b.selection.label.trim().toUpperCase() === term,
-            ) -
-              Number(
-                selectionKind(a.selection) === 'group' &&
-                  a.selection.label.trim().toUpperCase() === term,
-              ),
+            (knownPositions?.get(scheduleKey(a.selection)) ?? appendPosition) -
+              (knownPositions?.get(scheduleKey(b.selection)) ??
+                appendPosition) ||
+            Number(isExactGroup(b)) - Number(isExactGroup(a)),
         );
+  // Keep the combobox's keyboard index and the positions of published rows as
+  // independent search sources finish. Exact matches rank among new arrivals.
+  useLayoutEffect(() => {
+    resultOrder.current = {
+      term,
+      positions: new Map(
+        visible.map(({ selection }, index) => [scheduleKey(selection), index]),
+      ),
+    };
+  });
   const loading =
     open &&
     (vucOnly || term.length >= 2) &&
@@ -477,33 +493,40 @@ export default function GroupPicker({
                 {(result: SearchResult) => {
                   const { selection, saved } = result;
                   const added = selectedKeys.has(scheduleKey(selection));
+                  const kind = kindLabel(selectionKind(selection));
+                  const description = [
+                    selection.description,
+                    saved && 'сохранено',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
                   return (
                     <Combobox.Item
-                      className="min-h-14 border-b border-u-line-soft px-2 py-2 [&>span:first-child]:w-full"
+                      className="min-h-12 border-b border-u-line-soft px-2 py-2 [&>span:first-child]:w-full"
                       key={scheduleKey(selection)}
                       value={result}
                       disabled={added || selected.length >= 30}
                     >
                       <span className="flex w-full items-center gap-2.5">
-                        <span className="shrink-0 text-u-muted">
-                          <Icon
-                            name={kindIcon(selectionKind(selection))}
-                            size={18}
-                          />
+                        <span
+                          className="inline-flex size-8 shrink-0 items-center justify-center rounded-u-control bg-u-well text-sm font-semibold text-u-muted"
+                          title={kind}
+                          aria-hidden="true"
+                        >
+                          {kind[0]}
                         </span>
+                        <span className="sr-only">{kind} </span>
                         <span className="min-w-0 flex-1">
                           <strong className="block text-[15px] leading-5 wrap-anywhere">
                             {selectionLabel(selection)}
                           </strong>
-                          <small className="mt-0.5 block text-[13px] leading-4.5 text-u-muted">
-                            {kindLabel(selectionKind(selection))}
-                            {selection.description
-                              ? ` · ${selection.description}`
-                              : ''}
-                            {saved && ' · сохранено'}
-                          </small>
+                          {description && (
+                            <small className="mt-0.5 block text-xs leading-4 text-u-muted wrap-anywhere">
+                              {description}
+                            </small>
+                          )}
                         </span>
-                        <span className="shrink-0">
+                        <span className="inline-flex w-17 shrink-0 items-center justify-end">
                           {added ? (
                             <span className="text-xs text-u-muted">
                               Добавлено
