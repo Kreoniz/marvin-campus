@@ -7,7 +7,7 @@ import { Theme, type Appearance } from 'unlikely-ui/theme';
 import { Toast } from 'unlikely-ui/toast';
 import { useComparison, type Notify } from './model/use-comparison.ts';
 import { initAnalytics, track } from '../../lib/analytics.ts';
-import { usePwa, updatePwa } from '../../lib/pwa.ts';
+import { usePwa } from '../../lib/pwa.ts';
 import { scheduleNavigation } from '../../lib/keyboard.ts';
 import { monday, omskToday } from '../../lib/dates.ts';
 import useScheduleHotkeys from './model/use-schedule-hotkeys.ts';
@@ -584,17 +584,6 @@ export default function ComparisonPage({
             </a>
           </footer>
         </div>
-        {pwa.waiting && (
-          <aside
-            className="pwa-update fixed bottom-[18px] left-1/2 z-[80] flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-[var(--u-panel-radius)] border border-u-line bg-u-raised p-3 text-[13px] shadow-[var(--u-shadow-md)]"
-            role="status"
-          >
-            <span>Доступно обновление приложения.</span>
-            <Button disabled={pwa.updating} onClick={updatePwa}>
-              Обновить
-            </Button>
-          </aside>
-        )}
         <Toast.Viewport
           aria-label="Уведомления"
           closeLabel="Закрыть уведомление"

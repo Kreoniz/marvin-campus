@@ -305,10 +305,11 @@ guarantee it. Reading a snapshot never extends its freshness or hard cutoff,
 including the shorter TTL when an Omsk future week becomes current.
 Unopened weeks, missing coverage and unavailable data never become empty
 schedules. Originals and private attendance are not automatically cached.
-HTTP errors and cancelled requests remain errors. App updates are offered
-separately from schedule updates. One previous complete shell is retained and
-its hashed JS/CSS can serve a tab still running that build; a further update
-retires it. This is bounded compatibility, not support for arbitrarily old tabs.
+HTTP errors and cancelled requests remain errors. The browser prepares app
+updates in the background. A prepared build activates after the last window
+controlled by the previous worker closes. Schedule refresh continues within
+an open session. One previous complete shell supplies hashed JS/CSS to windows
+left open by the update button in older releases.
 The installation icons use a dark background and a bold character outline;
 the manifest launch background is also dark. The saved or system page theme
 still controls the opened application.

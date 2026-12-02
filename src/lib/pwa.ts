@@ -14,14 +14,11 @@ export interface PwaState {
   installed: boolean;
   offline: boolean;
   install?: InstallPrompt;
-  waiting?: ServiceWorker;
-  updating: boolean;
 }
 
 const serverState: PwaState = {
   installed: false,
   offline: false,
-  updating: false,
 };
 let state = serverState;
 let initialized = false;
@@ -79,23 +76,10 @@ export function initPwa() {
         if (typeof path === 'string') announceCacheChange(path);
     }
   });
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (state.updating) location.reload();
-  });
+  // The browser activates a prepared worker after the last old client closes.
   void navigator.serviceWorker
     .register('/sw.js', { updateViaCache: 'none' })
     .then((registration) => {
-      update({ waiting: registration.waiting ?? undefined });
-      registration.addEventListener('updatefound', () => {
-        const worker = registration.installing;
-        worker?.addEventListener('statechange', () => {
-          if (
-            worker.state === 'installed' &&
-            navigator.serviceWorker.controller
-          )
-            update({ waiting: registration.waiting ?? undefined });
-        });
-      });
       window.addEventListener(
         'online',
         () => void registration.update().catch(() => {}),
@@ -175,10 +159,4 @@ export async function installPwa() {
   update({ install: undefined });
   await prompt.prompt();
   await prompt.userChoice;
-}
-
-export function updatePwa() {
-  if (!state.waiting) return;
-  update({ updating: true });
-  state.waiting?.postMessage({ type: 'SKIP_WAITING' });
 }

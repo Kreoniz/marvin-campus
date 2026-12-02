@@ -103,8 +103,9 @@ function saveData(key, body) {
   return result;
 }
 self.addEventListener('message', (event) => {
+  // Already released clients still offer a button while this worker waits.
   if (event.data?.type === 'SKIP_WAITING') {
-    self.skipWaiting();
+    event.waitUntil(self.skipWaiting());
     return;
   }
   if (event.data?.type !== 'CACHE_DATA') return;
@@ -195,7 +196,7 @@ self.addEventListener('fetch', (event) => {
     event.waitUntil(persisted);
     return;
   }
-  // Keep one build's HTML and assets together until a requested update.
+  // Keep the active build's HTML and assets together until activation.
   if (
     request.mode === 'navigate' &&
     (url.pathname === '/' ||

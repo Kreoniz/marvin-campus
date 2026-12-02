@@ -130,9 +130,10 @@
   inlines it into the worker and includes it in the build hash. First-page
   handoff waits for an acknowledgement, while availability is read from storage.
   The existing shared store bounds responses to 100 entries and 2 MiB each,
-  including the public VUC catalogue. Worker activation retains one preceding
-  shell and explicitly routes its hashed JS/CSS for old clients; subsequent
-  activation retires that compatibility window.
+  including the public VUC catalogue. The browser activates a prepared shell
+  when the last controlled old window closes. The worker accepts the update
+  message from previously released clients and retains one preceding shell
+  for their hashed assets.
   Deadline timers update stale/expired state in an idle tab and on Omsk Monday.
   Unknown groups in readable links resolve through a pool of three catalog
   lookups; URL order and ambiguity rejection are preserved.
