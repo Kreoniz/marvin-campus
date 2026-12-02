@@ -3,7 +3,26 @@
 Deployment remains manual by the owner's choice. GitHub CI validates the
 repository. The existing admin SSH connection runs the installed receiver.
 
-## Current release 0.3.3 — 2026-11-18
+## Current release 0.4.0 — 2026-12-02
+
+[Campus 0.4.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.4.0)
+was activated at `2026-12-02T10:53:03Z` from revision
+`21d172c14819eda89d61b4e649f2b9867ccd55e3`. The image config ID is
+`sha256:2d0efc1aeff39fd83d2185678db008eaf0ff10d0bc4f507e5d5af4fa920c52bd`.
+The published archive SHA-256 is
+`5b04d5d1b8c0450e108878aa2adb87c2a5587b94963fa57c5f7ce752d746d31e`.
+
+[GitHub CI](https://github.com/Kreoniz/marvin-campus/actions/runs/46865203628)
+passed on the tagged revision. The isolated image and public HTTPS checks
+verified all 37 build files, three app-shell routes and API health. The receiver
+backed up SQLite and preserved all 108 legacy comparisons. The running container
+is healthy. The previous 0.3.3 image is available for rollback.
+
+Chromium verified a button-driven upgrade from 0.3.3 and an automatic upgrade
+after the last old tab closed. The prepared 0.4.0 shell and its version history
+opened offline.
+
+## Previous release 0.3.3 — 2026-11-18
 
 [Campus 0.3.3](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.3.3)
 was activated at `2026-11-18T13:16:53Z` from revision
