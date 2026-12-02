@@ -3,7 +3,28 @@
 Deployment remains manual by the owner's choice. GitHub CI validates the
 repository. The existing admin SSH connection runs the installed receiver.
 
-## Current release 0.4.0 — 2026-12-02
+## Current release 0.5.0 — 2026-12-02
+
+[Campus 0.5.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.5.0)
+was activated at `2026-12-02T12:12:39Z` from revision
+`47d8a40f7429cb83df34bfd0e8856a89fef842b9`. The image config ID is
+`sha256:daac1a08fdefe152cf2c3b7d9bfadd91e38d9947b28b6382cad931d292ae2506`.
+The published archive SHA-256 is
+`0323b442ab63332abdc2b6f3495b2ad1700d366f5dda4470ce3c3696353da2d7`.
+
+[GitHub CI](https://github.com/Kreoniz/marvin-campus/actions/runs/46878506949)
+passed on the tagged revision. The isolated image and public HTTPS checks
+matched 37 build files, three app-shell routes and API health. The receiver
+backed up SQLite and preserved all 108 legacy comparisons. The running container
+is healthy. The previous 0.4.0 image is available for rollback.
+
+Chromium verified background preparation on reconnect, activation after both
+old tabs closed, an offline launch with a saved schedule, and the 0.4.0 update
+button. A second old tab could still load its original lazy bundle offline.
+A later worker installation left an open 0.5.0 search intact and activated
+between sessions.
+
+## Previous release 0.4.0 — 2026-12-02
 
 [Campus 0.4.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.4.0)
 was activated at `2026-12-02T10:53:03Z` from revision
