@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { Card } from 'unlikely-ui/card';
 import { Skeleton } from 'unlikely-ui/skeleton';
 import type { GroupSchedule, Mode, ScheduleKind } from '../../../lib/types.ts';
-import { formatDay, timeLabel } from '../../../lib/dates.ts';
+import { timeLabel } from '../../../lib/dates.ts';
 import {
   compareDay,
   comparisonScope,
@@ -17,7 +17,6 @@ interface Props {
   day: string;
   loading: boolean;
   mode: Mode;
-  compact?: boolean;
   placeholder?: boolean;
 }
 
@@ -27,7 +26,6 @@ export default function ComparisonSummary({
   day,
   loading,
   mode,
-  compact = false,
   placeholder = false,
 }: Props) {
   const label = scheduleLabels(schedules);
@@ -62,16 +60,11 @@ export default function ComparisonSummary({
     ));
   return (
     <Card.Root
-      className={`marvin-card text-u-ink ${compact ? 'compact-summary border-0 rounded-none bg-transparent p-0' : 'w-[300px] shrink-0 self-start rounded-(--u-panel-radius) border-u-line bg-u-surface p-3'}`}
+      className="compact-summary rounded-none border-0 bg-transparent px-3 py-2 text-u-ink"
       role="complementary"
       aria-label="Результат сравнения"
       aria-busy={pending}
     >
-      {!compact && (
-        <p className="summary-date m-0 mb-2 text-xs text-u-muted">
-          {formatDay(day, { weekday: 'short', day: 'numeric', month: 'short' })}
-        </p>
-      )}
       {pending ? (
         <Skeleton className="h-8 w-full" />
       ) : (

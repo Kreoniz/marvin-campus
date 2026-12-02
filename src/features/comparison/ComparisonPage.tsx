@@ -22,7 +22,6 @@ import SourceDayCalendar, {
   type SourceDayCalendarHandle,
 } from '../schedule/ui/SourceDayCalendar.tsx';
 import ComparisonSummary from './ui/ComparisonSummary.tsx';
-import DayDetail from './ui/DayDetail.tsx';
 import Icon from '../../shared/ui/Icon.tsx';
 import DisplaySettings from './ui/DisplaySettings.tsx';
 import type { CalendarLayers } from '../schedule/ui/ComparisonHighlights.tsx';
@@ -72,7 +71,7 @@ export default function ComparisonPage({
   const [scheduleView, setScheduleView] = useState<ScheduleView>(
     () =>
       savedScheduleView(vucOnly) ??
-      (vucOnly || matchMedia(compactQuery).matches ? 'day' : 'week'),
+      (matchMedia(compactQuery).matches ? 'list' : vucOnly ? 'day' : 'week'),
   );
   const [dayReveal, setDayReveal] = useState(0);
   const [spotlightGroupIds, setSpotlightGroupIds] = useState(() =>
@@ -83,7 +82,7 @@ export default function ComparisonPage({
   const [orderOpen, setOrderOpen] = useState(false);
   const [layers, setLayers] = useState<CalendarLayers>({
     presence: true,
-    free: true,
+    free: false,
   });
   const [orderFocus, setOrderFocus] = useState('');
   const [hiddenKinds, setHiddenKinds] = useState<ScheduleKind[]>([]);
@@ -506,19 +505,14 @@ export default function ComparisonPage({
                             </Button>
                           </div>
                         )}
-                        {(mobile || vucOnly || scheduleView !== 'week') && (
-                          <div className="calendar-result px-3 py-2">
-                            <ComparisonSummary
-                              schedules={source.schedules}
-                              hiddenKinds={hiddenKinds}
-                              day={day}
-                              mode={mode}
-                              loading={busy}
-                              placeholder={links.opening}
-                              compact
-                            />
-                          </div>
-                        )}
+                        <ComparisonSummary
+                          schedules={source.schedules}
+                          hiddenKinds={hiddenKinds}
+                          day={day}
+                          mode={mode}
+                          loading={busy}
+                          placeholder={links.opening}
+                        />
                         <VucSources schedules={source.schedules} />
                         {(mobile || vucOnly) && (
                           <ComparisonStatus
@@ -574,25 +568,6 @@ export default function ComparisonPage({
                     )}
                   </GroupPicker>
                 </Card.Root>
-                {(groups.length > 0 || links.opening) &&
-                  !mobile &&
-                  !vucOnly &&
-                  scheduleView === 'week' && (
-                    <DayDetail
-                      schedules={source.schedules}
-                      hiddenKinds={hiddenKinds}
-                      colors={colors}
-                      subgroupCatalog={subgroupCatalog}
-                      day={day}
-                      mode={mode}
-                      layers={layers}
-                      loading={busy}
-                      placeholder={links.opening}
-                      spotlightIds={spotlightIds}
-                      spotlightLabel={spotlightLabel}
-                      onClearSpotlight={() => setSpotlightGroupIds([])}
-                    />
-                  )}
               </>
             )}
           </main>

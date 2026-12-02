@@ -83,7 +83,7 @@
   `campus-ordered-lanes` (`on`/`off`; only `off` disables lanes). Missing,
   unrecognized or inaccessible storage defaults to on. This local presentation
   choice never enters URLs/history, schedule data or calculation inputs and
-  leaves the secondary horizontal timeline and List unchanged.
+  leaves List unchanged.
   Sources without owned cards reserve no geometry; known cards remain visible
   even when coverage is incomplete. Week reports unavailable
   sources by date; Day keeps navigation in each selected source's menu and exposes
@@ -99,13 +99,13 @@
   Today reveals without writing duplicate date history. All calendars use page
   vertical scrolling, horizontal navigation and focus reveal clearing the rail.
   Week uses its aligned date headings as the only day row; Day/List keep
-  the seven-day strip. Desktop Week's secondary detail is always a timeline; Day/Week/List remains
-  the primary header choice. The horizontal timeline keeps
-  semantic event rows; `src/lib/agenda.ts` projects complete reading entries,
+  the seven-day strip. Compact screens default to List; desktop defaults to
+  Week in the general calendar and Day on the VUC page.
+  `src/lib/agenda.ts` projects complete reading entries,
   retaining individual bundle occurrences and participant records. Exact interval
   grouping is a separate presentation projection; it never merges lesson
   identities. Calendar layer and kind visibility are local UI state and never
-  remove calculation participants. Rooms remain occupancy overlays. Both orientations
+  remove calculation participants. Rooms remain occupancy overlays. The vertical grids
   render presence/free ranges from `compareDay` through `ComparisonHighlights`;
   URL modes remain compatible and never filter the calculation inputs.
   Shared events retain full participant data; vertical lanes separate distinct events conflicting in time
@@ -169,9 +169,10 @@ Its saved selection uses a separate local key; canonical source IDs and the
 existing configured-document API remain unchanged. `MilitaryPreview` reads
 same-date VUC data within academic military-preparation details; its remembered
 personal choice is presentation state, independent of comparison participants.
-Its full-entry list starts collapsed in lesson popups; tall inline entries include
-teachers when they fit. Document rows remain complete on the dedicated page.
+The compact military trigger leaves the event's full time interval in the layout.
+The same-date preview mounts when its lesson popup or list disclosure opens.
+Document rows remain complete on the dedicated page.
 Popover hover, safe pointer travel and press semantics build on Base UI;
 Campus explicitly pins an open preview on its first press.
 
-`MilitaryInline` measures its own remaining body and complete row extents with ResizeObserver; hidden rows retain measurement geometry but leave the accessibility tree. Document status and the truthful remaining count have reserved space. The single-card preview never creates comparison events. Personal VUC choice uses the published unlikely-ui Select.
+Personal VUC choice uses the published unlikely-ui Select.

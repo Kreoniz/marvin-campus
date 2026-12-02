@@ -185,11 +185,23 @@
   color: var(--u-selection-ink);
 }
 @container (width < 220px) {
-  .lesson-position:not(.horizontal) .shared-sectors .member-code-tail {
+  .lesson-position .shared-sectors .member-code-tail {
     display: block;
   }
-  .lesson-position:not(.horizontal) .shared-sectors .member-code-dash {
+  .lesson-position .shared-sectors .member-code-dash {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .agenda-military::details-content {
+    opacity: 0;
+    transition:
+      opacity 150ms ease-out,
+      content-visibility 150ms allow-discrete;
+  }
+  .agenda-military[open]::details-content {
+    opacity: 1;
   }
 }
 

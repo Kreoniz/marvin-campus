@@ -14,3 +14,7 @@ export function lessonKind(
   const match = rules.find(([pattern]) => pattern.test(kind));
   return match ? { label: match[1], tone: match[2], title: value } : undefined;
 }
+
+export function isMilitaryPreparation(subject: string): boolean {
+  return /военная\s+подготовка/iu.test(subject);
+}

@@ -37,21 +37,17 @@ weekly catalogue is not by itself invalid. Raw-ID-only selections remain visible
 but cannot establish a complete comparison when subgroup lessons exist and the
 response does not verify that ID.
 
-Desktop starts with a compact week grid and a secondary selected-day detail;
-mobile starts with source-oriented Day. Three labelled 44×44 px header controls
-switch the primary surface between Day, Week and Day list at every viewport.
-The chosen view survives resizing, selection changes and restart as a validated
-local preference, separately for the general calendar and VUC. Missing or blocked
-storage retains the original viewport defaults. The secondary detail
-below desktop Week is always a timeline. Theme, help and display settings are one-click actions in that
-same row; below 420 px the brand keeps its avatar and accessible name.
-The list replaces the grid, preserves exact intervals and full subjects, shows
-known shared lessons once and expands parallel bundles into separate lessons.
-An interval heading appears once for lessons with exactly equal start and end
-times; equal starts with different ends remain separate sections. Entries use
-dividers rather than separate card frames. Teacher names are visible beside the
-other metadata and wrap naturally; there is no repeated teacher disclosure or
-left-hand time column.
+The general calendar starts with a week grid on desktop; the VUC page starts
+with the Day grid. Both open lesson details on demand. Compact screens start with
+the day list. Three labelled 44×44 px header controls
+switch between the Day grid, Week and List at every viewport. The chosen view
+survives resizing, selection changes and restart as a validated local preference,
+separately for the general calendar and VUC. Theme, help and display settings
+remain available in the header.
+The list preserves exact intervals and subjects, shows known shared lessons once
+and expands parallel bundles into separate lessons. Equal start and end times
+share one heading in the time column. Entries use dividers; room and teacher
+details wrap naturally.
 Its summary and freshness retain the same data semantics as the grid.
 Compact 44px chips open a schedule menu containing subgroup selection,
 an independently pressed spotlight action and management. Resource menus retain
@@ -98,9 +94,7 @@ status sticks below it when present; keyboard scrolling reserves room for the ap
 Week has one date row aligned with its columns, without a separate seven-day
 shortcut strip. Day and List retain that strip. Week's date picker, horizontal
 scrolling, Today and keyboard day navigation remain available.
-The mobile calendar follows the date controls immediately. Its brief result, partial count, freshness and a deduplicated VUC document download follow the timetable. The full included/excluded roster and calculation qualifications live in a closed-by-default disclosure. Desktop result cards also show only the result and a short partial count by default; they grow naturally when details are expanded, without an internal scrollbar. Day, Week and the secondary timeline at every viewport
-expand to their full time range/row count and use page scrolling vertically; week and
-overlap lanes can still scroll horizontally. Only the day selector shows the date
+The mobile calendar follows the date controls immediately. Its brief result, partial count, freshness and a deduplicated VUC document download follow the timetable. The full included/excluded roster and calculation qualifications live in a closed-by-default disclosure. Desktop result cards also show only the result and a short partial count by default; they grow naturally when details are expanded, without an internal scrollbar. Day and Week use page scrolling vertically. Week and overlap lanes can still scroll horizontally. Only the day selector shows the date
 in mobile day view. A single selected group shows its timetable without a repeated
 invitation to add another group.
 When Day has no rendered lesson and no enabled meaningful comparison overlay,
@@ -126,9 +120,9 @@ retains an explicit system-color marker in forced colors, independently of focus
 Compact hour labels omit `:00`; full times remain available to assistive technology
 and in lesson details. The time scale and event durations stay proportional.
 Online lessons use a contrasting two-pixel dashed outline.
-Both comparison layers are enabled by default and require at least two usable
-participants: shared presence is an amber bracket with a light wash, and shared free windows are green
-bands. Their independent visibility is transient presentation state in Display
+Shared presence is enabled by default and uses an amber bracket. Shared free
+windows are available in the summary and can be shown as green bands from
+Display settings. Both layers require at least two usable participants. Their independent visibility is transient presentation state in Display
 settings; it does not alter comparison inputs or links. Compact summaries show
 both results. The existing URL mode remains readable and selects summary order
 for old links; it no longer limits the visible calendar to one layer.
@@ -163,8 +157,8 @@ packs events into reusable lanes in both Day and Week. Compact placement preserv
 semantic/painted collision safety, selection-order ties and bounded source
 affinity. The choice persists locally across reloads, dates, workspace changes
 and resizing; missing, unrecognized or blocked storage defaults to lanes on.
-It affects only the primary vertical calendar, leaving the secondary timeline,
-List, URLs, history, counts and calculations unchanged.
+It affects the Day and Week grids. List, URLs, history, counts and calculations
+are independent of this preference.
 
 One full shared card belongs to the first selected visible participating source,
 including a lecturer or room moved ahead of its groups. Every canonical block
@@ -247,7 +241,7 @@ Spotlight survives reloads and date, subgroup and view changes. Its typed IDs ar
 saved locally, separately for the general calendar and VUC. Initial link/workspace
 restoration must settle before missing selections are pruned. Removing a group drops only
 that group from the spotlight set. Fewer than two remaining groups clears the
-set. Display settings and day detail can clear all spotlights together.
+set. Display settings and the schedule menu can clear all spotlights together.
 Viewing a temporary link does not prune highlights belonging to the saved workspace.
 Spotlight and Day/Week/List are saved local preferences; neither enters comparison
 URLs or changes the presence/free calculation.
@@ -261,16 +255,11 @@ the visible date/offset across geometry changes. Lane allocation reserves both
 the true interval and the minimum painted height, so short events cannot collide.
 In compact mode, nonoverlapping events from different sources can reuse the same lane. An isolated
 lesson stays compact. Pressing a card highlights it without moving its geometry.
-Their height still represents duration, including long military classes.
-Simultaneous distinct lessons of one group use stripes. The selected-day timeline uses event rows and
-reserves the week's peak row count to keep its panel height stable.
-Long events in the horizontal day timeline keep their temporal length, but their
-participant labels stay compact; the time range is available in the popover.
-Presence uses a five-pixel amber bracket and a light wash; free windows use green
-bands, including separate legends. Both layers can coexist in vertical calendars
-and the selected-day timeline. Saved ranges retain their color with dashed edges
-and a weaker free fill in both views. All layers use the same usable comparison
-subset and are independent of the spotlight selection.
+Calendar positions still represent the actual duration. Military preparation uses
+a small trigger at the start of its interval and a line extending to its end.
+Simultaneous distinct lessons of one group use stripes. Saved comparison ranges
+retain their color with dashed edges and a weaker free-window fill. Layers use
+the same usable comparison subset independently of spotlight selection.
 
 Subgroups use their group's unchanged base color and retain their visible public
 numbers. There is no subgroup shade setting. The side-index concept (03) is
@@ -344,7 +333,15 @@ The general calendar still accepts mixed VUC selections. Military-preparation
 lesson details can preview one personally chosen VUC schedule for the same date;
 this preference does not join a comparison or infer a group-to-platoon mapping.
 
-Military-preparation cards from 240px also show the personally chosen VUC for that exact date. A shared military event has one card and one inline preview. The preview fits as many complete entries as its measured free space permits. The document status and a reserved remaining-count line cannot be pushed out by long entries. Inline topics use at most two lines and include teachers when space permits; all printed intervals wrap. The popup starts its complete-entry list closed under “Все занятия на этот день”, preserving access to every entry without repeating an open inline schedule. The closed-by-default disclosure on military entries in List opens the same exact-date personal preview. Short/horizontal cards keep the full details action. Preview data has its own freshness/retention wake-up and never enters the main calculation. Its popup uses the design-system Select with short document-year choices, with source disambiguation when needed; raw per-lesson document rows live on the dedicated page. Specific warnings and unparsed same-date cells remain available in one compact document-notes disclosure. An explicit empty personal choice remains empty even if one VUC is in the comparison. Preview and the source footer offer “Скачать” only for configured, hash-verified PDF/DOCX bytes confirmed by a usable active catalogue; absent originals are explicit. The footer deduplicates by document and has no repeated platoon or period paragraphs. Per-date calculation exclusions, warnings and unparsed source cells remain in the existing data-status disclosure; each known lesson retains its raw source row. Downloads do not require coverage of the selected date.
+A military-preparation row in List shows its exact interval and participants. It
+opens the same-date preview through a disclosure. Day and Week request the
+preview when the lesson details are opened. The preview has independent
+freshness and retention and uses the personally chosen platoon. Document
+warnings, source intervals, unparsed cells, and the original download remain
+available in details and on the dedicated VUC page. An explicit empty personal
+choice remains empty even if one VUC is in the comparison. Download availability
+is confirmed by a usable active catalogue and is independent of date coverage.
+The footer deduplicates downloads by document.
 
 Where selected VUC sources share the same compact platoon name, navigation, management, membership details and calculation exclusions add document years and, if needed, an existing source description. Identical metadata falls back to the document-scoped ID. Non-colliding names stay compact; chips retain their 44px height and show the disambiguator on a secondary line. Labels never change source identity or date coverage.
 
