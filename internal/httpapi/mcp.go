@@ -31,11 +31,36 @@ func (s *Server) timetableMCP() http.Handler {
 			scheme, provided, _ := strings.Cut(credentials[0], " ")
 			hash := sha256.Sum256([]byte(provided))
 			if strings.EqualFold(scheme, "Bearer") && subtle.ConstantTimeCompare(hash[:], token[:]) == 1 {
-				protected.ServeHTTP(w, r)
+				protected.ServeHTTP(&mcpResponseWriter{ResponseWriter: w}, r)
 				return
 			}
 		}
 		w.Header().Set("WWW-Authenticate", `Bearer realm="Campus"`)
 		http.Error(w, "Campus MCP requires an invitation token", http.StatusUnauthorized)
 	})
+}
+
+type mcpResponseWriter struct {
+	http.ResponseWriter
+	wroteHeader bool
+}
+
+func (w *mcpResponseWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+func (w *mcpResponseWriter) WriteHeader(status int) {
+	w.preventStorage()
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *mcpResponseWriter) Write(body []byte) (int, error) {
+	w.preventStorage()
+	return w.ResponseWriter.Write(body)
+}
+
+func (w *mcpResponseWriter) preventStorage() {
+	if !w.wroteHeader {
+		// Streamable HTTP sets its own cache policy before writing the response.
+		w.Header().Set("Cache-Control", "no-store, no-transform")
+		w.wroteHeader = true
+	}
 }

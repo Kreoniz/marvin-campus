@@ -66,6 +66,9 @@ func TestTimetableMCPReadsCachedSchedulesAndReturnsDayLinks(t *testing.T) {
 		if rr.Code != 200 {
 			t.Fatalf("MCP returned HTTP %d: %s", rr.Code, rr.Body)
 		}
+		if policy := rr.Result().Header.Get("Cache-Control"); !strings.Contains(policy, "no-store") {
+			t.Fatalf("MCP response can be stored: %s", policy)
+		}
 		var reply struct {
 			Result json.RawMessage
 			Error  json.RawMessage
