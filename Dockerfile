@@ -8,7 +8,7 @@ COPY src ./src
 COPY public ./public
 RUN pnpm check && pnpm test && pnpm build
 
-FROM golang:1.27.2-alpine AS backend
+FROM golang:1.27.4-alpine AS backend
 WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download
