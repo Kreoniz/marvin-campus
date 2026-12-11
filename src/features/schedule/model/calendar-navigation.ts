@@ -54,3 +54,19 @@ export function revealDay(
     return clamp(column.left + column.width - viewport, max);
   return clamp(scroll, max);
 }
+
+// Two full days fit side by side for one group. Ignore the sliver at the
+// leading edge after a fractional snap, and keep wide multi-lane days active.
+export function leadingDay(
+  columns: DayColumn[],
+  scroll: number,
+  rail: number,
+  width: number,
+) {
+  const edge = scroll + rail;
+  return columns.find(
+    ({ left, width: span }) =>
+      Math.min(left + span, scroll + width) - Math.max(left, edge) >=
+      Math.min(width - rail, span) / 2,
+  )?.date;
+}

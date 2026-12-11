@@ -293,9 +293,61 @@
   max-width: 39%;
   flex-shrink: 0;
 }
+/* Keep the room beside the time in a three- or four-group phone week. */
+@container (width < 125px) {
+  .lesson-card[data-week-card] {
+    padding-inline: 5px 3px;
+  }
+  .lesson-card[data-week-card] .week-time {
+    font-size: 10px;
+    gap: 2px;
+  }
+  .lesson-card[data-week-card] .week-time .card-room {
+    font-size: 11px;
+  }
+  .lesson-card[data-week-card] .card-subject {
+    hyphens: auto;
+    text-wrap: balance;
+    margin-inline-end: -2px;
+    letter-spacing: -0.03em;
+  }
+}
+@container (width < 99px) {
+  .lesson-card[data-week-card] .week-label:has(strong) .truncate {
+    display: none;
+  }
+  .lesson-card[data-week-card] .card-subject {
+    font-size: 10.5px;
+  }
+}
+@container (width < 80px) {
+  .lesson-card[data-week-card] .card-subject,
+  .lesson-card[data-week-card] .week-time .card-room {
+    font-size: 10px;
+  }
+  .lesson-card[data-week-card] .week-label {
+    font-size: 9.5px;
+    gap: 2px;
+  }
+}
+@container (width < 125px) and (height >= 71px) {
+  .lesson-card[data-week-card] .card-subject {
+    -webkit-line-clamp: 3;
+  }
+}
 @container (height < 59px) {
   .lesson-position:not([data-week-row]) [data-week-card] .card-subject {
     -webkit-line-clamp: 1;
+  }
+}
+@container (width < 125px) and (height >= 55px) and (height < 71px) {
+  .lesson-position:not([data-week-row]) [data-week-card] .card-subject {
+    -webkit-line-clamp: 2;
+    line-height: 12px;
+  }
+  .lesson-position:not([data-week-row]) [data-week-card] {
+    gap: 0;
+    padding-block: 1px;
   }
 }
 @container (height < 47px) {
@@ -548,6 +600,22 @@
   }
 }
 /* End R14 calendar/navigation scrollbars. */
+
+/* The overview and date transition animate once. Pre-rendered neighbours
+   must already be readable when they enter during a horizontal swipe. */
+.week-grid[data-overview]
+  :is(.lesson-position, .friend-rail, .shared-highlight) {
+  animation: none;
+}
+
+@media (max-width: 375px) {
+  .toolbar[data-personal-count='4'] {
+    padding-inline: 4px;
+  }
+  .toolbar[data-personal-count='4'] .group-chip {
+    min-width: 57px;
+  }
+}
 
 /* Keep the colour key visible alongside the personal week's rail slots. */
 @variant compact {

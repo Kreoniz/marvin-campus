@@ -24,7 +24,7 @@ export function weekLayout(
   scale: number,
   ordered: boolean,
   personalKey?: string,
-  compact = false,
+  phoneWidth?: number,
 ): { width: number; occurrences: WeekItem[] } {
   const normal = sourceLayout(blocks, selections, start, scale, ordered);
   const full = {
@@ -35,6 +35,16 @@ export function weekLayout(
       width: normal.cardWidth,
     })),
   };
+  if (
+    phoneWidth !== undefined &&
+    selections.length === 1 &&
+    normal.columns === 1
+  ) {
+    // Two dates share the phone when only one timetable is selected.
+    const width = Math.max(144, phoneWidth);
+    for (const item of full.occurrences) item.width = width - 2 * SOURCE_INSET;
+    return { ...full, width };
+  }
   if (
     !ordered ||
     !supportsPersonalView(selections) ||
@@ -48,10 +58,7 @@ export function weekLayout(
     return full;
 
   const mine = selections.find((s) => scheduleKey(s) === personalKey);
-  if (mine) {
-    const friends = selections.filter((s) => s !== mine);
-    const pitch =
-      compact || friends.length === 1 ? 24 : friends.length === 2 ? 16 : 14;
+  if (mine || phoneWidth !== undefined) {
     // Source occurrences are chronological. Check the occupied edge of every
     // participant (including aliases) without allocating another layout per group.
     const until = new Map<string, number>();
@@ -63,6 +70,15 @@ export function weekLayout(
         until.set(key, end);
       }
     }
+  }
+  if (mine) {
+    const friends = selections.filter((s) => s !== mine);
+    const pitch =
+      phoneWidth !== undefined || friends.length === 1
+        ? 24
+        : friends.length === 2
+          ? 16
+          : 14;
     const occurrences = normal.occurrences.map((entry): WeekItem => {
       const lessons = entry.block.memberLessons;
       if (lessons[scheduleKey(mine)]) {
@@ -89,11 +105,38 @@ export function weekLayout(
       };
     });
     return {
-      width: compact && friends.length > 1 ? 162 + friends.length * pitch : 164,
+      width:
+        phoneWidth !== undefined && friends.length > 1
+          ? 162 + friends.length * pitch
+          : 164,
       occurrences: occurrences.sort(
         (a, b) => a.top - b.top || Number(!!a.rail) - Number(!!b.rail),
       ),
     };
+  }
+  if (phoneWidth !== undefined) {
+    // Fixed source positions keep a late group from moving its neighbours.
+    // The conflict check above includes every member, so a shared card may
+    // span adjacent participants without covering another lesson.
+    const count = selections.length;
+    const gap = 4;
+    const width = Math.max(
+      phoneWidth,
+      2 * SOURCE_INSET + 72 * count + gap * (count - 1),
+    );
+    const pitch = (width - 2 * SOURCE_INSET + gap) / count;
+    for (const item of full.occurrences) {
+      const first = selections.indexOf(item.member);
+      let end = first + 1;
+      while (
+        end < count &&
+        item.block.memberLessons[scheduleKey(selections[end])]
+      )
+        end++;
+      item.left = SOURCE_INSET + first * pitch;
+      item.width = (end - first) * pitch - gap;
+    }
+    return { ...full, width };
   }
   if (selections.length !== 2 || normal.columns !== 2) return full;
   // Only the time label is shared. Each row keeps its own trigger and identity.

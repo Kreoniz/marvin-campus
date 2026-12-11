@@ -4,6 +4,7 @@ import {
   dayAnchor,
   restoreDayAnchor,
   revealDay,
+  leadingDay,
   type DayColumn,
 } from './calendar-navigation.ts';
 const columns: DayColumn[] = [
@@ -36,4 +37,11 @@ test('refresh anchors by date and pixel offset when width vectors swap but the m
     restoreDayAnchor(changed, { date: 'mon', offset: 500 }, 48, 1180),
     165,
   );
+});
+
+test('a settled swipe selects the first substantially visible date even at a fractional edge', () => {
+  assert.equal(leadingDay(columns, 535.6, 48, 380), 'tue');
+  assert.equal(leadingDay(columns, 200, 48, 380), 'mon');
+  assert.equal(leadingDay(columns, 640, 48, 380), 'wed');
+  assert.equal(leadingDay([], 0, 0, 380), undefined);
 });

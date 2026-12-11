@@ -134,6 +134,48 @@ test('personal week reserves each friend’s position and keeps shared events se
   assert.ok(many.occurrences.every((i) => i.display === 'card'));
 });
 
+test('phone week fits simultaneous lessons and holds their lanes while another group loads', () => {
+  const groups = [a, b, { id: 3, label: 'Г-В' }, { id: 4, label: 'Г-Г' }];
+  const rows = groups.map((group, i) =>
+    schedule(group, [event(String(group.id), 540 + i, 630 + i)]),
+  );
+  const width = 328;
+  const place = (known: GroupSchedule[]) =>
+    weekLayout(
+      lessonBlocks(known, date),
+      groups,
+      480,
+      0.84,
+      true,
+      undefined,
+      width,
+    );
+  const before = place([rows[2]]);
+  const after = place(rows);
+  assert.equal(after.occurrences.length, groups.length);
+  assert.ok(after.width <= width);
+  const third = after.occurrences.find((item) => item.member === groups[2])!;
+  assert.equal(before.occurrences[0].left, third.left);
+  assert.equal(before.occurrences[0].width, third.width);
+  for (const [i, item] of after.occurrences.entries()) {
+    assert.equal(item.display, 'card');
+    assert.ok(item.left + Number(item.width) <= width);
+    if (i) {
+      const previous = after.occurrences[i - 1];
+      assert.ok(previous.left + Number(previous.width) < item.left);
+    }
+  }
+  // An extra sublane is real geometry, not a fifth source. Do not squeeze
+  // it into a slot occupied by another group's lesson.
+  const overflow = place([
+    schedule(a, [event('early', 500, 575), event('late', 540, 630)]),
+    ...rows.slice(1),
+  ]);
+  assert.equal(overflow.occurrences.length, 5);
+  assert.equal(new Set(overflow.occurrences.map((item) => item.left)).size, 5);
+  assert.ok(overflow.width > width);
+});
+
 test('a short shared rail reserves the painted height for each participant', () => {
   const c: Selection = { id: 3, label: 'Г-В' };
   const blocks = lessonBlocks(

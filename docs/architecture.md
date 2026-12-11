@@ -77,8 +77,9 @@
   `verticalLayout`'s semantic/painted-bound collision allocator. Canonical blocks render once.
   Their first selected visible member owns presentation; hidden kinds promote
   the next visible member. By default, active owned blocks get stable source
-  bands in selection order, with internal overlap sublanes. Shared-only aliases
-  reserve no geometry. The compact opt-out retains selection-priority ties and
+  bands in selection order, with internal overlap sublanes. The phone Week
+  can project these bands onto fixed group positions (see below). The
+  compact opt-out retains selection-priority ties and
   source affinity within free occupied lanes. Width tiers (160/144/128/112 pixels)
   follow retained rendered lanes, with six-pixel gaps and nine-pixel clearance.
   Card member labels/colors provide orientation without source headers.
@@ -88,8 +89,8 @@
   unrecognized or inaccessible storage defaults to on. This local presentation
   choice never enters URLs/history, schedule data or calculation inputs and
   leaves List unchanged.
-  Sources without owned cards reserve no geometry; known cards remain visible
-  even when coverage is incomplete. Week reports unavailable
+  Outside the fixed phone layout, sources without owned cards reserve no
+  geometry. Known cards remain visible even with incomplete coverage. Week reports unavailable
   sources by date; Day keeps navigation in each selected source's menu and exposes
   honest empty/unknown/coverage notices. `sourceJump` resolves an owned first
   occurrence or an existing shared card containing the requested member; hidden
@@ -102,9 +103,17 @@
   usable cohort geometry, unless deliberate scrolling cancels them. Repeated
   Today reveals without writing duplicate date history. All calendars use page
   vertical scrolling, horizontal navigation and focus reveal clearing the rail.
-  Week uses its aligned date headings as the only day row; Day/List keep
-  the seven-day strip. Compact screens default to List; desktop defaults to
-  Week in the general calendar and Day on the VUC page.
+  General calendars default to Week. VUC defaults to List on compact screens
+  and Day on desktop. Day/List keep the seven-day strip.
+  On compact general Week, `WeekOverview` draws all dates from the same
+  canonical placements as the grid. The selected date mounts immediately.
+  IntersectionObserver prepares nearby columns once per week. Date headings
+  and scroll geometry remain present at every offset. Native scroll snapping
+  settles before committing a swipe to the selected date. Cached column
+  positions avoid remeasuring every date on each scroll event.
+  Ordered phone groups reserve equal positions during loading. After
+  checking semantic and painted overlaps for every participant, a shared
+  card can span adjacent members. Unsupported layouts use ordinary bands.
   `campus-personal-week` and `campus-fold-friends` opt into independent
   personal projections. Only a saved `on` enables either one. With two to
   four groups and ordered lanes, `week-layout.ts` projects the personal
@@ -112,7 +121,7 @@
   lesson has a single trigger, even across nonadjacent slots. One chronological
   scan checks painted and semantic conflicts for every member, including aliases.
   Rail and List triggers share the local `LessonPreview` popover. When exactly two
-  groups are selected the expanded view can stack two distinct lessons with
+  groups are selected the desktop expanded view can stack two distinct lessons with
   identical time bounds beside one time label. Each retains its own trigger.
   The projection falls back to ordinary lanes for overlapping subgroups,
   military preparation and long lessons. It never changes calculation inputs.
@@ -131,6 +140,7 @@
   or painted bounds.
 - `src/shared/ui`: small shared icon controls. Components import unlikely-ui
   through its public subpaths and style app layout with Tailwind utilities.
+  The theme's `--u-font` uses the same local Onest as the initial document.
   `src/app/styles.css` loads Tailwind, the published DS stylesheet/adapter,
   the local font, semantic Tailwind theme aliases, the app's presence colors and
   a short opacity entrance with typed color properties for stripe transitions,

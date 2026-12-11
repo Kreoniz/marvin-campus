@@ -479,7 +479,12 @@ export default function LessonCard({
             <>
               {!row && (
                 <span className="week-time flex w-full items-baseline justify-between gap-1 font-semibold tabular-nums">
-                  <time>{timeLabel(lesson.start)}</time>
+                  <time>
+                    {timeLabel(lesson.start)}
+                    <span className="hidden [@container(width>=144px)]:compact:inline">
+                      –{timeLabel(lesson.end)}
+                    </span>
+                  </time>
                   <strong className="card-room min-w-0 truncate text-[13px]">
                     {place}
                   </strong>

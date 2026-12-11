@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Alert } from 'unlikely-ui/alert';
 import { Button } from 'unlikely-ui/button';
@@ -96,7 +96,7 @@ export default function ComparisonPage({
   const [scheduleView, setScheduleView] = useState<ScheduleView>(
     () =>
       savedScheduleView(vucOnly) ??
-      (matchMedia(compactQuery).matches ? 'list' : vucOnly ? 'day' : 'week'),
+      (!vucOnly ? 'week' : mobile ? 'list' : 'day'),
   );
   const [dayReveal, setDayReveal] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -148,6 +148,7 @@ export default function ComparisonPage({
     day = view.day,
     mode = view.mode;
   const busy = links.opening || source.pending;
+  const phoneWeek = mobile && !vucOnly && scheduleView === 'week';
   const listResult =
     scheduleView === 'list' &&
     !links.opening &&
@@ -156,16 +157,19 @@ export default function ComparisonPage({
       : undefined;
   const inlineComparison =
     listResult?.complete && listResult.presence.length ? listResult : undefined;
-  const spotlightIds =
-    groups.length > 1
-      ? spotlightGroupIds.filter((id) =>
-          groups.some(
-            (group) =>
-              scheduleKey(group) === id &&
-              !hiddenKinds.includes(selectionKind(group)),
-          ),
-        )
-      : [];
+  const spotlightIds = useMemo(
+    () =>
+      groups.length > 1
+        ? spotlightGroupIds.filter((id) =>
+            groups.some(
+              (group) =>
+                scheduleKey(group) === id &&
+                !hiddenKinds.includes(selectionKind(group)),
+            ),
+          )
+        : [],
+    [groups, spotlightGroupIds, hiddenKinds],
+  );
   const spotlightLabel =
     groups
       .filter((group) => spotlightIds.includes(scheduleKey(group)))
@@ -196,27 +200,30 @@ export default function ComparisonPage({
     if (next.length !== spotlightGroupIds.length) setSpotlightGroupIds(next);
     else rememberSpotlights(next, vucOnly);
   }, [groups, spotlightGroupIds, links.opening, links.error, view, vucOnly]);
-  function addSchedule(selection: Selection) {
-    if (
-      view.groups.some(
-        (current) => scheduleKey(current) === scheduleKey(selection),
-      )
-    ) {
-      notify(`${selection.label} уже в календаре.`, 'info');
-      return;
-    }
-    if (view.groups.length >= 30) {
-      notify(
-        'Можно выбрать до 30 расписаний. Убери одно, чтобы добавить другое.',
-        'info',
+  const addSchedule = useCallback(
+    (selection: Selection) => {
+      if (
+        view.groups.some(
+          (current) => scheduleKey(current) === scheduleKey(selection),
+        )
+      ) {
+        notify(`${selection.label} уже в календаре.`, 'info');
+        return;
+      }
+      if (view.groups.length >= 30) {
+        notify(
+          'Можно выбрать до 30 расписаний. Убери одно, чтобы добавить другое.',
+          'info',
+        );
+        return;
+      }
+      view.addSchedule(
+        selection,
+        !view.groups.length ? nearestVucDate(selection, view.day) : undefined,
       );
-      return;
-    }
-    view.addSchedule(
-      selection,
-      !groups.length ? nearestVucDate(selection, day) : undefined,
-    );
-  }
+    },
+    [view, notify],
+  );
   function fromSearch(action: () => void) {
     searchMutation.current = true;
     try {
@@ -355,7 +362,7 @@ export default function ComparisonPage({
       appearance={theme}
       lang="ru"
       className="campus-theme min-h-svh bg-u-canvas text-u-ink"
-      tokens={{ '--u-accent': '#87f19d' }}
+      tokens={{ '--u-accent': '#87f19d', '--u-font': 'var(--font-sans)' }}
     >
       <ResourceProvider onAdd={addSchedule} schedules={source.schedules}>
         <a
@@ -521,12 +528,13 @@ export default function ComparisonPage({
                             links={links}
                           />
                         )}
-                        {scheduleView !== 'list' && (
-                          <CurrentLesson
-                            schedules={source.schedules}
-                            day={day}
-                          />
-                        )}
+                        {scheduleView !== 'list' &&
+                          (!phoneWeek || groups[0]?.kind === 'vuc') && (
+                            <CurrentLesson
+                              schedules={source.schedules}
+                              day={day}
+                            />
+                          )}
                         {scheduleView === 'list' ? (
                           <div
                             className={
@@ -569,7 +577,9 @@ export default function ComparisonPage({
                           />
                         ) : (
                           <Calendar
-                            personalGroup={personalGroup}
+                            personalGroup={
+                              groups.length === 1 ? undefined : personalGroup
+                            }
                             personalWeek={canFocusWeek && personalWeek}
                             orderedLanes={orderedLanes}
                             vucOnly={vucOnly}

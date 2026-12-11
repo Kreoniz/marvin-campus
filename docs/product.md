@@ -37,9 +37,9 @@ weekly catalogue is not by itself invalid. Raw-ID-only selections remain visible
 but cannot establish a complete comparison when subgroup lessons exist and the
 response does not verify that ID.
 
-The general calendar starts with a week grid on desktop; the VUC page starts
-with the Day grid. Both open lesson details on demand. Compact screens start with
-the day list. Three labelled 44×44 px header controls
+The general calendar opens in Week on phones and desktop. The VUC page starts
+with List on compact screens and Day on desktop. Both open lesson details
+on demand. Three labelled 44×44 px header controls
 switch between the Day grid, Week and List at every viewport. The chosen view
 survives resizing, selection changes and restart as a validated local preference,
 separately for the general calendar and VUC. The header's “Ещё” button
@@ -115,9 +115,15 @@ The compact layout also covers short landscape viewports up to 1000 pixels wide.
 Its header stays at the viewport edge on an opaque theme-colored surface,
 providing a solid boundary for native mobile scroll-edge effects. Day source
 status sticks below it when present; keyboard scrolling reserves room for the app header.
-Week has one date row aligned with its columns, without a separate seven-day
-shortcut strip. Day and List retain that strip. Week's date picker, horizontal
-scrolling, Today and keyboard day navigation remain available.
+On compact screens the general Week includes a seven-day overview. Each
+date shows the selected timetables' occupied times in source order on the
+same clock as the grid. A shared event marks all participating tracks and
+opens as one card in the grid. Ellipses indicate loading, a question mark
+indicates missing data and a dash indicates a known empty date. Tapping a
+date jumps to its columns. A settled horizontal swipe selects the leading
+date and updates the comparison, link and history. The overview keeps a single
+keyboard tab stop with arrow navigation. Desktop and VUC Week use aligned
+headings alone. Day and List retain the seven-day selector.
 The mobile calendar follows the date controls immediately. Its brief result, partial count, freshness and a deduplicated VUC document download follow the timetable. The full included/excluded roster and calculation qualifications live in a closed-by-default disclosure. Desktop result cards also show only the result and a short partial count by default; they grow naturally when details are expanded, without an internal scrollbar. Day and Week use page scrolling vertically. Week and overlap lanes can still scroll horizontally. Only the day selector shows the date
 in mobile day view. A single selected group shows its timetable without a repeated
 invitation to add another group.
@@ -126,8 +132,10 @@ it uses a compact notice rather than a full empty time scale. Day, Week and List
 distinguish known-empty selected dates/subgroups, saved-empty data, hidden
 lessons, loading and missing/unresolved coverage. Known lessons remain visible
 in partial comparisons; hiding cards alone does not prove an empty day.
-On Omsk today, Day and Week can show a compact current/next summary for a single
-selected group/subgroup or VUC. It includes simultaneous lessons,
+On Omsk today, the general phone Week shows the local clock on the hour
+rail and marks the current and next group lessons in place. Day, desktop Week
+and VUC can show a compact current/next summary for a single selected
+group/subgroup or VUC. It includes simultaneous lessons,
 saved/document qualifications and room/building or remote details. Other dates,
 lecturers/rooms and unusable or unresolved inputs do not infer a personal
 schedule or a finished day. The clock follows minute boundaries and focus return.
@@ -171,6 +179,15 @@ one rail per other group in selection order. Pressing a rail opens lesson
 details in place, keeping the date and scroll position. “Оба расписания” or
 “Все расписания” restores all cards. The personal week and List folding
 preferences persist separately on this device and never enter shared links.
+
+The general phone Week gives a single timetable two adjacent dates when
+possible. For two to four groups the default ordered view fits equal lanes
+to the available width with a 72 px minimum per group. Pending schedules
+keep their place, so loading a missing group cannot move the others in this
+layout. A shared card can span adjacent members. Overlaps within one group,
+parallel bundles, long lessons and military preparation retain the ordinary
+scrollable layout. The time scale stays constant across the week.
+
 Otherwise Day and Week default to stable schedule lanes in current selection order for
 that date. Only sources owning visible canonical cards reserve a band; shared-only
 aliases, hidden sources and sources without owned cards reserve none. Known cards
@@ -247,7 +264,10 @@ freshness; live-source checks are reported separately in mixed comparisons.
 When import time is unknown, details label checkedAt as server response time.
 Displayed, machine-readable and tooltip timestamps describe the same event.
 
-Mounted live-source lesson entries fade in over 180 ms without moving their geometry.
+The general phone Week animates the selected date and slides to a nearby
+date. Distant jumps land directly with a short fade. Neighbouring lessons
+are readable as soon as they enter the viewport. Other views fade in mounted
+live-source lesson entries over 180 ms without moving their geometry.
 Available VUC document cards remain static; an unknown lesson kind has no question-mark badge.
 Saved/fresh, focus and parallel-stripe colors interpolate over 300 ms; data
 status and clock markers update immediately. Revalidation of an existing entry

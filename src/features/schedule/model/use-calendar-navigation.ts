@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import {
   dayAnchor,
+  leadingDay,
   restoreDayAnchor,
   revealDay,
   type DayAnchor,
@@ -17,6 +18,7 @@ export default function useCalendarNavigation(
   focusedCard?: RefObject<HTMLElement | null>,
   orderedLanes = true,
   personalWeek = false,
+  onSwipe?: (date: string) => void,
 ) {
   const [viewportWidth, setViewportWidth] = useState(0);
   const previous = useRef<{
@@ -26,12 +28,17 @@ export default function useCalendarNavigation(
     anchor?: DayAnchor;
     pendingReveal: boolean;
     left: number;
+    width: number;
+    max: number;
     orderedLanes: boolean;
     personalWeek: boolean;
   }>(undefined);
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
+    let gesture: number | undefined;
+    let scrollTimer: number | undefined;
+    const needsScrollEnd = onSwipe && !('onscrollend' in element);
     const key = `${week}:${day}:${compact}:${dayReveal}:${personalWeek}`;
     const bodies = Array.from(
       element.querySelectorAll<HTMLElement>('[data-calendar-date]'),
@@ -59,8 +66,17 @@ export default function useCalendarNavigation(
       const max = Math.max(0, element!.scrollWidth - width);
       const old = previous.current;
       const switching = old && old.personalWeek !== personalWeek;
-      const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       const navigating = old?.key !== key;
+      if (
+        !navigating &&
+        old.width === width &&
+        old.max === max &&
+        old.orderedLanes === orderedLanes &&
+        !(old.pendingReveal && ready) &&
+        columns.every((column, i) => column.width === old.columns[i]?.width)
+      )
+        return;
+      const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       // Initial/date navigation can first measure narrow loading columns.
       // Consume its deferred reveal at the first published cohort, only once.
       const revealing = navigating || (old.pendingReveal && ready);
@@ -98,12 +114,14 @@ export default function useCalendarNavigation(
         anchor: dayAnchor(columns, left, rail),
         pendingReveal: navigating ? !ready : old.pendingReveal && !ready,
         left,
+        width,
+        max,
         orderedLanes,
         personalWeek,
       };
-      if (switching && motion) {
-        // A mode change can move the selected date by several screens.
-        // Reveal it at the final position and fade only that column.
+      const far = !!onSwipe && Math.abs(element!.scrollLeft - left) > width;
+      if (motion && (switching || (far && navigating && old && ready))) {
+        // Don't sweep across several screens on a long jump.
         bodies
           .find((body) => body.dataset.calendarDate === day)
           ?.animate([{ opacity: 0.55 }, { opacity: 1 }], {
@@ -116,7 +134,7 @@ export default function useCalendarNavigation(
         element!.scrollTo({
           left,
           behavior:
-            revealing && ready && old && !switching && motion
+            navigating && ready && old && !switching && !far && motion
               ? 'smooth'
               : 'auto',
         });
@@ -124,17 +142,18 @@ export default function useCalendarNavigation(
     function captureAnchor() {
       const old = previous.current;
       if (!old) return;
-      const measured = measure();
-      // A browser clamp during reflow must not overwrite the pre-refresh anchor.
+      // ResizeObserver owns geometry. Don't force seven layout reads on
+      // every scroll frame or replace a pre-refresh anchor with a new clamp.
       if (
-        measured.some(
-          (column, i) =>
-            column.date !== old.columns[i]?.date ||
-            Math.abs(column.width - old.columns[i].width) > 0.5,
-        )
+        element!.clientWidth !== old.width ||
+        element!.scrollWidth !== old.width + old.max
       )
         return;
       old.anchor = dayAnchor(old.columns, element!.scrollLeft, old.rail);
+      if (needsScrollEnd && gesture !== undefined) {
+        window.clearTimeout(scrollTimer);
+        scrollTimer = window.setTimeout(settle, 150);
+      }
       // While waiting, automatic navigation is instantaneous. A different
       // stable offset is a user-chosen anchor, not a deferred reveal request.
       if (Math.abs(element!.scrollLeft - old.left) > 0.5)
@@ -142,6 +161,26 @@ export default function useCalendarNavigation(
     }
     function cancelPendingReveal() {
       if (previous.current) previous.current.pendingReveal = false;
+      gesture ??= element!.scrollLeft;
+    }
+    function settle() {
+      const start = gesture;
+      gesture = undefined;
+      const old = previous.current;
+      if (
+        !onSwipe ||
+        !old ||
+        start === undefined ||
+        Math.abs(start - element!.scrollLeft) < 1
+      )
+        return;
+      const date = leadingDay(
+        old.columns,
+        element!.scrollLeft,
+        old.rail,
+        old.width,
+      );
+      if (date && date !== day) onSwipe(date);
     }
     function keyboard(event: KeyboardEvent) {
       if (
@@ -160,6 +199,7 @@ export default function useCalendarNavigation(
     const observer = new ResizeObserver(update);
     observer.observe(element);
     bodies.forEach((body) => observer.observe(body));
+    if (onSwipe) element.addEventListener('scrollend', settle);
     element.addEventListener('scroll', captureAnchor, { passive: true });
     element.addEventListener('wheel', cancelPendingReveal, { passive: true });
     element.addEventListener('pointerdown', cancelPendingReveal, {
@@ -169,6 +209,8 @@ export default function useCalendarNavigation(
     update();
     return () => {
       observer.disconnect();
+      window.clearTimeout(scrollTimer);
+      element.removeEventListener('scrollend', settle);
       element.removeEventListener('scroll', captureAnchor);
       element.removeEventListener('wheel', cancelPendingReveal);
       element.removeEventListener('pointerdown', cancelPendingReveal);
@@ -184,6 +226,7 @@ export default function useCalendarNavigation(
     focusedCard,
     orderedLanes,
     personalWeek,
+    onSwipe,
   ]);
   return viewportWidth;
 }
