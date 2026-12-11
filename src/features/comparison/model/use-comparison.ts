@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
+import {
+  replaceEqualDeep,
+  useQueries,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { readShare } from '../../../lib/api.ts';
 import { track } from '../../../lib/analytics.ts';
 import {
@@ -290,17 +294,20 @@ function useSchedules(selection: Selection[], week: string, enabled: boolean) {
       window.removeEventListener('campus-public-cache-change', updateClock);
     };
   }, []);
-  const schedules = usePresentationCohort(
-    availableSchedules,
-    week,
-    enabled,
-  ).map((entry) => ({
-    ...entry,
-    // Storage truth is current state, independent of calendar publication delay.
-    offline: availableSchedules.find(
-      (row) => scheduleKey(row.selection) === scheduleKey(entry.selection),
-    )?.offline,
-  }));
+  const rows = usePresentationCohort(availableSchedules, week, enabled).map(
+    (entry, index) => ({
+      ...entry,
+      // Storage truth is current state, independent of calendar publication delay.
+      offline: availableSchedules[index].offline,
+    }),
+  );
+  // The cohort follows selection order. Preserve references across day changes,
+  // query notifications and toolbar updates when no calendar input changed.
+  const previous = useRef<GroupSchedule[]>([]);
+  const schedules = replaceEqualDeep(previous.current, rows);
+  useEffect(() => {
+    previous.current = schedules;
+  }, [schedules]);
   return {
     schedules,
     pending: schedules.some((row) => row.loading),

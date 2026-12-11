@@ -63,21 +63,38 @@ const plurals: Record<ScheduleKind, string> = {
 };
 
 export default function GroupPicker({
+  children,
+  onOpenChange,
+  ...props
+}: Props) {
+  // A saved week opens without registering the six search queries. Keep
+  // the dialog after first use to retain its input, scroll and return focus.
+  const [visited, setVisited] = useState(false);
+  useEffect(() => {
+    if (props.open) setVisited(true);
+  }, [props.open]);
+  return (
+    <Dialog.Root open={props.open} onOpenChange={onOpenChange}>
+      {children}
+      {(props.open || visited) && <ScheduleSearch {...props} />}
+    </Dialog.Root>
+  );
+}
+
+function ScheduleSearch({
   selected,
   vucOnly = false,
   hiddenKinds = [],
   week,
   onAdd,
-  children,
   returnFocus,
   open,
-  onOpenChange,
   colors,
   onMove,
   onReorder,
   onRemove,
   focusScheduleKey,
-}: Props) {
+}: Omit<Props, 'children' | 'onOpenChange'>) {
   const [query, setQuery] = useState('');
   const [managing, setManaging] = useState(false);
   const resultScroll = useRef<HTMLElement | null>(null);
@@ -306,271 +323,268 @@ export default function GroupPicker({
           ? 'Ничего не найдено. Попробуй другое название.'
           : '';
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      {children}
-      <Dialog.Content
-        showCloseButton={false}
-        className="schedule-search flex h-[min(640px,calc(100dvh-24px))] w-[min(500px,calc(100vw-24px))] max-h-[calc(100dvh-24px)] flex-col overflow-y-auto p-4"
-        initialFocus={() =>
-          (focusScheduleKey
-            ? document.querySelector<HTMLElement>(
-                `[data-group-order] [data-group-id="${focusScheduleKey}"] button:not(:disabled):not([data-group-remove])`,
-              )
-            : null) ??
-          input.current ??
-          true
-        }
-        finalFocus={() =>
-          (focusScheduleKey
-            ? Array.from(
-                document.querySelectorAll<HTMLButtonElement>(
-                  `[data-drag-id="${focusScheduleKey}"]`,
-                ),
-              ).find((button) => button.offsetParent !== null)
-            : null) ??
-          returnFocus.current ??
-          document.querySelector<HTMLButtonElement>('.welcome .add-group') ??
-          true
-        }
-      >
-        <div className="mb-1 flex shrink-0 items-center justify-between gap-3">
-          <Dialog.Title className="m-0 text-xl leading-6">
-            {vucOnly ? 'Расписания ВУЦ' : 'Расписания'}
-          </Dialog.Title>
-          <Dialog.Close
-            render={
+    <Dialog.Content
+      showCloseButton={false}
+      className="schedule-search flex h-[min(640px,calc(100dvh-24px))] w-[min(500px,calc(100vw-24px))] max-h-[calc(100dvh-24px)] flex-col overflow-y-auto p-4"
+      initialFocus={() =>
+        (focusScheduleKey
+          ? document.querySelector<HTMLElement>(
+              `[data-group-order] [data-group-id="${focusScheduleKey}"] button:not(:disabled):not([data-group-remove])`,
+            )
+          : null) ??
+        input.current ??
+        true
+      }
+      finalFocus={() =>
+        (focusScheduleKey
+          ? Array.from(
+              document.querySelectorAll<HTMLButtonElement>(
+                `[data-drag-id="${focusScheduleKey}"]`,
+              ),
+            ).find((button) => button.offsetParent !== null)
+          : null) ??
+        returnFocus.current ??
+        document.querySelector<HTMLButtonElement>('.welcome .add-group') ??
+        true
+      }
+    >
+      <div className="mb-1 flex shrink-0 items-center justify-between gap-3">
+        <Dialog.Title className="m-0 text-xl leading-6">
+          {vucOnly ? 'Расписания ВУЦ' : 'Расписания'}
+        </Dialog.Title>
+        <Dialog.Close
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="min-h-11 min-w-11 shrink-0"
+              aria-label="Закрыть выбор расписаний"
+            />
+          }
+        >
+          <Icon name="close" />
+        </Dialog.Close>
+      </div>
+      {!vucOnly && (
+        <a
+          href="/vuc"
+          className="mb-1 inline-flex min-h-8 shrink-0 items-center text-xs underline"
+        >
+          Отдельное сравнение ВУЦ →
+        </a>
+      )}
+      <Dialog.Description className="sr-only">
+        {vucOnly
+          ? 'Найди расписание ВУЦ по номеру. Можно выбрать несколько.'
+          : 'Найди группу, преподавателя, аудиторию или ВУЦ. Все расписания добавляются в один календарь.'}
+      </Dialog.Description>
+      <Field.Root className="flex min-h-0 flex-1 flex-col">
+        <Field.Label
+          className="mt-1 mb-1 block text-sm font-semibold"
+          htmlFor={searchId}
+        >
+          {vucOnly ? 'Номер ВУЦ' : 'Что найти'}
+        </Field.Label>
+        <Combobox.Root<SearchResult>
+          inline
+          open
+          items={showManagement ? [] : visible}
+          filter={null}
+          value={null}
+          inputValue={query}
+          onInputValueChange={(value, details) => {
+            if (details.reason !== 'item-press') {
+              setQuery(value);
+              setManaging(false);
+            }
+          }}
+          itemToStringLabel={(result) => selectionLabel(result.selection)}
+          isItemEqualToValue={(a, b) =>
+            scheduleKey(a.selection) === scheduleKey(b.selection)
+          }
+          onValueChange={(result) => {
+            if (
+              result &&
+              !selectedKeys.has(scheduleKey(result.selection)) &&
+              selected.length < 30
+            ) {
+              onAdd(result.selection);
+              setAnnouncement(
+                `${selectionLabel(result.selection)}: расписание добавлено.`,
+              );
+              input.current?.focus({ preventScroll: true });
+            }
+          }}
+        >
+          <div className="relative shrink-0">
+            <span className="pointer-events-none absolute inset-y-0 left-3 z-1 flex items-center text-u-muted">
+              <Icon name="search" />
+            </span>
+            <Combobox.Input
+              className="min-h-11 w-full pl-10 text-base"
+              id={searchId}
+              ref={input}
+              placeholder={
+                vucOnly ? 'Например, 431' : 'ФИТ-232, Иванов, 8-201, ВУЦ'
+              }
+              autoComplete="off"
+            />
+          </div>
+          <div className="mt-1 shrink-0">
+            {managing && (term || vucOnly) ? (
               <Button
                 variant="ghost"
-                size="icon-sm"
-                className="min-h-11 min-w-11 shrink-0"
-                aria-label="Закрыть выбор расписаний"
-              />
-            }
-          >
-            <Icon name="close" />
-          </Dialog.Close>
-        </div>
-        {!vucOnly && (
-          <a
-            href="/vuc"
-            className="mb-1 inline-flex min-h-8 shrink-0 items-center text-xs underline"
-          >
-            Отдельное сравнение ВУЦ →
-          </a>
-        )}
-        <Dialog.Description className="sr-only">
-          {vucOnly
-            ? 'Найди расписание ВУЦ по номеру. Можно выбрать несколько.'
-            : 'Найди группу, преподавателя, аудиторию или ВУЦ. Все расписания добавляются в один календарь.'}
-        </Dialog.Description>
-        <Field.Root className="flex min-h-0 flex-1 flex-col">
-          <Field.Label
-            className="mt-1 mb-1 block text-sm font-semibold"
-            htmlFor={searchId}
-          >
-            {vucOnly ? 'Номер ВУЦ' : 'Что найти'}
-          </Field.Label>
-          <Combobox.Root<SearchResult>
-            inline
-            open
-            items={showManagement ? [] : visible}
-            filter={null}
-            value={null}
-            inputValue={query}
-            onInputValueChange={(value, details) => {
-              if (details.reason !== 'item-press') {
-                setQuery(value);
-                setManaging(false);
-              }
-            }}
-            itemToStringLabel={(result) => selectionLabel(result.selection)}
-            isItemEqualToValue={(a, b) =>
-              scheduleKey(a.selection) === scheduleKey(b.selection)
-            }
-            onValueChange={(result) => {
-              if (
-                result &&
-                !selectedKeys.has(scheduleKey(result.selection)) &&
-                selected.length < 30
-              ) {
-                onAdd(result.selection);
-                setAnnouncement(
-                  `${selectionLabel(result.selection)}: расписание добавлено.`,
-                );
-                input.current?.focus({ preventScroll: true });
-              }
-            }}
-          >
-            <div className="relative shrink-0">
-              <span className="pointer-events-none absolute inset-y-0 left-3 z-1 flex items-center text-u-muted">
-                <Icon name="search" />
-              </span>
-              <Combobox.Input
-                className="min-h-11 w-full pl-10 text-base"
-                id={searchId}
-                ref={input}
-                placeholder={
-                  vucOnly ? 'Например, 431' : 'ФИТ-232, Иванов, 8-201, ВУЦ'
-                }
-                autoComplete="off"
-              />
-            </div>
-            <div className="mt-1 shrink-0">
-              {managing && (term || vucOnly) ? (
-                <Button
-                  variant="ghost"
-                  className="min-h-11 text-sm"
-                  onClick={() => {
-                    setManaging(false);
-                    requestAnimationFrame(() => {
-                      input.current?.focus({ preventScroll: true });
-                      if (resultScroll.current)
-                        resultScroll.current.scrollTop = savedScroll.current;
-                    });
-                  }}
-                >
-                  <Icon name="left" size={16} />
-                  Назад к поиску
-                </Button>
-              ) : term || vucOnly ? (
-                <Button
-                  variant="ghost"
-                  className="min-h-11 text-sm"
-                  onClick={() => {
-                    savedScroll.current = resultScroll.current?.scrollTop ?? 0;
-                    setManaging(true);
-                  }}
-                >
-                  Управлять выбранными · {selected.length}
-                </Button>
-              ) : (
-                <p className="my-2 text-xs text-u-muted">
-                  Выбраны · {selected.length}
-                </p>
-              )}
-              {selected.length >= 30 && (
-                <p className="m-0 text-xs text-u-muted">
-                  Выбраны все 30. Убери одно, чтобы добавить другое.
-                </p>
-              )}
-            </div>
-            {showManagement && (
-              <section
-                className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-                aria-label="Выбранные расписания"
+                className="min-h-11 text-sm"
+                onClick={() => {
+                  setManaging(false);
+                  requestAnimationFrame(() => {
+                    input.current?.focus({ preventScroll: true });
+                    if (resultScroll.current)
+                      resultScroll.current.scrollTop = savedScroll.current;
+                  });
+                }}
               >
-                {selected.length ? (
-                  <GroupOrder
-                    hiddenKinds={hiddenKinds}
-                    groups={selected}
-                    colors={colors}
-                    onMove={onMove}
-                    onReorder={onReorder}
-                    onRemove={onRemove}
-                    onEmpty={() => {
-                      setManaging(false);
-                      input.current?.focus({ preventScroll: true });
-                    }}
-                  />
-                ) : (
-                  <p className="my-3 text-sm text-u-muted">
-                    {vucOnly
-                      ? 'Найди расписание ВУЦ по номеру.'
-                      : 'Начни с названия группы, фамилии или аудитории.'}
-                  </p>
-                )}
-              </section>
+                <Icon name="left" size={16} />
+                Назад к поиску
+              </Button>
+            ) : term || vucOnly ? (
+              <Button
+                variant="ghost"
+                className="min-h-11 text-sm"
+                onClick={() => {
+                  savedScroll.current = resultScroll.current?.scrollTop ?? 0;
+                  setManaging(true);
+                }}
+              >
+                Управлять выбранными · {selected.length}
+              </Button>
+            ) : (
+              <p className="my-2 text-xs text-u-muted">
+                Выбраны · {selected.length}
+              </p>
             )}
-            <div
-              className={`mt-2 min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden ${showManagement ? 'hidden' : 'grid'}`}
+            {selected.length >= 30 && (
+              <p className="m-0 text-xs text-u-muted">
+                Выбраны все 30. Убери одно, чтобы добавить другое.
+              </p>
+            )}
+          </div>
+          {showManagement && (
+            <section
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+              aria-label="Выбранные расписания"
             >
-              <Combobox.List
-                ref={(node) => {
-                  resultScroll.current = node;
-                }}
-                className="h-full min-h-0 max-h-none overflow-y-auto overscroll-contain p-0"
-              >
-                {(result: SearchResult) => {
-                  const { selection, saved } = result;
-                  const added = selectedKeys.has(scheduleKey(selection));
-                  const kind = kindLabel(selectionKind(selection));
-                  const description = [
-                    selection.description,
-                    saved && 'сохранено',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ');
-                  return (
-                    <Combobox.Item
-                      className="min-h-12 border-b border-u-line-soft px-2 py-2 [&>span:first-child]:w-full"
-                      key={scheduleKey(selection)}
-                      value={result}
-                      disabled={added || selected.length >= 30}
-                    >
-                      <span className="flex w-full items-center gap-2.5">
-                        <span
-                          className="inline-flex size-8 shrink-0 items-center justify-center rounded-u-control bg-u-well text-sm font-semibold text-u-muted"
-                          title={kind}
-                          aria-hidden="true"
-                        >
-                          {kind[0]}
-                        </span>
-                        <span className="sr-only">{kind} </span>
-                        <span className="min-w-0 flex-1">
-                          <strong className="block text-[15px] leading-5 wrap-anywhere">
-                            {selectionLabel(selection)}
-                          </strong>
-                          {description && (
-                            <small className="mt-0.5 block text-xs leading-4 text-u-muted wrap-anywhere">
-                              {description}
-                            </small>
-                          )}
-                        </span>
-                        <span className="inline-flex w-17 shrink-0 items-center justify-end">
-                          {added ? (
-                            <span className="text-xs text-u-muted">
-                              Добавлено
-                            </span>
-                          ) : (
-                            <Icon name="plus" size={16} />
-                          )}
-                        </span>
+              {selected.length ? (
+                <GroupOrder
+                  hiddenKinds={hiddenKinds}
+                  groups={selected}
+                  colors={colors}
+                  onMove={onMove}
+                  onReorder={onReorder}
+                  onRemove={onRemove}
+                  onEmpty={() => {
+                    setManaging(false);
+                    input.current?.focus({ preventScroll: true });
+                  }}
+                />
+              ) : (
+                <p className="my-3 text-sm text-u-muted">
+                  {vucOnly
+                    ? 'Найди расписание ВУЦ по номеру.'
+                    : 'Начни с названия группы, фамилии или аудитории.'}
+                </p>
+              )}
+            </section>
+          )}
+          <div
+            className={`mt-2 min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden ${showManagement ? 'hidden' : 'grid'}`}
+          >
+            <Combobox.List
+              ref={(node) => {
+                resultScroll.current = node;
+              }}
+              className="h-full min-h-0 max-h-none overflow-y-auto overscroll-contain p-0"
+            >
+              {(result: SearchResult) => {
+                const { selection, saved } = result;
+                const added = selectedKeys.has(scheduleKey(selection));
+                const kind = kindLabel(selectionKind(selection));
+                const description = [
+                  selection.description,
+                  saved && 'сохранено',
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
+                return (
+                  <Combobox.Item
+                    className="min-h-12 border-b border-u-line-soft px-2 py-2 [&>span:first-child]:w-full"
+                    key={scheduleKey(selection)}
+                    value={result}
+                    disabled={added || selected.length >= 30}
+                  >
+                    <span className="flex w-full items-center gap-2.5">
+                      <span
+                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-u-control bg-u-well text-sm font-semibold text-u-muted"
+                        title={kind}
+                        aria-hidden="true"
+                      >
+                        {kind[0]}
                       </span>
-                    </Combobox.Item>
-                  );
-                }}
-              </Combobox.List>
-              <Combobox.Status className="m-0 max-h-28 overflow-y-auto p-0 pt-2 text-[13px] leading-4.5 text-u-muted">
-                {status}
-                {issues.map(({ kind, message, query: search }) => (
-                  <span key={kind} className="mt-1 block">
-                    {plurals[kind]}: {message}{' '}
-                    <button
-                      type="button"
-                      className="min-h-6 cursor-pointer rounded-sm border-0 bg-transparent p-0 text-inherit underline focus-visible:outline-2 focus-visible:outline-u-ink"
-                      disabled={
-                        search.isFetching || search.fetchStatus === 'paused'
-                      }
-                      onClick={() => void search.refetch()}
-                    >
-                      Повторить
-                    </button>
-                  </span>
-                ))}
-              </Combobox.Status>
-            </div>
-            <Combobox.Empty className="sr-only">
-              {!loading && !issues.length && term.length >= 2
-                ? 'Нет подходящих расписаний'
-                : null}
-            </Combobox.Empty>
-          </Combobox.Root>
-          <span className="sr-only" role="status">
-            {announcement}
-          </span>
-        </Field.Root>
-      </Dialog.Content>
-    </Dialog.Root>
+                      <span className="sr-only">{kind} </span>
+                      <span className="min-w-0 flex-1">
+                        <strong className="block text-[15px] leading-5 wrap-anywhere">
+                          {selectionLabel(selection)}
+                        </strong>
+                        {description && (
+                          <small className="mt-0.5 block text-xs leading-4 text-u-muted wrap-anywhere">
+                            {description}
+                          </small>
+                        )}
+                      </span>
+                      <span className="inline-flex w-17 shrink-0 items-center justify-end">
+                        {added ? (
+                          <span className="text-xs text-u-muted">
+                            Добавлено
+                          </span>
+                        ) : (
+                          <Icon name="plus" size={16} />
+                        )}
+                      </span>
+                    </span>
+                  </Combobox.Item>
+                );
+              }}
+            </Combobox.List>
+            <Combobox.Status className="m-0 max-h-28 overflow-y-auto p-0 pt-2 text-[13px] leading-4.5 text-u-muted">
+              {status}
+              {issues.map(({ kind, message, query: search }) => (
+                <span key={kind} className="mt-1 block">
+                  {plurals[kind]}: {message}{' '}
+                  <button
+                    type="button"
+                    className="min-h-6 cursor-pointer rounded-sm border-0 bg-transparent p-0 text-inherit underline focus-visible:outline-2 focus-visible:outline-u-ink"
+                    disabled={
+                      search.isFetching || search.fetchStatus === 'paused'
+                    }
+                    onClick={() => void search.refetch()}
+                  >
+                    Повторить
+                  </button>
+                </span>
+              ))}
+            </Combobox.Status>
+          </div>
+          <Combobox.Empty className="sr-only">
+            {!loading && !issues.length && term.length >= 2
+              ? 'Нет подходящих расписаний'
+              : null}
+          </Combobox.Empty>
+        </Combobox.Root>
+        <span className="sr-only" role="status">
+          {announcement}
+        </span>
+      </Field.Root>
+    </Dialog.Content>
   );
 }
 

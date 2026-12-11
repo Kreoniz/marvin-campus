@@ -28,14 +28,20 @@ export function monday(date: string): string {
   return addDays(date, -(new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7);
 }
 
+// Call sites use a small fixed set of formats, repeated for each calendar date.
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
 export function formatDay(
   date: string,
   options: Intl.DateTimeFormatOptions,
 ): string {
-  return new Intl.DateTimeFormat('ru-RU', {
-    ...options,
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T12:00:00Z`));
+  const key = JSON.stringify(options);
+  let format = dayFormats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat('ru-RU', { ...options, timeZone: 'UTC' });
+    dayFormats.set(key, format);
+  }
+  return format.format(new Date(`${date}T12:00:00Z`));
 }
 
 export function weekLabel(
