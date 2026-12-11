@@ -116,9 +116,10 @@
   The projection falls back to ordinary lanes for overlapping subgroups,
   military preparation and long lessons. It never changes calculation inputs.
   `src/lib/agenda.ts` projects complete reading entries,
-  retaining individual bundle occurrences and participant records. Exact interval
-  grouping is a separate presentation projection; it never merges lesson
-  identities. The optional personal projection keeps unambiguous overlaps in
+  retaining individual bundle occurrences and participant records. The list
+  groups exact intervals first. Only then does `agendaStarts` group equal starts
+  for display, keeping distinct lessons and all end times. The optional
+  personal projection keeps unambiguous overlaps in
   a separate disclosure and mounts those entries only when requested. The
   pair selector reuses `compareDay` on a local slice of existing schedules.
   Calendar layer and kind visibility are local UI state and never

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agendaIntervals, dayAgenda } from './agenda.ts';
+import { agendaIntervals, agendaStarts, dayAgenda } from './agenda.ts';
 import { lessonGroupLabel } from './subgroups.ts';
 import { eventMemberLessons, lessonBlocks } from './lesson-layout.ts';
 import type { GroupSchedule, Lesson } from './types.ts';
@@ -162,6 +162,19 @@ test('agenda intervals group equal bounds without merging shared, parallel or un
     intervals.flatMap((interval) => interval.entries).length,
     entries.length,
   );
+  const starts = agendaStarts(intervals);
+  assert.deepEqual(
+    starts.map((s) => [s.start, s.end]),
+    [
+      [480, undefined],
+      [600, 690],
+    ],
+  );
+  assert.deepEqual(
+    starts[0].entries.map((e) => e.lesson.end),
+    [570, 570, 600],
+  );
+  assert.equal(intervals[0].entries.length, 2);
   assert.deepEqual(entries, before);
   assert.deepEqual(agendaIntervals([]), []);
 });
@@ -198,10 +211,20 @@ test('personal agenda discloses only unambiguous overlaps and keeps every lesson
     full[1].entries.map((e) => e.lesson.id),
     ['mine', 'same'],
   );
+  const together = agendaStarts(full).find((item) => item.start === 480)!;
+  assert.deepEqual(
+    together.entries.map((entry) => [entry.lesson.id, entry.lesson.end]),
+    [
+      ['mine', 570],
+      ['same', 570],
+      ['earlier-end', 550],
+    ],
+  );
   assert.equal(full.flatMap((i) => i.entries).length, entries.length);
   assert.ok(full.every((i) => !i.others.length));
   const items = agendaIntervals(entries, 'rasp:group:1', true);
-  const first = items.find((slot) => slot.start === 480)!;
+  const first = agendaStarts(items).find((slot) => slot.start === 480)!;
+  assert.equal(first.end, 570);
   assert.deepEqual(
     first.entries.map((e) => e.lesson.id),
     ['mine'],

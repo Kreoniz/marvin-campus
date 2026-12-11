@@ -3,6 +3,7 @@ import { Popover } from 'unlikely-ui/popover';
 import { Skeleton } from 'unlikely-ui/skeleton';
 import {
   agendaIntervals,
+  agendaStarts,
   dayAgenda,
   type AgendaEntry,
 } from '../../../lib/agenda.ts';
@@ -112,7 +113,7 @@ export default function DayAgenda({
           entry.members.some(isGroup) &&
           isMilitaryPreparation(entry.lesson.subject),
       );
-  function renderEntry(entry: AgendaEntry, showTimes = false) {
+  function renderEntry(entry: AgendaEntry, clock: 'shared' | 'end' | 'range') {
     const { lesson, staleMembers } = entry;
     const kind = lessonKind(lesson.kind);
     const members = entry.members.filter(
@@ -177,12 +178,18 @@ export default function DayAgenda({
     return (
       <li
         key={entry.identity}
-        className={`agenda-entry ${entry.members.every((member) => member.kind === 'vuc') ? '' : 'motion-safe:animate-lesson-appear'}`}
+        className={`agenda-entry relative ${entry.members.every((member) => member.kind === 'vuc') ? '' : 'motion-safe:animate-lesson-appear'}`}
         data-agenda-id={entry.identity}
         data-spotlight={spotlight ? '' : undefined}
         data-dimmed={dimmed ? '' : undefined}
         data-lesson-timing={timing}
       >
+        {clock === 'end' && (
+          <span className="agenda-end absolute right-full top-1/2 w-(--agenda-gutter) -translate-y-1/2 text-[11px] leading-4 whitespace-nowrap text-u-muted tabular-nums">
+            <span className="sr-only">С {timeLabel(lesson.start)} </span>до{' '}
+            <time>{timeLabel(lesson.end)}</time>
+          </span>
+        )}
         <article
           data-resource-kind={
             members.length === 1 ? selectionKind(members[0]) : undefined
@@ -228,7 +235,7 @@ export default function DayAgenda({
             )}
           </div>
           <div className="agenda-meta flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            {showTimes && (
+            {clock === 'range' && (
               <span className="text-xs font-semibold tabular-nums">
                 {timeLabel(lesson.start)}–{timeLabel(lesson.end)}
               </span>
@@ -272,11 +279,13 @@ export default function DayAgenda({
       ? personalGroup
       : undefined;
   const timeline = [
-    ...agendaIntervals(entries, focus, foldFriends).map((interval) => ({
-      kind: 'lessons' as const,
-      at: interval.start,
-      interval,
-    })),
+    ...agendaStarts(agendaIntervals(entries, focus, foldFriends)).map(
+      (interval) => ({
+        kind: 'lessons' as const,
+        at: interval.start,
+        interval,
+      }),
+    ),
     ...(comparison?.free ?? []).map((range) => ({
       kind: 'free' as const,
       at: range.start,
@@ -350,18 +359,27 @@ export default function DayAgenda({
             const { interval } = row;
             return (
               <li
-                key={`${interval.start}:${interval.end}`}
-                className="agenda-interval grid grid-cols-[3.55rem_minmax(0,1fr)] items-start gap-x-2"
+                key={interval.start}
+                className="agenda-interval grid grid-cols-[var(--agenda-gutter)_minmax(0,1fr)] items-start [--agenda-gutter:4.05rem]"
               >
-                <h3 className="m-0 pt-3 text-xs leading-tight font-semibold tabular-nums">
+                <h3 className="m-0 pt-2 text-[13px] leading-4 font-bold tabular-nums">
                   <time>{timeLabel(interval.start)}</time>
-                  <span className="sr-only">–</span>
-                  <time className="block font-normal text-u-muted">
-                    {timeLabel(interval.end)}
-                  </time>
+                  {interval.end !== undefined && (
+                    <>
+                      <span className="sr-only">–</span>
+                      <time className="block text-xs font-normal text-u-muted">
+                        {timeLabel(interval.end)}
+                      </time>
+                    </>
+                  )}
                 </h3>
-                <ol className="m-0 list-none divide-y divide-u-line-soft p-0">
-                  {interval.entries.map((entry) => renderEntry(entry))}
+                <ol className="agenda-rows relative m-0 list-none divide-y divide-u-line-soft p-0">
+                  {interval.entries.map((entry) =>
+                    renderEntry(
+                      entry,
+                      interval.end === undefined ? 'end' : 'shared',
+                    ),
+                  )}
                 </ol>
                 {!!interval.others.length && (
                   <OtherLessons
@@ -391,7 +409,7 @@ function OtherLessons({
 }: {
   entries: AgendaEntry[];
   colors: GroupColors;
-  renderEntry: (entry: AgendaEntry, showTimes: boolean) => ReactNode;
+  renderEntry: (entry: AgendaEntry, clock: 'range') => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const { schedules } = useResourceInspector();
@@ -423,7 +441,7 @@ function OtherLessons({
       </summary>
       {open && (
         <ol className="m-0 list-none divide-y divide-u-line-soft p-0 motion-safe:animate-lesson-appear">
-          {entries.map((e) => renderEntry(e, true))}
+          {entries.map((e) => renderEntry(e, 'range'))}
         </ol>
       )}
     </details>

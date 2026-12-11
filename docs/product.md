@@ -45,8 +45,10 @@ survives resizing, selection changes and restart as a validated local preference
 separately for the general calendar and VUC. The header's “Ещё” button
 opens display settings, theme and help.
 The list preserves exact intervals and subjects, shows known shared lessons once
-and expands parallel bundles into separate lessons. Equal start and end times
-share one heading in the time column. Entries use dividers; room and teacher
+and expands parallel bundles into separate lessons. Lessons starting at the same
+minute share one heading and a thin vertical guide. If their end times differ,
+each row shows its own end time. Otherwise the heading shows the full range.
+Entries use dividers. Room and teacher
 details wrap naturally. The title and room are visible in the row. The title
 opens the teacher, original audience labels and other source details. A complete
 comparison can display its windows and shared presence in the chronology.

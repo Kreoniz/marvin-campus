@@ -80,3 +80,24 @@ export function agendaIntervals(
       a.end - b.end,
   );
 }
+
+// Fold against exact intervals first. Only the displayed heading may be shared
+// by simultaneous lessons with different endings.
+export function agendaStarts(intervals: AgendaInterval[]) {
+  const starts: (Omit<AgendaInterval, 'end'> & { end?: number })[] = [];
+  for (const interval of intervals) {
+    const group = starts.at(-1);
+    if (!group || group.start !== interval.start) {
+      starts.push({
+        ...interval,
+        entries: [...interval.entries],
+        others: [...interval.others],
+      });
+    } else {
+      group.end = undefined;
+      group.entries.push(...interval.entries);
+      group.others.push(...interval.others);
+    }
+  }
+  return starts;
+}
