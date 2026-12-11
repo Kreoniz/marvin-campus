@@ -120,8 +120,9 @@ date shows the selected timetables' occupied times in source order on the
 same clock as the grid. A shared event marks all participating tracks and
 opens as one card in the grid. Ellipses indicate loading, a question mark
 indicates missing data and a dash indicates a known empty date. Tapping a
-date jumps to its columns. A settled horizontal swipe selects the leading
-date and updates the comparison, link and history. The overview keeps a single
+date reveals its first column, even when it is already selected. A settled
+horizontal swipe keeps the reached column, selects the leading date and
+updates the comparison, link and history. The overview keeps a single
 keyboard tab stop with arrow navigation. Desktop and VUC Week use aligned
 headings alone. Day and List retain the seven-day selector.
 The mobile calendar follows the date controls immediately. Its brief result, partial count, freshness and a deduplicated VUC document download follow the timetable. The full included/excluded roster and calculation qualifications live in a closed-by-default disclosure. Desktop result cards also show only the result and a short partial count by default; they grow naturally when details are expanded, without an internal scrollbar. Day and Week use page scrolling vertically. Week and overlap lanes can still scroll horizontally. Only the day selector shows the date

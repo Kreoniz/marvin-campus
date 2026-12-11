@@ -239,6 +239,14 @@ export default function ComparisonPage({
     setScheduleView(value);
     track('mobile_view_changed', { view: value });
   }
+  const selectWeekDate = useCallback(
+    (date: string) => {
+      // Tapping the current date returns to its first lane without new history.
+      if (date === view.day) setDayReveal((current) => current + 1);
+      view.selectDay(date);
+    },
+    [view],
+  );
   function selectToday() {
     view.cancelInitialDate();
     const today = omskToday();
@@ -591,7 +599,7 @@ export default function ComparisonPage({
                             layers={layers}
                             loading={busy}
                             placeholder={links.opening}
-                            onDay={view.selectDay}
+                            onDay={phoneWeek ? selectWeekDate : view.selectDay}
                             dayReveal={dayReveal}
                             compact={mobile}
                             spotlightIds={spotlightIds}

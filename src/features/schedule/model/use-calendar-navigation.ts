@@ -39,7 +39,9 @@ export default function useCalendarNavigation(
     let gesture: number | undefined;
     let scrollTimer: number | undefined;
     const needsScrollEnd = onSwipe && !('onscrollend' in element);
-    const key = `${week}:${day}:${compact}:${dayReveal}:${personalWeek}`;
+    const navigationKey = (date: string) =>
+      `${week}:${date}:${compact}:${dayReveal}:${personalWeek}`;
+    const key = navigationKey(day);
     const bodies = Array.from(
       element.querySelectorAll<HTMLElement>('[data-calendar-date]'),
     );
@@ -180,7 +182,12 @@ export default function useCalendarNavigation(
         old.rail,
         old.width,
       );
-      if (date && date !== day) onSwipe(date);
+      if (date && date !== day) {
+        // A gesture has already revealed this date. Treat its settled offset
+        // as authoritative, including the trailing lanes of a wide day.
+        old.key = navigationKey(date);
+        onSwipe(date);
+      }
     }
     function keyboard(event: KeyboardEvent) {
       if (
