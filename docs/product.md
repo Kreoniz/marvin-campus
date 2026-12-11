@@ -55,8 +55,11 @@ The saved «Моя группа» preference identifies which selected group sup
 next lesson independent of order. List and Week mark current and upcoming
 lessons separately on Omsk today. Room changes require fresh, unambiguous
 in-person lessons with known rooms.
-With two to four fresh group schedules, List can disclose a friend's lesson
-under the one personal interval it overlaps. Exact times remain visible inside.
+List shows every lesson by default. When several begin at once, personal
+intervals and entries come first, retaining each exact end time. The List
+setting “Сворачивать пары других групп” opts into folding a friend's lesson
+under the one personal interval it overlaps for two to four fresh group
+schedules. Exact times remain visible inside.
 Shared lessons involving the personal group stay in the main list. Multiple
 overlaps, incomplete or saved data, spotlight and military preparation retain
 the full chronology. With three or four groups, «С кем пересекаюсь» compares
@@ -160,10 +163,12 @@ lecturer names retain their full labels without ellipsis and redundant role capt
 retain their stripe meaning and omit the decorative resource motif. Remote dashes,
 saved clocks and individual spotlight markers remain independent.
 
-With two to four groups, ordered lanes, a chosen personal group and no spotlight,
-Week shows one rail per other group in selection order. Pressing a rail opens
-lesson details in place, keeping the date and scroll position. “Оба расписания” or “Все расписания” opens all groups
-and “Моя неделя” returns to the personal view. This switch is session-only.
+Week opens with full cards by default. With two to four groups, ordered
+lanes, a chosen personal group and no spotlight, “Моя неделя” switches to
+one rail per other group in selection order. Pressing a rail opens lesson
+details in place, keeping the date and scroll position. “Оба расписания” or
+“Все расписания” restores all cards. The personal week and List folding
+preferences persist separately on this device and never enter shared links.
 Otherwise Day and Week default to stable schedule lanes in current selection order for
 that date. Only sources owning visible canonical cards reserve a band; shared-only
 aliases, hidden sources and sources without owned cards reserve none. Known cards

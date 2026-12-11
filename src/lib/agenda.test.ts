@@ -175,12 +175,32 @@ test('personal agenda discloses only unambiguous overlaps and keeps every lesson
     event('early', { start: 400, end: 480 }),
     event('mine'),
     event('shorter', { start: 490, end: 540 }),
+    event('earlier-end', { start: 480, end: 550 }),
     event('same'),
     event('both', { start: 560, end: 600 }),
     event('later', { start: 690, end: 770 }),
   ]);
   const entries = dayAgenda([friend, mine], date);
-  const items = agendaIntervals(entries, 'rasp:group:1');
+  const full = agendaIntervals(entries, 'rasp:group:1');
+  assert.deepEqual(
+    full.map((i) => [i.start, i.end]),
+    [
+      [400, 480],
+      [480, 570],
+      [480, 550],
+      [490, 540],
+      [560, 600],
+      [580, 670],
+      [690, 770],
+    ],
+  );
+  assert.deepEqual(
+    full[1].entries.map((e) => e.lesson.id),
+    ['mine', 'same'],
+  );
+  assert.equal(full.flatMap((i) => i.entries).length, entries.length);
+  assert.ok(full.every((i) => !i.others.length));
+  const items = agendaIntervals(entries, 'rasp:group:1', true);
   const first = items.find((slot) => slot.start === 480)!;
   assert.deepEqual(
     first.entries.map((e) => e.lesson.id),
@@ -191,6 +211,7 @@ test('personal agenda discloses only unambiguous overlaps and keeps every lesson
     first.others.map((e) => [e.lesson.id, e.lesson.start, e.lesson.end]),
     [
       ['same', 480, 570],
+      ['earlier-end', 480, 550],
       ['shorter', 490, 540],
     ],
   );
@@ -206,7 +227,7 @@ test('personal agenda discloses only unambiguous overlaps and keeps every lesson
     entries.map((e) => e.identity).sort(),
   );
   assert.deepEqual(
-    agendaIntervals(entries, 'rasp:group:3'),
+    agendaIntervals(entries, 'rasp:group:3', true),
     agendaIntervals(entries),
   );
 });

@@ -70,6 +70,7 @@ interface Props {
   spotlightIds?: string[];
   hiddenKinds?: ScheduleKind[];
   personalGroup?: string;
+  foldFriends: boolean;
   comparison?: DayResult;
 }
 
@@ -83,6 +84,7 @@ export default function DayAgenda({
   spotlightIds = [],
   hiddenKinds = [],
   personalGroup,
+  foldFriends,
   comparison,
 }: Props) {
   const now = useMinuteClock();
@@ -202,7 +204,7 @@ export default function DayAgenda({
               Подсветка: {spotlights.map((member) => member.label).join(', ')}.
             </span>
           )}
-          <div className="flex items-start justify-between gap-2">
+          <div className="agenda-main flex items-start justify-between gap-2">
             <h4 className="m-0 min-w-0 text-sm leading-snug font-bold wrap-anywhere">
               <Popover.Root>
                 <Popover.Trigger
@@ -225,7 +227,7 @@ export default function DayAgenda({
               </span>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <div className="agenda-meta flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             {showTimes && (
               <span className="text-xs font-semibold tabular-nums">
                 {timeLabel(lesson.start)}–{timeLabel(lesson.end)}
@@ -270,7 +272,7 @@ export default function DayAgenda({
       ? personalGroup
       : undefined;
   const timeline = [
-    ...agendaIntervals(entries, focus).map((interval) => ({
+    ...agendaIntervals(entries, focus, foldFriends).map((interval) => ({
       kind: 'lessons' as const,
       at: interval.start,
       interval,
@@ -292,7 +294,14 @@ export default function DayAgenda({
   );
   return (
     <section
-      className="day-agenda mx-auto w-full max-w-[920px] px-3 py-1 compact:px-4"
+      className="day-agenda mx-auto w-full min-w-0 max-w-[920px] px-3 py-1 compact:px-4"
+      data-group-list={
+        schedules.length > 1 &&
+        schedules.every((row) => isGroup(row.selection)) &&
+        !military
+          ? ''
+          : undefined
+      }
       aria-label={`Список занятий на ${formatDay(day, { day: 'numeric', month: 'long' })}`}
       aria-busy={loading}
     >

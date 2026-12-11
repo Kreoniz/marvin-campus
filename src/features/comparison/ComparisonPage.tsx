@@ -52,6 +52,24 @@ const compactQuery =
   '(max-width: 700px), (max-width: 1000px) and (max-height: 500px)';
 const personalGroupKey = 'campus-personal-group';
 
+function useDisplayFlag(key: string, fallback: boolean) {
+  const [enabled, setEnabled] = useState(() => {
+    try {
+      const value = localStorage.getItem(key);
+      return value === 'on' || (value !== 'off' && fallback);
+    } catch {
+      return fallback;
+    }
+  });
+  function update(value: boolean) {
+    setEnabled(value);
+    try {
+      localStorage.setItem(key, value ? 'on' : 'off');
+    } catch {}
+  }
+  return [enabled, update] as const;
+}
+
 export default function ComparisonPage({
   vucOnly = false,
 }: {
@@ -82,7 +100,14 @@ export default function ComparisonPage({
   );
   const [dayReveal, setDayReveal] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [showAll, setShowAll] = useState(false);
+  const [personalWeek, setPersonalWeek] = useDisplayFlag(
+    'campus-personal-week',
+    false,
+  );
+  const [foldFriends, setFoldFriends] = useDisplayFlag(
+    'campus-fold-friends',
+    false,
+  );
   const [personalGroup, setPersonalGroup] = useState(() => {
     try {
       return localStorage.getItem(personalGroupKey) ?? '';
@@ -110,32 +135,14 @@ export default function ComparisonPage({
   });
   const [orderFocus, setOrderFocus] = useState('');
   const [hiddenKinds, setHiddenKinds] = useState<ScheduleKind[]>([]);
-  const [orderedLanes, setOrderedLanes] = useState(() => {
-    try {
-      return localStorage.getItem('campus-ordered-lanes') !== 'off';
-    } catch {
-      return true;
-    }
-  });
-  function toggleOrderedLanes(value: boolean) {
-    setOrderedLanes(value);
-    try {
-      localStorage.setItem('campus-ordered-lanes', value ? 'on' : 'off');
-    } catch {}
-  }
-  const [vimHotkeys, setVimHotkeys] = useState(() => {
-    try {
-      return localStorage.getItem('campus-vim-hotkeys') !== 'off';
-    } catch {
-      return true;
-    }
-  });
-  function toggleVimHotkeys(value: boolean) {
-    setVimHotkeys(value);
-    try {
-      localStorage.setItem('campus-vim-hotkeys', value ? 'on' : 'off');
-    } catch {}
-  }
+  const [orderedLanes, toggleOrderedLanes] = useDisplayFlag(
+    'campus-ordered-lanes',
+    true,
+  );
+  const [vimHotkeys, toggleVimHotkeys] = useDisplayFlag(
+    'campus-vim-hotkeys',
+    true,
+  );
   const groups = view.groups,
     week = view.week,
     day = view.day,
@@ -375,6 +382,9 @@ export default function ComparisonPage({
                 theme={theme}
                 onToggleTheme={toggleTheme}
                 onHelp={() => setHelpOpen(true)}
+                list={scheduleView === 'list'}
+                foldFriends={vucOnly ? undefined : foldFriends}
+                onFoldFriends={setFoldFriends}
                 orderedLanes={orderedLanes}
                 onOrderedLanes={toggleOrderedLanes}
                 vimHotkeys={vimHotkeys}
@@ -451,8 +461,8 @@ export default function ComparisonPage({
                     focusScheduleKey={orderFocus}
                   >
                     <ComparisonToolbar
-                      showAll={canFocusWeek ? showAll : undefined}
-                      onToggleAll={() => setShowAll(!showAll)}
+                      showAll={canFocusWeek ? !personalWeek : undefined}
+                      onToggleAll={() => setPersonalWeek(!personalWeek)}
                       view={view}
                       schedules={source.schedules}
                       hiddenKinds={hiddenKinds}
@@ -537,6 +547,7 @@ export default function ComparisonPage({
                               personalGroup={
                                 vucOnly ? undefined : personalGroup
                               }
+                              foldFriends={foldFriends}
                               comparison={inlineComparison}
                             />
                             {beside && summary}
@@ -559,7 +570,7 @@ export default function ComparisonPage({
                         ) : (
                           <Calendar
                             personalGroup={personalGroup}
-                            personalWeek={canFocusWeek && !showAll}
+                            personalWeek={canFocusWeek && personalWeek}
                             orderedLanes={orderedLanes}
                             vucOnly={vucOnly}
                             schedules={source.schedules}

@@ -40,6 +40,7 @@ interface AgendaInterval {
 export function agendaIntervals(
   entries: AgendaEntry[],
   personalKey?: string,
+  foldFriends = false,
 ): AgendaInterval[] {
   const intervals = new Map<string, AgendaInterval>();
   function add(entry: AgendaEntry) {
@@ -49,23 +50,33 @@ export function agendaIntervals(
     if (interval) interval.entries.push(entry);
     else intervals.set(key, { start, end, entries: [entry], others: [] });
   }
+  const own = (entry: AgendaEntry) =>
+    !!personalKey && !!entry.memberLessons[personalKey];
   const friends: AgendaEntry[] = [];
   for (const entry of entries) {
-    if (personalKey && !entry.memberLessons[personalKey]) friends.push(entry);
+    if (personalKey && !own(entry)) friends.push(entry);
     else add(entry);
   }
-  if (friends.length) {
-    const mine = [...intervals.values()];
-    for (const entry of friends) {
+  // Insert personal entries first within an exact interval. For simultaneous
+  // starts with unequal ends, move the whole personal interval first.
+  const mine = foldFriends ? [...intervals.values()] : [];
+  for (const entry of friends) {
+    if (foldFriends) {
       const { start, end } = entry.lesson;
       const matching = mine.filter(
         (slot) => slot.start < end && start < slot.end,
       );
-      if (matching.length === 1) matching[0].others.push(entry);
-      else add(entry);
+      if (matching.length === 1) {
+        matching[0].others.push(entry);
+        continue;
+      }
     }
+    add(entry);
   }
   return [...intervals.values()].sort(
-    (a, b) => a.start - b.start || a.end - b.end,
+    (a, b) =>
+      a.start - b.start ||
+      Number(own(b.entries[0])) - Number(own(a.entries[0])) ||
+      a.end - b.end,
   );
 }

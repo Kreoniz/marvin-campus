@@ -104,7 +104,9 @@
   Week uses its aligned date headings as the only day row; Day/List keep
   the seven-day strip. Compact screens default to List; desktop defaults to
   Week in the general calendar and Day on the VUC page.
-  With two to four groups and ordered lanes, `week-layout.ts` projects the personal
+  `campus-personal-week` and `campus-fold-friends` opt into independent
+  personal projections. Only a saved `on` enables either one. With two to
+  four groups and ordered lanes, `week-layout.ts` projects the personal
   group's lessons into cards and the others into fixed rail slots. Each shared
   lesson has a single trigger, even across nonadjacent slots. One chronological
   scan checks painted and semantic conflicts for every member, including aliases.
