@@ -163,6 +163,7 @@ export default function Calendar({
         scale,
         orderedLanes,
         focusedGroup,
+        compact,
       ),
     };
   });
@@ -376,18 +377,24 @@ export default function Calendar({
                             left,
                             member,
                             display,
+                            rail,
                             width,
                           }) => {
                             const key = column.keys.get(block.identity)!;
                             const { lesson } = block;
                             if (display === 'rail') {
-                              const name = `${label(member)} · ${timeLabel(lesson.start)}–${timeLabel(lesson.end)} · ${lesson.subject}${block.staleMembers.length ? ' · сохранённые данные' : ''} · показать оба расписания`;
+                              const name = `${block.members.map(label).join(', ')} · ${timeLabel(lesson.start)}–${timeLabel(lesson.end)} · ${lesson.subject}${block.staleMembers.length ? ' · сохранённые данные' : ''} · раскрыть расписания`;
                               return (
                                 <button
                                   key={key}
                                   type="button"
-                                  className="friend-rail absolute right-0.5 z-[2] cursor-pointer rounded-sm border-0 bg-transparent px-1 py-0 hover:bg-u-well focus-visible:outline-2 focus-visible:outline-u-ink motion-safe:animate-lesson-appear"
-                                  style={{ top, height, width }}
+                                  className="friend-rail pointer-events-none absolute z-[2] flex cursor-pointer rounded-sm border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-u-ink motion-safe:animate-lesson-appear"
+                                  style={{
+                                    top,
+                                    height,
+                                    width,
+                                    right: rail.right,
+                                  }}
                                   title={name}
                                   aria-label={name}
                                   onClick={() => {
@@ -402,18 +409,29 @@ export default function Calendar({
                                     });
                                   }}
                                 >
-                                  <span
-                                    className={`block size-full rounded-sm border-2 border-u-line ${lesson.remote ? 'border-dashed' : ''} ${block.staleMembers.length ? 'opacity-60' : ''}`}
-                                    style={{
-                                      backgroundColor: chipColor(
-                                        colors[scheduleKey(member)] ?? 0,
-                                      ),
-                                    }}
-                                  >
-                                    {block.staleMembers.length > 0 && (
-                                      <Icon name="clock" size={11} />
-                                    )}
-                                  </span>
+                                  {rail.slots.map((slot, index) =>
+                                    slot ? (
+                                      <span
+                                        key={scheduleKey(slot)}
+                                        className="pointer-events-auto flex h-full flex-1 justify-center hover:brightness-125"
+                                      >
+                                        <span
+                                          className={`block h-full w-[78%] max-w-4 rounded-sm border border-u-line ${rail.slots[index - 1] ? 'mr-auto rounded-l-none border-l-0' : ''} ${rail.slots[index + 1] ? 'ml-auto rounded-r-none border-r-0' : ''} ${lesson.remote ? 'border-dashed' : ''} ${block.staleMembers.length ? 'opacity-60' : ''}`}
+                                          style={{
+                                            backgroundColor: chipColor(
+                                              colors[scheduleKey(slot)] ?? 0,
+                                            ),
+                                          }}
+                                        >
+                                          {block.staleMembers.length > 0 && (
+                                            <Icon name="clock" size={10} />
+                                          )}
+                                        </span>
+                                      </span>
+                                    ) : (
+                                      <span key={index} className="flex-1" />
+                                    ),
+                                  )}
                                 </button>
                               );
                             }

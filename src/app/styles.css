@@ -495,6 +495,31 @@
 }
 /* End R14 calendar/navigation scrollbars. */
 
+/* Keep the colour key visible alongside the personal week's rail slots. */
+@variant compact {
+  [data-personal-count='3'] .group-chip {
+    width: 84px;
+    min-width: 84px;
+  }
+  [data-personal-count='4'] {
+    .group-chip {
+      width: max-content;
+      min-width: 62px;
+      max-width: 96px;
+    }
+    .subgroup-trigger {
+      min-width: 0;
+      padding-inline: 2px;
+    }
+    .subgroup-trigger strong {
+      font-size: 12px;
+    }
+    .subgroup-caption {
+      font-size: 10px;
+    }
+  }
+}
+
 /* R14 selected controls: compact chips and menu-owned spotlight actions. */
 .group-chip {
   user-select: none;

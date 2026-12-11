@@ -151,9 +151,9 @@ lecturer names retain their full labels without ellipsis and redundant role capt
 retain their stripe meaning and omit the decorative resource motif. Remote dashes,
 saved clocks and individual spotlight markers remain independent.
 
-With two groups, ordered lanes, a chosen personal group and no spotlight,
-Week shows the other group's lessons as a rail. A rail button reveals that
-date and focuses the corresponding lesson. “Оба расписания” opens both groups
+With two to four groups, ordered lanes, a chosen personal group and no spotlight,
+Week shows one rail per other group in selection order. A rail button reveals that
+date and focuses the corresponding lesson. “Оба расписания” or “Все расписания” opens all groups
 and “Моя неделя” returns to the personal view. This switch is session-only.
 Otherwise Day and Week default to stable schedule lanes in current selection order for
 that date. Only sources owning visible canonical cards reserve a band; shared-only

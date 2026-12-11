@@ -16,8 +16,8 @@ import Icon from '../../../shared/ui/Icon.tsx';
 import DatePicker from './LazyDatePicker.tsx';
 
 interface Props {
-  showBoth?: boolean;
-  onToggleBoth: () => void;
+  showAll?: boolean;
+  onToggleAll: () => void;
   view: ComparisonView;
   schedules: GroupSchedule[];
   hiddenKinds?: ScheduleKind[];
@@ -38,8 +38,8 @@ interface Props {
   onToday: () => void;
 }
 export default function ComparisonToolbar({
-  showBoth,
-  onToggleBoth,
+  showAll,
+  onToggleAll,
   view,
   schedules,
   hiddenKinds = [],
@@ -60,6 +60,12 @@ export default function ComparisonToolbar({
   onToday,
 }: Props) {
   const [weekOpen, setWeekOpen] = useState(false);
+  const toggleLabel = showAll
+    ? 'Моя неделя'
+    : schedules.length === 2
+      ? 'Оба расписания'
+      : 'Все расписания';
+  const toggleAction = `Показать ${showAll ? 'мою неделю' : toggleLabel.toLowerCase()}`;
   function selectDate(value: string) {
     if (value === omskToday()) onToday();
     else view.selectDate(value);
@@ -68,6 +74,9 @@ export default function ComparisonToolbar({
   return (
     <div
       className="toolbar flex flex-wrap items-center justify-between gap-[15px] border-b border-[var(--u-line-soft)] p-3.5 min-[1100px]:flex-nowrap max-[1100px]:gap-3 compact:gap-0 compact:px-2 compact:py-1"
+      data-personal-count={
+        showAll === undefined ? undefined : view.groups.length
+      }
       inert={opening}
     >
       <div className="group-strip flex min-w-0 flex-[1_1_320px] items-center gap-1 min-[1100px]:flex-1 compact:w-full compact:basis-full [--group-scrollbar-size:8px] compact:[&_.add-group]:size-11 compact:[&_.add-group]:min-h-11 compact:[&_.add-group]:min-w-11 compact:[&_.add-group]:p-0 compact:[&_.add-group-label]:hidden">
@@ -103,22 +112,16 @@ export default function ComparisonToolbar({
         )}
         <div className="flex shrink-0 items-center pb-2">
           <GroupPickerTrigger buttonRef={addGroupRef} onClick={onGroups} />
-          {showBoth !== undefined && (
+          {showAll !== undefined && (
             <Button
               variant="ghost"
-              onClick={onToggleBoth}
+              onClick={onToggleAll}
               className="week-compare ml-1 min-h-11 min-w-11 px-2 text-xs compact:px-0"
-              aria-label={
-                showBoth ? 'Показать мою неделю' : 'Показать оба расписания'
-              }
-              title={
-                showBoth ? 'Показать мою неделю' : 'Показать оба расписания'
-              }
+              aria-label={toggleAction}
+              title={toggleAction}
             >
-              <Icon name={showBoth ? 'week' : 'groups'} size={17} />
-              <span className="compact:hidden">
-                {showBoth ? 'Моя неделя' : 'Оба расписания'}
-              </span>
+              <Icon name={showAll ? 'week' : 'groups'} size={17} />
+              <span className="compact:hidden">{toggleLabel}</span>
             </Button>
           )}
         </div>

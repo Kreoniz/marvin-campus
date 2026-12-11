@@ -73,6 +73,67 @@ test('personal week keeps shared lessons once and preserves distinct simultaneou
   assert.equal(shared.display, 'card');
 });
 
+test('personal week reserves each friend’s position and keeps shared events selectable once', () => {
+  const c: Selection = { id: 3, label: 'Г-В' };
+  const d: Selection = { id: 4, label: 'Г-Г' };
+  const blocks = lessonBlocks(
+    [
+      schedule(a, [event('own'), event('together', 640, 730)]),
+      schedule(b, [event('friends'), event('together', 640, 730)]),
+      schedule(c, [event('middle')]),
+      schedule(d, [event('friends'), event('late', 640, 730)]),
+    ],
+    date,
+  );
+  const items = weekLayout(
+    blocks,
+    [b, a, c, d],
+    480,
+    1,
+    true,
+    scheduleKey(a),
+  ).occurrences;
+  assert.equal(items.length, 5);
+  const item = (id: string) => items.find((i) => i.block.lesson.id === id)!;
+  assert.deepEqual(item('friends').rail?.slots, [b, null, d]);
+  assert.deepEqual(item('middle').rail?.slots, [c]);
+  assert.equal(item('late').rail?.right, item('friends').rail?.right);
+  assert.ok(item('middle').rail!.right > item('late').rail!.right);
+  assert.equal(item('together').display, 'card');
+  assert.equal(item('together').member, a);
+  const expanded = weekLayout(blocks, [b, a, c, d], 480, 1, true);
+  assert.deepEqual(
+    new Set(expanded.occurrences.map((i) => i.block.identity)),
+    new Set(items.map((i) => i.block.identity)),
+  );
+  assert.ok(expanded.occurrences.every((i) => i.display === 'card'));
+  const partial = lessonBlocks(
+    [schedule(a, [event('own')]), schedule(c, [event('middle')])],
+    date,
+  );
+  const remaining = weekLayout(
+    partial,
+    [a, b, c, d],
+    480,
+    1,
+    true,
+    scheduleKey(a),
+  );
+  assert.equal(
+    remaining.occurrences[1].rail?.right,
+    item('middle').rail?.right,
+  );
+  const many = weekLayout(
+    blocks,
+    [a, b, c, d, { id: 5, label: 'Г-Д' }],
+    480,
+    1,
+    true,
+    scheduleKey(a),
+  );
+  assert.ok(many.occurrences.every((i) => i.display === 'card'));
+});
+
 test('different end times, tiny events and parallel subgroups keep their established lanes', () => {
   for (const [first, second] of [
     [event('a'), event('b', 540, 620)],
