@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { currentOrNextLessons } from './current-lesson.ts';
+import { currentOrNextLessons, personalLessons } from './current-lesson.ts';
 import type { GroupSchedule, Lesson } from './types.ts';
 
 const lesson = (id: string, start: number, end: number): Lesson => ({
@@ -48,6 +48,37 @@ test('current/next selection uses Omsk time, today only, and returns parallel le
     undefined,
   );
   assert.equal(currentOrNextLessons([schedule], '2026-11-03', now), undefined);
+});
+
+test('personal timing follows the chosen group through a break and avoids uncertain room directions', () => {
+  const row = structuredClone(schedule);
+  const key = 'rasp:group:1';
+  const own = { ...lesson('a', 540, 630), room: '6-406' };
+  const next = { ...lesson('b', 640, 730), room: '6-406' };
+  row.snapshot!.data.lessons = [own, next];
+  row.snapshot!.checkedAt = '2026-11-02T04:20:00Z';
+  row.snapshot!.expiresAt = '2026-11-02T04:50:00Z';
+  const friend = { selection: { id: 2, label: 'Г-Б' } };
+  const get = (minute: number) =>
+    personalLessons(
+      [friend, row],
+      key,
+      [],
+      own.date,
+      new Date(Date.UTC(2026, 10, 2, 4, minute)),
+    );
+  assert.equal(get(25)?.label({ [key]: [own] }), 'Сейчас');
+  assert.equal(get(25)?.label({ [key]: [next] }), 'Далее');
+  assert.equal(get(25)?.label({ 'rasp:group:2': [next] }), undefined);
+  assert.equal(get(31)?.move, 'Та же аудитория');
+  next.room = '6-402';
+  assert.equal(get(31)?.move, '6-406 → 6-402');
+  assert.equal(get(40)?.move, undefined);
+  next.remote = true;
+  assert.equal(get(31)?.move, undefined);
+  next.remote = false;
+  row.snapshot!.stale = true;
+  assert.equal(get(31)?.move, undefined);
 });
 
 test('Omsk midnight and a known empty today use the selected local date', () => {

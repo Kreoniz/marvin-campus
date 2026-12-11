@@ -31,8 +31,7 @@ import MilitaryInline from '../../resources/MilitaryInline.tsx';
 import MilitaryPreview from '../../resources/MilitaryPreview.tsx';
 import DayEmpty from './DayEmpty.tsx';
 import { isMilitaryPreparation, lessonKind } from '../../../lib/lesson-kind.ts';
-import { currentOrNextLessons } from '../../../lib/current-lesson.ts';
-import { lessonKey } from '../../../lib/domain.ts';
+import { personalLessons } from '../../../lib/current-lesson.ts';
 import { useMinuteClock } from '../../../lib/use-minute-clock.ts';
 
 function MilitaryAgenda({ date }: { date: string }) {
@@ -81,21 +80,12 @@ export default function DayAgenda({
   comparison,
 }: Props) {
   const now = useMinuteClock();
-  const personal = personalGroup
-    ? schedules.find((row) => scheduleKey(row.selection) === personalGroup)
-    : schedules.length === 1
-      ? schedules[0]
-      : undefined;
-  const personalTiming =
-    personal && !hiddenKinds.includes(selectionKind(personal.selection))
-      ? currentOrNextLessons([personal], day, now)
-      : undefined;
-  const personalKey = personal && scheduleKey(personal.selection);
-  const nextLessons = new Set(personalTiming?.nextLessons.map(lessonKey));
-  const currentLessons = new Set(
-    personalTiming?.state === 'lesson' && !nextLessons.size
-      ? personalTiming.lessons.map(lessonKey)
-      : [],
+  const personal = personalLessons(
+    schedules,
+    personalGroup,
+    hiddenKinds,
+    day,
+    now,
   );
   const label = scheduleLabels(schedules);
   const order = new Map(
@@ -163,6 +153,12 @@ export default function DayAgenda({
           {timeline.map((row) => {
             if (row.kind !== 'lessons') {
               const { start, end } = row.range;
+              const activeBreak =
+                row.kind === 'free' &&
+                personal &&
+                start <= personal.minute &&
+                personal.minute < end &&
+                !schedules.some((row) => row.error || row.snapshot?.stale);
               return (
                 <li
                   key={`${row.kind}:${start}:${end}`}
@@ -170,7 +166,11 @@ export default function DayAgenda({
                   data-comparison-row={row.kind}
                 >
                   <span>
-                    {row.kind === 'presence' ? 'В вузе вместе' : 'Общее окно'}
+                    {row.kind === 'presence'
+                      ? 'В вузе вместе'
+                      : activeBreak && personal
+                        ? `Окно · ещё ${end - personal.minute} мин`
+                        : 'Общее окно'}
                   </span>
                   <strong className="font-semibold whitespace-nowrap tabular-nums">
                     <time>{timeLabel(start)}</time>–
@@ -204,18 +204,7 @@ export default function DayAgenda({
                     );
                     const spotlight = spotlights.length > 0;
                     const dimmed = spotlightIds.length > 0 && !spotlight;
-                    const ownLessons = personalKey
-                      ? (entry.memberLessons[personalKey] ?? [])
-                      : [];
-                    const timing = ownLessons.some((item) =>
-                      nextLessons.has(lessonKey(item)),
-                    )
-                      ? 'Далее'
-                      : ownLessons.some((item) =>
-                            currentLessons.has(lessonKey(item)),
-                          )
-                        ? 'Сейчас'
-                        : undefined;
+                    const timing = personal?.label(entry.memberLessons);
                     const roomInMembers =
                       !lesson.remote &&
                       members.some(
@@ -331,7 +320,7 @@ export default function DayAgenda({
                                 } as CSSProperties)
                               : undefined
                           }
-                          className={`relative min-w-0 px-2 py-1 ${members.length === 1 && ['lecturer', 'auditorium'].includes(selectionKind(members[0])) ? `resource-card resource-${selectionKind(members[0])}` : ''} motion-safe:transition-colors motion-safe:duration-300 motion-safe:ease-out ${timing ? 'border-s-2 border-u-selection-border bg-u-selection text-u-selection-ink' : dimmed ? 'bg-u-surface text-u-muted' : 'bg-u-raised'} ${lesson.remote ? 'remote-lesson border-2 border-dashed border-u-muted' : ''}`}
+                          className={`relative min-w-0 px-2 py-1 ${members.length === 1 && ['lecturer', 'auditorium'].includes(selectionKind(members[0])) ? `resource-card resource-${selectionKind(members[0])}` : ''} motion-safe:transition-colors motion-safe:duration-300 motion-safe:ease-out ${timing === 'Далее' ? 'border-s-2 border-u-selection-border bg-u-selection text-u-selection-ink' : dimmed ? 'bg-u-surface text-u-muted' : 'bg-u-raised'} ${lesson.remote ? 'remote-lesson border-2 border-dashed border-u-muted' : ''}`}
                         >
                           {spotlight && (
                             <span className="sr-only">
@@ -390,6 +379,9 @@ export default function DayAgenda({
                             {timing && (
                               <span className="text-xs font-semibold">
                                 {timing}
+                                {timing === 'Далее' &&
+                                  personal?.move &&
+                                  ` · ${personal.move}`}
                               </span>
                             )}
                             {!!lesson.metadataWarnings?.length && (
