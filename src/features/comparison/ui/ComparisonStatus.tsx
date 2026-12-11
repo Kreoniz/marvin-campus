@@ -16,14 +16,20 @@ import IconButton from '../../../shared/ui/IconButton.tsx';
 import Icon from '../../../shared/ui/Icon.tsx';
 import VucScheduleNotes from '../../resources/VucScheduleNotes.tsx';
 
-const checkedLabel = (value: string) =>
-  new Intl.DateTimeFormat('ru-RU', {
-    timeZone: 'Asia/Omsk',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(value));
+const checkedFormat = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: 'Asia/Omsk',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+const timestampFormat = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: 'Asia/Omsk',
+  dateStyle: 'short',
+  timeStyle: 'medium',
+});
+const checkedLabel = (value: string) => checkedFormat.format(new Date(value));
+
 export default function ComparisonStatus({
   personalGroup,
   schedules,
@@ -83,8 +89,9 @@ export default function ComparisonStatus({
   const unresolved = schedules.some(
     (g) => comparisonIssue(g, day) === 'subgroup',
   );
+  const checkedAt = checked && checkedLabel(checked);
   const commonCheck =
-    checked &&
+    checkedAt &&
     schedules.every(
       (group) =>
         group.selection.kind !== 'vuc' &&
@@ -93,7 +100,7 @@ export default function ComparisonStatus({
         !group.error &&
         !group.snapshot.warning &&
         !group.snapshot.stale &&
-        checkedLabel(group.snapshot.checkedAt) === checkedLabel(checked),
+        checkedLabel(group.snapshot.checkedAt) === checkedAt,
     );
   const liveSaved = live.some(
     (g) => g.snapshot && (g.snapshot.stale || g.error),
@@ -112,9 +119,9 @@ export default function ComparisonStatus({
       : missing
         ? 'Часть расписаний недоступна'
         : liveSaved
-          ? `Сохранённые данные${checked ? ` · ${checkedLabel(checked)}` : ''}`
-          : checked
-            ? `Проверено ${checkedLabel(checked)}`
+          ? `Сохранённые данные${checkedAt ? ` · ${checkedAt}` : ''}`
+          : checkedAt
+            ? `Проверено ${checkedAt}`
             : documentMessage
               ? ''
               : 'Расписание недоступно';
@@ -270,11 +277,7 @@ export default function ComparisonStatus({
                         Number.isFinite(Date.parse(timestamp)) && (
                           <time
                             dateTime={timestamp}
-                            title={new Intl.DateTimeFormat('ru-RU', {
-                              timeZone: 'Asia/Omsk',
-                              dateStyle: 'short',
-                              timeStyle: 'medium',
-                            }).format(new Date(timestamp))}
+                            title={timestampFormat.format(new Date(timestamp))}
                             className={
                               commonCheck
                                 ? 'sr-only'

@@ -90,9 +90,15 @@ function Calendar({
     presentation: { label },
   } = useResourceInspector();
   const now = useMinuteClock();
+  const overview = compact && !vucOnly;
+  const today = omskToday(now);
+  // When two dates fit on the phone, today's labels stay on today's cards
+  // even when a swipe or tap selects the adjacent date.
+  const timingDate = overview ? today : day;
   const personal = useMemo(
-    () => personalLessons(schedules, personalGroup, hiddenKinds, day, now),
-    [schedules, personalGroup, hiddenKinds, day, now],
+    () =>
+      personalLessons(schedules, personalGroup, hiddenKinds, timingDate, now),
+    [schedules, personalGroup, hiddenKinds, timingDate, now],
   );
   const focusedGroup =
     personalWeek &&
@@ -118,7 +124,6 @@ function Calendar({
       viewport.scrollLeft += box.right - bounds.right + 3;
   }
   const hasSnapshot = schedules.some((row) => row.snapshot);
-  const overview = compact && !vucOnly;
   const viewportWidth = useCalendarNavigation(
     scroller,
     week,
@@ -214,7 +219,6 @@ function Calendar({
   const deferDistant = overview && typeof IntersectionObserver !== 'undefined';
   const nearby = useNearbyDays(scroller, week, deferDistant && hasSnapshot);
   const selectedIndex = layout.findIndex((column) => column.date === day);
-  const today = omskToday(now);
   const minute = omskMinute(now);
   const clock =
     overview &&
@@ -226,6 +230,14 @@ function Calendar({
   const minima = layout.map((column) =>
     Math.max(column.events.width, phoneWidth ?? (compact ? available / 2 : 0)),
   );
+  // The native touch scroller doesn't measure a custom thumb on every frame.
+  // Keep the host elements stable across resize so a focused card stays mounted.
+  const [nativeScroll] = useState(
+    () => !vucOnly && matchMedia('(pointer: coarse)').matches,
+  );
+  const Root = nativeScroll ? 'div' : AutoHideScrollArea;
+  const Viewport = nativeScroll ? 'div' : ScrollArea.Viewport;
+  const Content = nativeScroll ? 'div' : ScrollArea.Content;
   return (
     <>
       {overview && (
@@ -242,10 +254,11 @@ function Calendar({
           onDay={onDay}
         />
       )}
-      <AutoHideScrollArea className="calendar-scroll">
-        <ScrollArea.Viewport
+      <Root className="calendar-scroll">
+        <Viewport
           ref={scroller}
           style={{
+            overflowX: nativeScroll ? 'auto' : undefined,
             overflowY: 'hidden',
             height: 'auto',
             scrollSnapType: overview ? 'x mandatory' : undefined,
@@ -285,7 +298,7 @@ function Calendar({
           aria-label="Недельное расписание. На узком экране прокручивается горизонтально."
           aria-busy={loading}
         >
-          <ScrollArea.Content className="pr-0">
+          <Content className="pr-0">
             <div
               className="week-grid grid w-full"
               data-overview={overview ? '' : undefined}
@@ -500,7 +513,9 @@ function Calendar({
                           subgroupCatalog={subgroupCatalog}
                           spotlightIds={spotlightIds}
                           hiddenKinds={hiddenKinds}
-                          personal={column.date === day ? personal : undefined}
+                          personal={
+                            column.date === timingDate ? personal : undefined
+                          }
                         />
                         {!column.events.occurrences.length && (
                           <div className="empty-column absolute inset-0 flex flex-col items-center justify-center gap-3 p-2.5 text-center text-xs text-u-muted">
@@ -528,10 +543,12 @@ function Calendar({
                 );
               })}
             </div>
-          </ScrollArea.Content>
-        </ScrollArea.Viewport>
-        <ScrollArea.Scrollbar orientation="horizontal" className="z-[6]" />
-      </AutoHideScrollArea>
+          </Content>
+        </Viewport>
+        {!nativeScroll && (
+          <ScrollArea.Scrollbar orientation="horizontal" className="z-[6]" />
+        )}
+      </Root>
       {(layers.presence || layers.free) &&
         layout.some(({ scope }) => scope.included.length >= 2) && (
           <p className="calendar-hint m-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-(--u-line-soft) px-3 py-2 text-[11px] leading-4 text-u-muted">

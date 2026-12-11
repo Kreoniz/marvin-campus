@@ -133,7 +133,8 @@ distinguish known-empty selected dates/subgroups, saved-empty data, hidden
 lessons, loading and missing/unresolved coverage. Known lessons remain visible
 in partial comparisons; hiding cards alone does not prove an empty day.
 On Omsk today, the general phone Week shows the local clock on the hour
-rail and marks the current and next group lessons in place. Day, desktop Week
+rail and marks the current and next group lessons in place, even when
+a second date is visible. Day, desktop Week
 and VUC can show a compact current/next summary for a single selected
 group/subgroup or VUC. It includes simultaneous lessons,
 saved/document qualifications and room/building or remote details. Other dates,

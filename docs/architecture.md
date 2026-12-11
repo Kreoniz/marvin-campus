@@ -110,7 +110,9 @@
   IntersectionObserver prepares nearby columns once per week. Date headings
   and scroll geometry remain present at every offset. Native scroll snapping
   settles before committing a swipe to the selected date. Cached column
-  positions avoid remeasuring every date on each scroll event.
+  positions avoid remeasuring every date on each scroll event. With a coarse
+  primary pointer, general Week uses native horizontal scrolling. The scroll
+  container keeps its identity when the viewport crosses a breakpoint.
   Ordered phone groups reserve equal positions during loading. After
   checking semantic and painted overlaps for every participant, a shared
   card can span adjacent members. Unsupported layouts use ordinary bands.
