@@ -11,7 +11,6 @@ export default function useCalendarNavigation(
   ref: RefObject<HTMLDivElement | null>,
   week: string,
   day: string,
-  singleDay: boolean,
   compact: boolean,
   dayReveal = 0,
   ready = true,
@@ -33,7 +32,7 @@ export default function useCalendarNavigation(
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const key = `${week}:${day}:${singleDay}:${compact}:${dayReveal}:${personalWeek}`;
+    const key = `${week}:${day}:${compact}:${dayReveal}:${personalWeek}`;
     const bodies = Array.from(
       element.querySelectorAll<HTMLElement>('[data-calendar-date]'),
     );
@@ -66,16 +65,14 @@ export default function useCalendarNavigation(
       // Consume its deferred reveal at the first published cohort, only once.
       const revealing = navigating || (old.pendingReveal && ready);
       let left = revealing
-        ? singleDay
-          ? 0
-          : revealDay(
-              columns.find((c) => c.date === day),
-              element!.scrollLeft,
-              width,
-              rail,
-              max,
-              compact,
-            )
+        ? revealDay(
+            columns.find((c) => c.date === day),
+            element!.scrollLeft,
+            width,
+            rail,
+            max,
+            compact,
+          )
         : (restoreDayAnchor(columns, old.anchor, rail, max) ??
           element!.scrollLeft);
       const card = focusedCard?.current;
@@ -181,7 +178,6 @@ export default function useCalendarNavigation(
     ref,
     week,
     day,
-    singleDay,
     compact,
     dayReveal,
     ready,

@@ -1,3 +1,4 @@
+import { schedulePresentation } from '../../lib/selection-labels.ts';
 import {
   createContext,
   useCallback,
@@ -24,11 +25,13 @@ type AddResource = (
   continuation?: Continuation,
 ) => void;
 const ResourceContext = createContext<{
+  presentation: ReturnType<typeof schedulePresentation>;
   openResource: AddResource;
   schedules: GroupSchedule[];
   militaryId: string | null;
   selectMilitary: (id: string) => void;
 }>({
+  presentation: schedulePresentation([]),
   openResource: () => {},
   schedules: [],
   militaryId: null,
@@ -159,7 +162,13 @@ export function ResourceProvider({
     if (source && !source.loading && (source.snapshot || source.error)) clear();
   }, [request, schedules, clear]);
   const value = useMemo(
-    () => ({ openResource, schedules, militaryId, selectMilitary }),
+    () => ({
+      openResource,
+      schedules,
+      militaryId,
+      selectMilitary,
+      presentation: schedulePresentation(schedules),
+    }),
     [openResource, schedules, militaryId, selectMilitary],
   );
   return (

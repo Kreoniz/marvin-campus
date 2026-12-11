@@ -134,6 +134,28 @@ test('personal week reserves each friend’s position and keeps shared events se
   assert.ok(many.occurrences.every((i) => i.display === 'card'));
 });
 
+test('a short shared rail reserves the painted height for each participant', () => {
+  const c: Selection = { id: 3, label: 'Г-В' };
+  const blocks = lessonBlocks(
+    [
+      schedule(a, [event('own')]),
+      schedule(b, [event('shared', 540, 545)]),
+      schedule(c, [event('shared', 540, 545), event('next', 545, 550)]),
+    ],
+    date,
+  );
+  const items = weekLayout(
+    blocks,
+    [a, b, c],
+    480,
+    1,
+    true,
+    scheduleKey(a),
+  ).occurrences;
+  assert.equal(items.length, 3);
+  assert.ok(items.every((item) => item.display === 'card'));
+});
+
 test('different end times, tiny events and parallel subgroups keep their established lanes', () => {
   for (const [first, second] of [
     [event('a'), event('b', 540, 620)],

@@ -23,7 +23,7 @@ import {
   kindLabel,
   kindIcon,
 } from '../../../lib/schedule-ref.ts';
-import { formatDay, timeLabel } from '../../../lib/dates.ts';
+import { timeLabel } from '../../../lib/dates.ts';
 import { track } from '../../../lib/analytics.ts';
 import Icon from '../../../shared/ui/Icon.tsx';
 import { participantClasses } from './participant-style.ts';
@@ -35,7 +35,6 @@ import {
 } from '../../resources/LessonResources.tsx';
 import { useResourceInspector } from '../../resources/ResourceInspector.tsx';
 import LessonDocument from '../../resources/LessonDocument.tsx';
-import { scheduleLabels } from '../../../lib/selection-labels.ts';
 import MilitaryPreview from '../../resources/MilitaryPreview.tsx';
 import MilitaryInline from '../../resources/MilitaryInline.tsx';
 
@@ -52,6 +51,14 @@ interface LessonCardProps {
   timing?: 'Сейчас' | 'Далее';
   row?: 'upper' | 'lower';
 }
+
+const lessonDate = new Intl.DateTimeFormat('ru-RU', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 
 const compactPopupQuery =
   '(max-width: 700px), (max-width: 1000px) and (max-height: 500px)';
@@ -70,18 +77,9 @@ export default function LessonCard({
   row,
 }: LessonCardProps) {
   const { lesson } = block;
-  const { openResource, schedules } = useResourceInspector();
-  const sourceLabel = scheduleLabels(schedules);
-  const order = new Map(
-    schedules.map((row, index) => [scheduleKey(row.selection), index]),
-  );
-  const members = block.members
-    .slice()
-    .sort(
-      (a, b) =>
-        (order.get(scheduleKey(a)) ?? Infinity) -
-        (order.get(scheduleKey(b)) ?? Infinity),
-    );
+  const { openResource, presentation } = useResourceInspector();
+  const { label: sourceLabel, orderedMembers } = presentation;
+  const members = orderedMembers(block.members);
   const cardTrigger = useRef<HTMLButtonElement>(null);
   const renderedIdentity = useRef(block.identity);
   useLayoutEffect(() => {
@@ -158,12 +156,14 @@ export default function LessonCard({
   const [memberCapacity, setMemberCapacity] = useState(1);
   const [memberColumns, setMemberColumns] = useState(1);
   const [inlineEntries, setInlineEntries] = useState(0);
-  const memberMetrics = surfaceMembers.map((member) => ({
-    label: groupLabel(member),
-    saved: savedMember(member),
-    group: isGroup(member),
-  }));
-  const metricsKey = JSON.stringify(memberMetrics);
+  const memberMetrics = shared
+    ? surfaceMembers.map((member) => ({
+        label: groupLabel(member),
+        saved: savedMember(member),
+        group: isGroup(member),
+      }))
+    : [];
+  const metricsKey = shared ? JSON.stringify(memberMetrics) : '';
   useLayoutEffect(() => {
     const trigger = cardTrigger.current;
     if (!trigger || !shared) return;
@@ -235,7 +235,7 @@ export default function LessonCard({
     !long &&
     !block.parallel &&
     isGroup(primaryMember);
-  const accessibleLabel = `${timing ? timing + '. ' : ''}${formatDay(lesson.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} ${sharedEvent ? (allGroups ? 'Общая пара: ' : 'Одно занятие в нескольких расписаниях: ') : ''}${labels}, ${events.map((event) => `${event.subject}, ${event.kind || 'Тип занятия не указан'}, ${room(event)}`).join('; ')}, ${timeLabel(lesson.start)}–${timeLabel(lesson.end)}${block.parallel ? '. Одновременные занятия одного расписания.' : ''}${spotlight ? `. Подсветка: ${spotlights.map((member) => member.label).join(', ')}.` : ''}`;
+  const accessibleLabel = `${timing ? timing + '. ' : ''}${lessonDate.format(new Date(lesson.date))} ${sharedEvent ? (allGroups ? 'Общая пара: ' : 'Одно занятие в нескольких расписаниях: ') : ''}${labels}, ${events.map((event) => `${event.subject}, ${event.kind || 'Тип занятия не указан'}, ${room(event)}`).join('; ')}, ${timeLabel(lesson.start)}–${timeLabel(lesson.end)}${block.parallel ? '. Одновременные занятия одного расписания.' : ''}${spotlight ? `. Подсветка: ${spotlights.map((member) => member.label).join(', ')}.` : ''}`;
   const background = dimmed
     ? block.parallel
       ? 'bg-[repeating-linear-gradient(135deg,var(--lesson-stripe-base)_0_9px,var(--lesson-stripe-accent)_9px_18px)]'

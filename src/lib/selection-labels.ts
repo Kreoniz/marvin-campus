@@ -63,3 +63,22 @@ export function scheduleLabels(schedules: GroupSchedule[]) {
     ),
   );
 }
+
+export function schedulePresentation(schedules: GroupSchedule[]) {
+  const order = new Map(
+    schedules.map((row, index) => [scheduleKey(row.selection), index]),
+  );
+  return {
+    label: scheduleLabels(schedules),
+    orderedMembers: (members: Selection[]) =>
+      members.length < 2
+        ? members
+        : members
+            .slice()
+            .sort(
+              (a, b) =>
+                (order.get(scheduleKey(a)) ?? Infinity) -
+                (order.get(scheduleKey(b)) ?? Infinity),
+            ),
+  };
+}

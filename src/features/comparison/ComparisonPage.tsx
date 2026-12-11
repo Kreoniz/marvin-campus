@@ -542,7 +542,6 @@ export default function ComparisonPage({
                             onDay={view.selectDay}
                             dayReveal={dayReveal}
                             compact={mobile}
-                            singleDay={false}
                             spotlightIds={spotlightIds}
                             hiddenKinds={hiddenKinds}
                           />

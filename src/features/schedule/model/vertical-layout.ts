@@ -3,17 +3,20 @@ import { scheduleKey } from '../../../lib/schedule-ref.ts';
 import type { Selection } from '../../../lib/types.ts';
 import { eventOwner } from './event-owner.ts';
 
-export const VERTICAL_CARD_WIDTH = 160;
-export const VERTICAL_LANE_PITCH = 166;
-// Five-pixel presence bracket + one clear pixel + three-pixel card outline.
-export const VERTICAL_DAY_INSET = 9;
-
 export interface VerticalPlacement {
   block: LessonBlock;
   top: number;
   height: number;
   column: number;
   columns: number;
+}
+
+export function reservedEnd(
+  { block, top, height }: Pick<VerticalPlacement, 'block' | 'top' | 'height'>,
+  origin: number,
+  scale: number,
+) {
+  return Math.max((block.lesson.end - origin) * scale, top + height);
 }
 
 // Presentation geometry only: painted minimum heights must not change the
@@ -45,7 +48,7 @@ export function verticalLayout(
       block,
       top,
       height,
-      reserveEnd: Math.max((block.lesson.end - origin) * scale, top + height),
+      reserveEnd: reservedEnd({ block, top, height }, origin, scale),
     };
   });
   if (selections)
@@ -104,14 +107,4 @@ export function verticalLayout(
   }
   finish();
   return result;
-}
-
-export function dayMinimum(placed: VerticalPlacement[], compactFloor = 0) {
-  return Math.max(
-    VERTICAL_LANE_PITCH + VERTICAL_DAY_INSET - 2,
-    compactFloor,
-    ...placed.map(
-      (entry) => VERTICAL_LANE_PITCH * entry.columns + VERTICAL_DAY_INSET - 2,
-    ),
-  );
 }

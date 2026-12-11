@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessonBlocks } from '../../../lib/lesson-layout.ts';
 import type { GroupSchedule, Lesson } from '../../../lib/types.ts';
-import { dayMinimum, verticalLayout } from './vertical-layout.ts';
+import { verticalLayout } from './vertical-layout.ts';
 const date = '2026-10-26';
 function schedules(intervals: [number, number][]): GroupSchedule[] {
   return intervals.map(([start, end], i) => ({
@@ -60,8 +60,6 @@ test('a long overlap chain reserves its peak lanes without changing domain event
       ['F', 2, 4],
     ],
   );
-  assert.equal(dayMinimum(placed), 671);
-  assert.equal(dayMinimum([]), 173);
   assert.deepEqual(input, before);
   assert.deepEqual(
     placed.map((p) => p.block),

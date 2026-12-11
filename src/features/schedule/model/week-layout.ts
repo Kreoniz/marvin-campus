@@ -1,4 +1,5 @@
 import { isMilitaryPreparation } from '../../../lib/lesson-kind.ts';
+import { reservedEnd } from './vertical-layout.ts';
 import type { LessonBlock } from '../../../lib/lesson-layout.ts';
 import { isGroup, scheduleKey } from '../../../lib/schedule-ref.ts';
 import type { Selection } from '../../../lib/types.ts';
@@ -56,13 +57,17 @@ export function weekLayout(
     const friends = selections.filter((s) => s !== mine);
     const pitch =
       compact || friends.length === 1 ? 24 : friends.length === 2 ? 16 : 14;
-    // Check every participant, including shared events owned by another column.
-    if (
-      selections.some(
-        (s) => sourceLayout(blocks, [s], start, scale).columns > 1,
-      )
-    )
-      return full;
+    // Source occurrences are chronological. Check the occupied edge of every
+    // participant (including aliases) without allocating another layout per group.
+    const until = new Map<string, number>();
+    for (const entry of normal.occurrences) {
+      const end = reservedEnd(entry, start, scale);
+      for (const member of entry.block.members) {
+        const key = scheduleKey(member);
+        if ((until.get(key) ?? -Infinity) > entry.top) return full;
+        until.set(key, end);
+      }
+    }
     const occurrences = normal.occurrences.map((entry): WeekItem => {
       const lessons = entry.block.memberLessons;
       if (lessons[scheduleKey(mine)]) {

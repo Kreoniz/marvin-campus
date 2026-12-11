@@ -26,7 +26,7 @@ import {
   LessonTeacherSources,
 } from '../../resources/LessonResources.tsx';
 import LessonDocument from '../../resources/LessonDocument.tsx';
-import { scheduleLabels } from '../../../lib/selection-labels.ts';
+import { useResourceInspector } from '../../resources/ResourceInspector.tsx';
 import MilitaryInline from '../../resources/MilitaryInline.tsx';
 import MilitaryPreview from '../../resources/MilitaryPreview.tsx';
 import DayEmpty from './DayEmpty.tsx';
@@ -87,21 +87,11 @@ export default function DayAgenda({
     day,
     now,
   );
-  const label = scheduleLabels(schedules);
-  const order = new Map(
-    schedules.map((row, index) => [scheduleKey(row.selection), index]),
-  );
+  const {
+    presentation: { label, orderedMembers },
+  } = useResourceInspector();
   const entries = dayAgenda(schedules, day)
-    .map((entry) => ({
-      ...entry,
-      members: entry.members
-        .slice()
-        .sort(
-          (a, b) =>
-            (order.get(scheduleKey(a)) ?? Infinity) -
-            (order.get(scheduleKey(b)) ?? Infinity),
-        ),
-    }))
+    .map((entry) => ({ ...entry, members: orderedMembers(entry.members) }))
     .filter((entry) =>
       entry.members.some(
         (member) => !hiddenKinds.includes(selectionKind(member)),

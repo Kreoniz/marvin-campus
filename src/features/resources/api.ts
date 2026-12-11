@@ -169,17 +169,6 @@ export async function loadVucWeek(
   void cachePwaResponse(path, body);
   return body;
 }
-export function resourceWeekOptions(resource: ResourceRef, week: string) {
-  return queryOptions({
-    queryKey: ['resource-week', resource.kind, resource.id, week] as const,
-    queryFn: ({ signal }) => loadResourceWeek(resource, week, signal),
-    staleTime: (query) =>
-      snapshotStaleTime(query.state.data, week, query.state.dataUpdatedAt),
-    gcTime: CACHE_RETENTION,
-    retry: false,
-    networkMode: 'always',
-  });
-}
 export function vucWeekOptions(resource: VucRef, week: string) {
   return queryOptions({
     queryKey: ['vuc-week', resource.id, week] as const,

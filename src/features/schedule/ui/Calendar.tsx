@@ -39,7 +39,6 @@ interface CalendarProps {
   layers: CalendarLayers;
   loading: boolean;
   onDay: (day: string) => void;
-  singleDay?: boolean;
   compact?: boolean;
   placeholder?: boolean;
   spotlightIds?: string[];
@@ -61,7 +60,6 @@ export default function Calendar({
   layers,
   loading,
   onDay,
-  singleDay = false,
   compact = false,
   placeholder = false,
   spotlightIds = [],
@@ -109,7 +107,6 @@ export default function Calendar({
     scroller,
     week,
     day,
-    singleDay,
     compact,
     dayReveal,
     !placeholder && schedules.some((group) => group.snapshot),
@@ -117,10 +114,8 @@ export default function Calendar({
     orderedLanes,
     personalWeek,
   );
-  const dates = singleDay
-    ? [day]
-    : Array.from({ length: 7 }, (_, i) => addDays(week, i));
-  const scale = singleDay ? 0.65 : 0.72;
+  const dates = Array.from({ length: 7 }, (_, i) => addDays(week, i));
+  const scale = 0.72;
   const all = schedules.flatMap((group) => group.snapshot?.data.lessons ?? []);
   const { start, end } = calendarBounds(all, vucOnly);
   const calendarHeight = Math.max(
@@ -135,14 +130,11 @@ export default function Calendar({
     { length: (end - start) / 60 + 1 },
     (_, i) => start + i * 60,
   );
-  const { included } = comparisonScope(schedules, day);
-  const saved = included.some(
-    (group) => group.snapshot && (group.snapshot.stale || group.error),
-  );
   const hasSnapshot = schedules.some((group) => group.snapshot);
   const visible = schedules.filter(
     (group) => !hiddenKinds.includes(selectionKind(group.selection)),
   );
+  const selections = visible.map((group) => group.selection);
   const layout = dates.map((date) => {
     const blocks = lessonBlocks(schedules, date);
     const scope = comparisonScope(schedules, date);
@@ -158,7 +150,7 @@ export default function Calendar({
       unavailable: visible.filter((group) => comparisonIssue(group, date)),
       events: weekLayout(
         blocks,
-        visible.map((group) => group.selection),
+        selections,
         start,
         scale,
         orderedLanes,
@@ -167,11 +159,12 @@ export default function Calendar({
       ),
     };
   });
+  const saved = layout.find((column) => column.date === day)?.saved;
   const railWidth = compact ? 32 : 44;
   const minima = layout.map((column) =>
     Math.max(
       column.events.width,
-      compact && !singleDay ? Math.max(0, (viewportWidth - railWidth) / 2) : 0,
+      compact ? Math.max(0, (viewportWidth - railWidth) / 2) : 0,
     ),
   );
   return (
@@ -205,14 +198,10 @@ export default function Calendar({
               revealCard(card);
             });
           }}
-          className={`week-scroll [overflow-anchor:none] [--rail-width:44px] compact:[--rail-width:32px] ${singleDay ? 'day-view [--day-base:0px]' : '[--day-base:80px] compact:[--day-base:calc((100vw-60px)/2)]'}`}
+          className="week-scroll [overflow-anchor:none] [--rail-width:44px] compact:[--rail-width:32px]"
           tabIndex={0}
           role="region"
-          aria-label={
-            singleDay
-              ? `Расписание на ${formatDay(day, { day: 'numeric', month: 'long' })}. Время слева. Каждая общая пара показана один раз с её участниками.`
-              : 'Недельное расписание. На узком экране прокручивается горизонтально.'
-          }
+          aria-label="Недельное расписание. На узком экране прокручивается горизонтально."
           aria-busy={loading}
         >
           <ScrollArea.Content className="pr-0">
@@ -221,9 +210,8 @@ export default function Calendar({
               data-schedule-days
               style={
                 {
-                  '--calendar-height': `${calendarHeight}px`,
                   '--hour-height': `${60 * scale}px`,
-                  gridTemplateRows: `${singleDay ? '' : '44px '}auto ${calendarHeight}px`,
+                  gridTemplateRows: `44px auto ${calendarHeight}px`,
                   gridTemplateColumns: `${railWidth}px ${minima.map((minimum) => `minmax(${minimum}px,1fr)`).join(' ')}`,
                   minWidth:
                     railWidth +
@@ -231,72 +219,68 @@ export default function Calendar({
                 } as CSSProperties
               }
             >
-              {!singleDay && (
-                <>
-                  <div className="time-header sticky left-0 z-[5] border-b border-(--u-line-soft) bg-u-surface" />
-                  {layout.map(({ date, scope, unavailable, result, saved }) => (
-                    <button
-                      type="button"
-                      key={date}
-                      className={`day-heading border-0 border-r border-b border-(--u-line-soft) text-left text-sm font-bold capitalize compact:text-[13px] ${!placeholder && day === date ? 'selected bg-(--u-selection) text-(--u-selection-ink) shadow-[inset_0_0_0_1.5px_var(--u-selection-border)]' : 'bg-transparent'}`}
-                      data-schedule-day={date}
-                      disabled={placeholder}
-                      aria-pressed={!placeholder && day === date}
-                      aria-label={`${formatDay(date, {
-                        weekday: 'long',
-                        day: 'numeric',
-                        month: 'long',
-                      })}${scope.excluded.length ? `. Частичное сравнение: ${scope.included.length} из ${scope.included.length + scope.excluded.length}. Не учтены: ${scope.excluded.map((group) => label(group.selection)).join(', ')}` : ''}${unavailable.length ? `. Нет подтверждённых данных: ${unavailable.map((group) => label(group.selection)).join(', ')}` : ''}`}
-                      title={
-                        scope.excluded.length
-                          ? `Частичное сравнение. Не учтены: ${scope.excluded.map((group) => label(group.selection)).join(', ')}`
-                          : undefined
-                      }
-                      onClick={() => onDay(date)}
-                    >
-                      {placeholder ? (
-                        <Skeleton className="day-label-placeholder mx-auto h-3.5 w-12 min-h-0" />
-                      ) : (
-                        <span className="sticky left-[calc(var(--rail-width)+8px)] inline-block px-2">
-                          <span>{formatDay(date, { weekday: 'short' })}</span>{' '}
-                          {Number(date.slice(8))}
-                          {layers.presence &&
-                            !vucOnly &&
-                            !saved &&
-                            result.complete &&
-                            result.presence.map((range) => (
-                              <span
-                                key={range.start}
-                                className="ml-2 inline-block border-l-2 border-campus-presence-border pl-1 text-[10px] font-medium tabular-nums normal-case"
-                                title="В вузе вместе по расписанию"
-                              >
-                                <span className="sr-only">В вузе вместе </span>
-                                {timeLabel(range.start)}–{timeLabel(range.end)}
-                              </span>
-                            ))}
-                          {scope.excluded.length > 0 &&
-                            !(loading && !hasSnapshot) && (
-                              <span
-                                className="ml-1 text-[11px] font-normal"
-                                aria-label="Частичное сравнение"
-                              >
-                                · {scope.included.length}/
-                                {scope.included.length + scope.excluded.length}
-                              </span>
-                            )}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </>
-              )}
+              <div className="time-header sticky left-0 z-[5] border-b border-(--u-line-soft) bg-u-surface" />
+              {layout.map(({ date, scope, unavailable, result, saved }) => (
+                <button
+                  type="button"
+                  key={date}
+                  className={`day-heading border-0 border-r border-b border-(--u-line-soft) text-left text-sm font-bold capitalize compact:text-[13px] ${!placeholder && day === date ? 'selected bg-(--u-selection) text-(--u-selection-ink) shadow-[inset_0_0_0_1.5px_var(--u-selection-border)]' : 'bg-transparent'}`}
+                  data-schedule-day={date}
+                  disabled={placeholder}
+                  aria-pressed={!placeholder && day === date}
+                  aria-label={`${formatDay(date, {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                  })}${scope.excluded.length ? `. Частичное сравнение: ${scope.included.length} из ${scope.included.length + scope.excluded.length}. Не учтены: ${scope.excluded.map((group) => label(group.selection)).join(', ')}` : ''}${unavailable.length ? `. Нет подтверждённых данных: ${unavailable.map((group) => label(group.selection)).join(', ')}` : ''}`}
+                  title={
+                    scope.excluded.length
+                      ? `Частичное сравнение. Не учтены: ${scope.excluded.map((group) => label(group.selection)).join(', ')}`
+                      : undefined
+                  }
+                  onClick={() => onDay(date)}
+                >
+                  {placeholder ? (
+                    <Skeleton className="day-label-placeholder mx-auto h-3.5 w-12 min-h-0" />
+                  ) : (
+                    <span className="sticky left-[calc(var(--rail-width)+8px)] inline-block px-2">
+                      <span>{formatDay(date, { weekday: 'short' })}</span>{' '}
+                      {Number(date.slice(8))}
+                      {layers.presence &&
+                        !vucOnly &&
+                        !saved &&
+                        result.complete &&
+                        result.presence.map((range) => (
+                          <span
+                            key={range.start}
+                            className="ml-2 inline-block border-l-2 border-campus-presence-border pl-1 text-[10px] font-medium tabular-nums normal-case"
+                            title="В вузе вместе по расписанию"
+                          >
+                            <span className="sr-only">В вузе вместе </span>
+                            {timeLabel(range.start)}–{timeLabel(range.end)}
+                          </span>
+                        ))}
+                      {scope.excluded.length > 0 &&
+                        !(loading && !hasSnapshot) && (
+                          <span
+                            className="ml-1 text-[11px] font-normal"
+                            aria-label="Частичное сравнение"
+                          >
+                            · {scope.included.length}/
+                            {scope.included.length + scope.excluded.length}
+                          </span>
+                        )}
+                    </span>
+                  )}
+                </button>
+              ))}
               <div className="time-header sticky left-0 z-[5] border-b border-u-line-soft bg-u-surface" />
-              {layout.map((column) => (
+              {layout.map((column, index) => (
                 <div
                   key={column.date}
                   className="week-source-status grid border-r border-u-line-soft"
                   style={{
-                    gridTemplateColumns: `${minima[layout.indexOf(column)]}px`,
+                    gridTemplateColumns: `${minima[index]}px`,
                   }}
                 >
                   {column.unavailable.length > 0 &&
@@ -340,7 +324,7 @@ export default function Calendar({
                   <div
                     key={column.date}
                     data-calendar-date={column.date}
-                    className={`day-column relative border-r border-(--u-line-soft) bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_calc(var(--hour-height)-1px),var(--u-line-soft)_calc(var(--hour-height)-1px),var(--u-line-soft)_var(--hour-height))] ${!placeholder && !singleDay && column.date === day ? 'chosen bg-u-raised shadow-[inset_1px_0_var(--u-selection-border),inset_-1px_0_var(--u-selection-border)]' : ''}`}
+                    className={`day-column relative border-r border-(--u-line-soft) bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_calc(var(--hour-height)-1px),var(--u-line-soft)_calc(var(--hour-height)-1px),var(--u-line-soft)_var(--hour-height))] ${!placeholder && column.date === day ? 'chosen bg-u-raised shadow-[inset_1px_0_var(--u-selection-border),inset_-1px_0_var(--u-selection-border)]' : ''}`}
                   >
                     {loading && !hasSnapshot ? (
                       <div
@@ -484,9 +468,7 @@ export default function Calendar({
         <ScrollArea.Scrollbar orientation="horizontal" className="z-[6]" />
       </AutoHideScrollArea>
       {(layers.presence || layers.free) &&
-        (singleDay
-          ? included.length >= 2
-          : layout.some(({ scope }) => scope.included.length >= 2)) && (
+        layout.some(({ scope }) => scope.included.length >= 2) && (
           <p className="calendar-hint m-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-(--u-line-soft) px-3 py-2 text-[11px] leading-4 text-u-muted">
             {(['presence', 'free'] as const).map(
               (layer) =>
