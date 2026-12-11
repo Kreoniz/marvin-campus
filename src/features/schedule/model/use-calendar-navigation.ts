@@ -17,6 +17,7 @@ export default function useCalendarNavigation(
   ready = true,
   focusedCard?: RefObject<HTMLElement | null>,
   orderedLanes = true,
+  personalWeek = false,
 ) {
   const [viewportWidth, setViewportWidth] = useState(0);
   const previous = useRef<{
@@ -27,11 +28,12 @@ export default function useCalendarNavigation(
     pendingReveal: boolean;
     left: number;
     orderedLanes: boolean;
+    personalWeek: boolean;
   }>(undefined);
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const key = `${week}:${day}:${singleDay}:${compact}:${dayReveal}`;
+    const key = `${week}:${day}:${singleDay}:${compact}:${dayReveal}:${personalWeek}`;
     const bodies = Array.from(
       element.querySelectorAll<HTMLElement>('[data-calendar-date]'),
     );
@@ -57,6 +59,8 @@ export default function useCalendarNavigation(
       const width = element!.clientWidth;
       const max = Math.max(0, element!.scrollWidth - width);
       const old = previous.current;
+      const switching = old && old.personalWeek !== personalWeek;
+      const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       const navigating = old?.key !== key;
       // Initial/date navigation can first measure narrow loading columns.
       // Consume its deferred reveal at the first published cohort, only once.
@@ -98,16 +102,24 @@ export default function useCalendarNavigation(
         pendingReveal: navigating ? !ready : old.pendingReveal && !ready,
         left,
         orderedLanes,
+        personalWeek,
       };
+      if (switching && motion) {
+        // A mode change can move the selected date by several screens.
+        // Reveal it at the final position and fade only that column.
+        bodies
+          .find((body) => body.dataset.calendarDate === day)
+          ?.animate([{ opacity: 0.55 }, { opacity: 1 }], {
+            duration: 180,
+            easing: 'ease-out',
+          });
+      }
       setViewportWidth(width);
       if (Math.abs(element!.scrollLeft - left) > 0.5)
         element!.scrollTo({
           left,
           behavior:
-            revealing &&
-            ready &&
-            old &&
-            !matchMedia('(prefers-reduced-motion: reduce)').matches
+            revealing && ready && old && !switching && motion
               ? 'smooth'
               : 'auto',
         });
@@ -175,6 +187,7 @@ export default function useCalendarNavigation(
     ready,
     focusedCard,
     orderedLanes,
+    personalWeek,
   ]);
   return viewportWidth;
 }

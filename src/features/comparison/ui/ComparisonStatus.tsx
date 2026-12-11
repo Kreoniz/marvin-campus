@@ -2,8 +2,11 @@ import { Button } from 'unlikely-ui/button';
 import { Input } from 'unlikely-ui/input';
 import { Popover } from 'unlikely-ui/popover';
 import type { GroupSchedule } from '../../../lib/types.ts';
-import { scheduleKey } from '../../../lib/schedule-ref.ts';
-import { comparisonIssue } from '../../../lib/domain.ts';
+import { isGroup, scheduleKey } from '../../../lib/schedule-ref.ts';
+import { compareDay, comparisonIssue } from '../../../lib/domain.ts';
+import { personalLessons } from '../../../lib/current-lesson.ts';
+import { useMinuteClock } from '../../../lib/use-minute-clock.ts';
+import { timeLabel } from '../../../lib/dates.ts';
 import { scheduleLabels } from '../../../lib/selection-labels.ts';
 import type { ComparisonLinks } from '../model/use-comparison.ts';
 import IconButton from '../../../shared/ui/IconButton.tsx';
@@ -19,17 +22,24 @@ const checkedLabel = (value: string) =>
     minute: '2-digit',
   }).format(new Date(value));
 export default function ComparisonStatus({
+  personalGroup,
   schedules,
   day,
   fetching,
   links,
 }: {
+  personalGroup?: string;
   schedules: GroupSchedule[];
   day?: string;
   fetching: boolean;
   links: ComparisonLinks;
 }) {
   const label = scheduleLabels(schedules);
+  const now = useMinuteClock();
+  const personal =
+    personalGroup && day
+      ? personalLessons(schedules, personalGroup, [], day, now)
+      : undefined;
   const live = schedules.filter(
     (schedule) => schedule.selection.kind !== 'vuc',
   );
@@ -55,6 +65,19 @@ export default function ComparisonStatus({
   const saved = schedules.some(
     (g) => g.snapshot && (g.snapshot.stale || g.error),
   );
+  const sharedBreak =
+    personal &&
+    day &&
+    !saved &&
+    schedules.length === 2 &&
+    schedules.every(
+      (row) => isGroup(row.selection) && !comparisonIssue(row, day),
+    )
+      ? compareDay(schedules, day).free.find(
+          (range) =>
+            range.start <= personal.minute && personal.minute < range.end,
+        )
+      : undefined;
   const missing = schedules.some((g) => !g.snapshot && !g.loading);
   const unresolved = schedules.some(
     (g) => comparisonIssue(g, day) === 'subgroup',
@@ -115,6 +138,16 @@ export default function ComparisonStatus({
             </span>
           </span>
         </span>
+        {sharedBreak && personal && (
+          <span className="text-xs tabular-nums text-u-muted">
+            Общее окно · ещё {sharedBreak.end - personal.minute} мин
+          </span>
+        )}
+        {personal?.move && personal.next && (
+          <span className="ml-auto min-w-0 truncate text-xs font-semibold tabular-nums text-u-selection-ink">
+            {timeLabel(personal.next.start)} · {personal.move}
+          </span>
+        )}
         <div className="status-actions flex shrink-0 gap-0.5 compact:[&_.icon-button]:min-h-11 compact:[&_.icon-button]:min-w-11">
           <Popover.Root>
             <Popover.Trigger

@@ -104,6 +104,12 @@
   Week uses its aligned date headings as the only day row; Day/List keep
   the seven-day strip. Compact screens default to List; desktop defaults to
   Week in the general calendar and Day on the VUC page.
+  With two groups and ordered lanes, `week-layout.ts` projects the personal
+  group into full cards and the other group's separate lessons into an
+  expandable rail. The expanded view can stack two distinct lessons with
+  identical time bounds beside one time label. Each retains its own trigger.
+  The projection falls back to ordinary lanes for overlapping subgroups,
+  military preparation and long lessons. It never changes calculation inputs.
   `src/lib/agenda.ts` projects complete reading entries,
   retaining individual bundle occurrences and participant records. Exact interval
   grouping is a separate presentation projection; it never merges lesson

@@ -16,6 +16,8 @@ import Icon from '../../../shared/ui/Icon.tsx';
 import DatePicker from './LazyDatePicker.tsx';
 
 interface Props {
+  showBoth?: boolean;
+  onToggleBoth: () => void;
   view: ComparisonView;
   schedules: GroupSchedule[];
   hiddenKinds?: ScheduleKind[];
@@ -36,6 +38,8 @@ interface Props {
   onToday: () => void;
 }
 export default function ComparisonToolbar({
+  showBoth,
+  onToggleBoth,
   view,
   schedules,
   hiddenKinds = [],
@@ -99,6 +103,24 @@ export default function ComparisonToolbar({
         )}
         <div className="flex shrink-0 items-center pb-2">
           <GroupPickerTrigger buttonRef={addGroupRef} onClick={onGroups} />
+          {showBoth !== undefined && (
+            <Button
+              variant="ghost"
+              onClick={onToggleBoth}
+              className="week-compare ml-1 min-h-11 min-w-11 px-2 text-xs compact:px-0"
+              aria-label={
+                showBoth ? 'Показать мою неделю' : 'Показать оба расписания'
+              }
+              title={
+                showBoth ? 'Показать мою неделю' : 'Показать оба расписания'
+              }
+            >
+              <Icon name={showBoth ? 'week' : 'groups'} size={17} />
+              <span className="compact:hidden">
+                {showBoth ? 'Моя неделя' : 'Оба расписания'}
+              </span>
+            </Button>
+          )}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-[11px] min-[1100px]:shrink-0 max-[1100px]:w-full max-[1100px]:justify-between compact:hidden">

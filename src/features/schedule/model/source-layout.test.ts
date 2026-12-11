@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessonBlocks } from '../../../lib/lesson-layout.ts';
+import { weekLayout } from './week-layout.ts';
 import { scheduleKey } from '../../../lib/schedule-ref.ts';
 import type { GroupSchedule, Lesson, Selection } from '../../../lib/types.ts';
 import {
@@ -45,6 +46,56 @@ function schedule(selection: Selection, lessons: Lesson[]): GroupSchedule {
     },
   };
 }
+
+test('personal week keeps shared lessons once and preserves distinct simultaneous triggers on expansion', () => {
+  const rows = [
+    schedule(b, [event('other'), event('shared', 640, 730)]),
+    schedule(a, [event('mine'), event('shared', 640, 730)]),
+  ];
+  const blocks = lessonBlocks(rows, date);
+  const personal = weekLayout(blocks, [b, a], 480, 0.72, true, scheduleKey(a));
+  assert.deepEqual(
+    personal.occurrences.map((item) => [item.block.lesson.id, item.display]),
+    [
+      ['mine', 'card'],
+      ['other', 'rail'],
+      ['shared', 'card'],
+    ],
+  );
+  const expanded = weekLayout(blocks, [b, a], 480, 0.72, true);
+  const [top, bottom, shared] = expanded.occurrences;
+  assert.equal(top.display, 'upper');
+  assert.equal(bottom.display, 'lower');
+  assert.equal(top.member, b);
+  assert.equal(bottom.member, a);
+  assert.ok(top.top + top.height <= bottom.top);
+  assert.equal(shared.block.members.length, 2);
+  assert.equal(shared.display, 'card');
+});
+
+test('different end times, tiny events and parallel subgroups keep their established lanes', () => {
+  for (const [first, second] of [
+    [event('a'), event('b', 540, 620)],
+    [event('a', 540, 545), event('b', 540, 545)],
+  ]) {
+    const blocks = lessonBlocks(
+      [schedule(a, [first]), schedule(b, [second])],
+      date,
+    );
+    const layout = weekLayout(blocks, [a, b], 480, 0.72, true);
+    assert.ok(layout.occurrences.every((row) => row.display === 'card'));
+  }
+  const blocks = lessonBlocks(
+    [
+      schedule(a, [event('a')]),
+      schedule(b, [event('b'), event('overlap', 580, 650)]),
+    ],
+    date,
+  );
+  const layout = weekLayout(blocks, [a, b], 480, 0.72, true, scheduleKey(a));
+  assert.equal(layout.occurrences.length, 3);
+  assert.ok(layout.occurrences.every((item) => item.display === 'card'));
+});
 
 test('one canonical card uses first-selected visible typed ownership without mutating calculation inputs', () => {
   for (const orderedLanes of [true, false]) {

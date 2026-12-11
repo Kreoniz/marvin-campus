@@ -6,7 +6,7 @@ import type {
   Subgroup,
   ScheduleKind,
 } from '../../../lib/types.ts';
-import { selectionKind } from '../../../lib/schedule-ref.ts';
+import { scheduleKey, selectionKind } from '../../../lib/schedule-ref.ts';
 import { addDays, formatDay, timeLabel } from '../../../lib/dates.ts';
 import {
   compareDay,
@@ -15,9 +15,11 @@ import {
 } from '../../../lib/domain.ts';
 import { dayContent } from '../../../lib/day-content.ts';
 import { scheduleLabels } from '../../../lib/selection-labels.ts';
-import type { GroupColors } from '../../../lib/colors.ts';
+import { chipColor, type GroupColors } from '../../../lib/colors.ts';
 import { lessonBlocks, presentationKeys } from '../../../lib/lesson-layout.ts';
-import { sourceLayout } from '../model/source-layout.ts';
+import { weekLayout } from '../model/week-layout.ts';
+import { personalLessons } from '../../../lib/current-lesson.ts';
+import { useMinuteClock } from '../../../lib/use-minute-clock.ts';
 import { calendarBounds } from '../model/calendar-bounds.ts';
 import useCalendarNavigation from '../model/use-calendar-navigation.ts';
 import LessonCard from './LessonCard.tsx';
@@ -45,6 +47,9 @@ interface CalendarProps {
   vucOnly?: boolean;
   dayReveal?: number;
   orderedLanes?: boolean;
+  personalGroup?: string;
+  personalWeek: boolean;
+  onExpand: (day: string) => void;
 }
 
 export default function Calendar({
@@ -64,8 +69,28 @@ export default function Calendar({
   vucOnly = false,
   dayReveal = 0,
   orderedLanes = true,
+  personalGroup,
+  personalWeek,
+  onExpand,
 }: CalendarProps) {
   const label = scheduleLabels(schedules);
+  const now = useMinuteClock();
+  const personal = personalLessons(
+    schedules,
+    personalGroup,
+    hiddenKinds,
+    day,
+    now,
+  );
+  const focusedGroup =
+    personalWeek &&
+    schedules.some(
+      (row) =>
+        scheduleKey(row.selection) === personalGroup &&
+        !comparisonIssue(row, day),
+    )
+      ? personalGroup
+      : undefined;
   const scroller = useRef<HTMLDivElement>(null);
   const focusedCard = useRef<HTMLElement | null>(null);
   function revealCard(card: HTMLElement) {
@@ -90,6 +115,7 @@ export default function Calendar({
     !placeholder && schedules.some((group) => group.snapshot),
     focusedCard,
     orderedLanes,
+    personalWeek,
   );
   const dates = singleDay
     ? [day]
@@ -130,12 +156,13 @@ export default function Calendar({
         (group) => group.snapshot && (group.snapshot.stale || group.error),
       ),
       unavailable: visible.filter((group) => comparisonIssue(group, date)),
-      events: sourceLayout(
+      events: weekLayout(
         blocks,
         visible.map((group) => group.selection),
         start,
         scale,
         orderedLanes,
+        focusedGroup,
       ),
     };
   });
@@ -206,7 +233,7 @@ export default function Calendar({
               {!singleDay && (
                 <>
                   <div className="time-header sticky left-0 z-[5] border-b border-(--u-line-soft) bg-u-surface" />
-                  {layout.map(({ date, scope, unavailable }) => (
+                  {layout.map(({ date, scope, unavailable, result, saved }) => (
                     <button
                       type="button"
                       key={date}
@@ -232,6 +259,20 @@ export default function Calendar({
                         <span className="sticky left-[calc(var(--rail-width)+8px)] inline-block px-2">
                           <span>{formatDay(date, { weekday: 'short' })}</span>{' '}
                           {Number(date.slice(8))}
+                          {layers.presence &&
+                            !vucOnly &&
+                            !saved &&
+                            result.complete &&
+                            result.presence.map((range) => (
+                              <span
+                                key={range.start}
+                                className="ml-2 inline-block border-l-2 border-campus-presence-border pl-1 text-[10px] font-medium tabular-nums normal-case"
+                                title="В вузе вместе по расписанию"
+                              >
+                                <span className="sr-only">В вузе вместе </span>
+                                {timeLabel(range.start)}–{timeLabel(range.end)}
+                              </span>
+                            ))}
                           {scope.excluded.length > 0 &&
                             !(loading && !hasSnapshot) && (
                               <span
@@ -328,24 +369,71 @@ export default function Calendar({
                           scale={scale}
                         />
                         {column.events.occurrences.map(
-                          ({ block, top, height, left, member }) => (
-                            <LessonCard
-                              key={column.keys.get(block.identity)}
-                              block={block}
-                              colors={colors}
-                              subgroupCatalog={subgroupCatalog}
-                              spotlightIds={spotlightIds}
-                              hiddenKinds={hiddenKinds}
-                              presentationOwner={member}
-                              compact
-                              style={{
-                                top,
-                                height,
-                                left,
-                                width: column.events.cardWidth,
-                              }}
-                            />
-                          ),
+                          ({
+                            block,
+                            top,
+                            height,
+                            left,
+                            member,
+                            display,
+                            width,
+                          }) => {
+                            const key = column.keys.get(block.identity)!;
+                            const { lesson } = block;
+                            if (display === 'rail') {
+                              const name = `${label(member)} · ${timeLabel(lesson.start)}–${timeLabel(lesson.end)} · ${lesson.subject}${block.staleMembers.length ? ' · сохранённые данные' : ''} · показать оба расписания`;
+                              return (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  className="friend-rail absolute right-0.5 z-[2] cursor-pointer rounded-sm border-0 bg-transparent px-1 py-0 hover:bg-u-well focus-visible:outline-2 focus-visible:outline-u-ink motion-safe:animate-lesson-appear"
+                                  style={{ top, height, width }}
+                                  title={name}
+                                  aria-label={name}
+                                  onClick={() => {
+                                    const region = scroller.current;
+                                    onExpand(column.date);
+                                    requestAnimationFrame(() => {
+                                      region
+                                        ?.querySelector<HTMLElement>(
+                                          `[data-calendar-date="${column.date}"] [data-event-key="${CSS.escape(key)}"] .lesson-card`,
+                                        )
+                                        ?.focus({ preventScroll: true });
+                                    });
+                                  }}
+                                >
+                                  <span
+                                    className={`block size-full rounded-sm border-2 border-u-line ${lesson.remote ? 'border-dashed' : ''} ${block.staleMembers.length ? 'opacity-60' : ''}`}
+                                    style={{
+                                      backgroundColor: chipColor(
+                                        colors[scheduleKey(member)] ?? 0,
+                                      ),
+                                    }}
+                                  >
+                                    {block.staleMembers.length > 0 && (
+                                      <Icon name="clock" size={11} />
+                                    )}
+                                  </span>
+                                </button>
+                              );
+                            }
+                            return (
+                              <LessonCard
+                                key={key}
+                                eventKey={key}
+                                timing={personal?.label(block.memberLessons)}
+                                row={display === 'card' ? undefined : display}
+                                block={block}
+                                colors={colors}
+                                subgroupCatalog={subgroupCatalog}
+                                spotlightIds={spotlightIds}
+                                hiddenKinds={hiddenKinds}
+                                presentationOwner={member}
+                                compact
+                                style={{ top, height, left, width }}
+                              />
+                            );
+                          },
                         )}
                         {!column.events.occurrences.length && (
                           <div className="empty-column absolute inset-0 flex flex-col items-center justify-center gap-3 p-2.5 text-center text-xs text-u-muted">

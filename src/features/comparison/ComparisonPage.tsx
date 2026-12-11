@@ -28,7 +28,7 @@ import DisplaySettings from './ui/DisplaySettings.tsx';
 import type { CalendarLayers } from '../schedule/ui/ComparisonHighlights.tsx';
 import DayAgenda from '../schedule/ui/DayAgenda.tsx';
 import type { ScheduleKind, Selection } from '../../lib/types.ts';
-import { scheduleKey, selectionKind } from '../../lib/schedule-ref.ts';
+import { isGroup, scheduleKey, selectionKind } from '../../lib/schedule-ref.ts';
 import HelpDialog from '../../app/ui/HelpDialog.tsx';
 import VucSources from '../resources/VucSources.tsx';
 import VucCatalogue from '../resources/VucCatalogue.tsx';
@@ -78,6 +78,7 @@ export default function ComparisonPage({
   );
   const [dayReveal, setDayReveal] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [showBoth, setShowBoth] = useState(false);
   const [personalGroup, setPersonalGroup] = useState(() => {
     try {
       return localStorage.getItem(personalGroupKey) ?? '';
@@ -159,6 +160,14 @@ export default function ComparisonPage({
       .filter((group) => spotlightIds.includes(scheduleKey(group)))
       .map((group) => group.label)
       .join(', ') || undefined;
+  const canFocusWeek =
+    scheduleView === 'week' &&
+    orderedLanes &&
+    groups.length === 2 &&
+    groups.every(isGroup) &&
+    groups.some((group) => scheduleKey(group) === personalGroup) &&
+    !hiddenKinds.includes('group') &&
+    !spotlightIds.length;
   useEffect(() => {
     if (links.opening || links.error) return;
     // Temporary links must not prune the saved workspace's highlights.
@@ -418,6 +427,8 @@ export default function ComparisonPage({
                     focusScheduleKey={orderFocus}
                   >
                     <ComparisonToolbar
+                      showBoth={canFocusWeek ? showBoth : undefined}
+                      onToggleBoth={() => setShowBoth(!showBoth)}
                       view={view}
                       schedules={source.schedules}
                       hiddenKinds={hiddenKinds}
@@ -464,6 +475,12 @@ export default function ComparisonPage({
                         )}
                         {!mobile && !vucOnly && (
                           <ComparisonStatus
+                            personalGroup={
+                              scheduleView === 'week' &&
+                              !hiddenKinds.includes('group')
+                                ? personalGroup
+                                : undefined
+                            }
                             schedules={source.schedules}
                             day={day}
                             fetching={links.opening || source.fetching}
@@ -506,6 +523,12 @@ export default function ComparisonPage({
                           />
                         ) : (
                           <Calendar
+                            personalGroup={personalGroup}
+                            personalWeek={canFocusWeek && !showBoth}
+                            onExpand={(date) => {
+                              setShowBoth(true);
+                              view.selectDay(date);
+                            }}
                             orderedLanes={orderedLanes}
                             vucOnly={vucOnly}
                             schedules={source.schedules}

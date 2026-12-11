@@ -42,8 +42,8 @@ with the Day grid. Both open lesson details on demand. Compact screens start wit
 the day list. Three labelled 44×44 px header controls
 switch between the Day grid, Week and List at every viewport. The chosen view
 survives resizing, selection changes and restart as a validated local preference,
-separately for the general calendar and VUC. Theme, help and display settings
-remain available in the header.
+separately for the general calendar and VUC. The header's “Ещё” button
+opens display settings, theme and help.
 The list preserves exact intervals and subjects, shows known shared lessons once
 and expands parallel bundles into separate lessons. Equal start and end times
 share one heading in the time column. Entries use dividers; room and teacher
@@ -52,8 +52,9 @@ opens the teacher, original audience labels and other source details. A complete
 comparison can display its windows and shared presence in the chronology.
 Partial or unavailable comparisons keep their explanation below the known lessons.
 The saved «Моя группа» preference identifies which selected group supplies the
-next lesson independent of order. In the list, that lesson is marked in place,
-including when another lesson is in progress on the selected Omsk day.
+next lesson independent of order. List and Week mark current and upcoming
+lessons separately on Omsk today. Room changes require fresh, unambiguous
+in-person lessons with known rooms.
 With a single eligible schedule, the list can use it without an explicit choice.
 Its summary and freshness retain the same data semantics as the grid.
 Compact 44px chips open a schedule menu containing subgroup selection,
@@ -137,7 +138,8 @@ both results. The existing URL mode remains readable and selects summary order
 for old links; it no longer limits the visible calendar to one layer.
 Sunday defaults to next Monday,
 unless a date was explicitly selected. Group colors remain stable when reordered.
-Ordinary group cards use the group color. Lecturer and auditorium cards use a
+Ordinary week cards use the group color on their edge and a lighter tint
+behind the time, room and subject. Lecturer and auditorium cards use a
 lightly tinted neutral surface, a categorical inset edge and distinct cap/door glyphs
 repeated diagonally. Text strokes and an opaque outline around the text keep labels and metadata links
 legible over the stronger motif, including List. Resource selection chips use the same grammar;
@@ -149,7 +151,11 @@ lecturer names retain their full labels without ellipsis and redundant role capt
 retain their stripe meaning and omit the decorative resource motif. Remote dashes,
 saved clocks and individual spotlight markers remain independent.
 
-Day and Week default to stable schedule lanes in current selection order for
+With two groups, ordered lanes, a chosen personal group and no spotlight,
+Week shows the other group's lessons as a rail. A rail button reveals that
+date and focuses the corresponding lesson. “Оба расписания” opens both groups
+and “Моя неделя” returns to the personal view. This switch is session-only.
+Otherwise Day and Week default to stable schedule lanes in current selection order for
 that date. Only sources owning visible canonical cards reserve a band; shared-only
 aliases, hidden sources and sources without owned cards reserve none. Known cards
 remain visible when their source has incomplete coverage. Actual or minimum
