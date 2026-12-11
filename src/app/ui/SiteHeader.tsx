@@ -1,18 +1,12 @@
 import { Badge } from 'unlikely-ui/badge';
 import type { ReactNode } from 'react';
-import HelpDialog from './HelpDialog.tsx';
-import IconButton from '../../shared/ui/IconButton.tsx';
 
 export default function SiteHeader({
-  theme,
   vucOnly = false,
-  onToggleTheme,
   viewControl,
   settingsControl,
 }: {
-  theme: string;
   vucOnly?: boolean;
-  onToggleTheme: () => void;
   viewControl?: ReactNode;
   settingsControl: ReactNode;
 }) {
@@ -79,15 +73,6 @@ export default function SiteHeader({
       </div>
       <div className="ml-auto flex shrink-0 items-center">{viewControl}</div>
       <div className="header-actions flex shrink-0 items-center gap-0">
-        <HelpDialog />
-        <IconButton
-          name={theme === 'dark' ? 'sun' : 'moon'}
-          label={
-            theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'
-          }
-          aria-pressed={theme === 'dark'}
-          onClick={onToggleTheme}
-        />
         {settingsControl}
       </div>
     </header>

@@ -14,6 +14,9 @@ const kinds = [
 ] as const;
 
 export default function DisplaySettings({
+  theme,
+  onToggleTheme,
+  onHelp,
   orderedLanes,
   onOrderedLanes,
   vimHotkeys,
@@ -25,6 +28,9 @@ export default function DisplaySettings({
   spotlightLabel,
   onClearSpotlight,
 }: {
+  theme: string;
+  onToggleTheme: () => void;
+  onHelp: () => void;
   orderedLanes: boolean;
   onOrderedLanes: (enabled: boolean) => void;
   vimHotkeys: boolean;
@@ -43,8 +49,8 @@ export default function DisplaySettings({
         <Dialog.Trigger
           render={
             <IconButton
-              name="settings"
-              label="Отображение"
+              name="more"
+              label="Ещё — отображение, тема и справка"
               className="size-11 min-h-11 min-w-11 shrink-0"
             />
           }
@@ -68,6 +74,26 @@ export default function DisplaySettings({
           <Dialog.Description className="sr-only">
             Дорожки расписаний, видимость карточек, слои календаря и подсветка.
           </Dialog.Description>
+          <div className="mb-2 flex gap-2 border-b border-u-line-soft pb-2">
+            <Button
+              className="min-h-11 flex-1 text-xs"
+              variant="secondary"
+              onClick={onToggleTheme}
+            >
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
+              {theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
+            </Button>
+            <Button
+              className="min-h-11 flex-1 text-xs"
+              variant="secondary"
+              onClick={() => {
+                setOpen(false);
+                onHelp();
+              }}
+            >
+              <Icon name="info" size={16} /> Справка
+            </Button>
+          </div>
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
             <input
               type="checkbox"

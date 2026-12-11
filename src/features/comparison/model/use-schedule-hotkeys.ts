@@ -9,12 +9,14 @@ export default function useScheduleHotkeys({
   enabled,
   onSearch,
   onView,
+  onHelp,
   onToday,
 }: {
   view: ComparisonView;
   enabled: boolean;
   onSearch: () => void;
   onView: (value: ScheduleView) => void;
+  onHelp: () => void;
   onToday: () => void;
 }) {
   function run(action: () => void, repeat = false) {
@@ -97,13 +99,7 @@ export default function useScheduleHotkeys({
       { hotkey: '[Digit3]', callback: run(() => onView('list')) },
       {
         hotkey: 'Shift+[Slash]',
-        callback: run(() =>
-          document
-            .querySelector<HTMLButtonElement>(
-              '[aria-label="Как работает сравнение"]',
-            )
-            ?.click(),
-        ),
+        callback: run(onHelp),
       },
     ],
     {

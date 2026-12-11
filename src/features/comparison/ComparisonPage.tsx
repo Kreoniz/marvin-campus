@@ -29,6 +29,7 @@ import type { CalendarLayers } from '../schedule/ui/ComparisonHighlights.tsx';
 import DayAgenda from '../schedule/ui/DayAgenda.tsx';
 import type { ScheduleKind, Selection } from '../../lib/types.ts';
 import { scheduleKey, selectionKind } from '../../lib/schedule-ref.ts';
+import HelpDialog from '../../app/ui/HelpDialog.tsx';
 import VucSources from '../resources/VucSources.tsx';
 import VucCatalogue from '../resources/VucCatalogue.tsx';
 import { nearestVucDate } from '../../lib/vuc-navigation.ts';
@@ -76,6 +77,7 @@ export default function ComparisonPage({
       (matchMedia(compactQuery).matches ? 'list' : vucOnly ? 'day' : 'week'),
   );
   const [dayReveal, setDayReveal] = useState(0);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [personalGroup, setPersonalGroup] = useState(() => {
     try {
       return localStorage.getItem(personalGroupKey) ?? '';
@@ -224,6 +226,7 @@ export default function ComparisonPage({
       setOrderOpen(true);
     },
     onView: selectFormat,
+    onHelp: () => setHelpOpen(true),
     onToday: selectToday,
   });
 
@@ -322,10 +325,9 @@ export default function ComparisonPage({
           Перейти к расписанию
         </a>
         <div className="app-shell mx-auto max-w-[1440px] px-6 pt-2 compact:px-3 compact:pt-1">
+          <HelpDialog hideTrigger open={helpOpen} onOpenChange={setHelpOpen} />
           <SiteHeader
             vucOnly={vucOnly}
-            theme={theme}
-            onToggleTheme={toggleTheme}
             viewControl={
               (groups.length > 0 || links.opening) && (
                 <ScheduleViewPicker
@@ -337,6 +339,9 @@ export default function ComparisonPage({
             }
             settingsControl={
               <DisplaySettings
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onHelp={() => setHelpOpen(true)}
                 orderedLanes={orderedLanes}
                 onOrderedLanes={toggleOrderedLanes}
                 vimHotkeys={vimHotkeys}
