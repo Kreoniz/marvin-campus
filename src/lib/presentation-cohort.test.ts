@@ -72,7 +72,7 @@ test('the first usable snapshot appears immediately while other schedules are pe
   );
 });
 
-test('bounded reveal includes known data, coalesces late arrivals, and settles failures immediately', () => {
+test('first arrivals bypass pending refreshes, replacements coalesce and failures settle immediately', () => {
   const a = snapshot('a'),
     b = snapshot('b');
   let state = advanceCohort(
@@ -91,8 +91,28 @@ test('bounded reveal includes known data, coalesces late arrivals, and settles f
   );
   const late = [row(1, a, false), row(2, b, false), row(3)];
   state = advanceCohort(state, 'a', late, now + 400).state;
-  assert.equal(state.entries?.[1].snapshot, undefined);
-  state = advanceCohort(state, 'a', late, now + 400 + LATE_REVEAL_MS).state;
+  // Storage reads finish independently. A pending network request must not
+  // withhold the first usable observation for a different source.
+  assert.deepEqual(
+    cohortSchedules(state, late, week, now + 400).map(
+      (entry) => entry.snapshot,
+    ),
+    [a, b, undefined],
+  );
+  const newer = snapshot('newer');
+  const refreshed = [row(1, newer, false), row(2, b, false), row(3)];
+  state = advanceCohort(state, 'a', refreshed, now + 500).state;
+  assert.equal(
+    cohortSchedules(state, refreshed, week, now + 500)[0].snapshot,
+    a,
+  );
+  state = advanceCohort(
+    state,
+    'a',
+    refreshed,
+    now + 500 + LATE_REVEAL_MS,
+  ).state;
+  assert.equal(state.entries?.[0].snapshot, newer);
   assert.equal(state.entries?.[1].snapshot, b);
   const failed = [
     row(1, a, false),

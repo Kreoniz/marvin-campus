@@ -252,9 +252,10 @@ Available VUC document cards remain static; an unknown lesson kind has no questi
 Saved/fresh, focus and parallel-stripe colors interpolate over 300 ms; data
 status and clock markers update immediately. Revalidation of an existing entry
 does not replay its entrance. Reduced-motion preferences disable these effects.
-Cold/new-week requests reveal a coherent cohort when all settle, with a two-second
-initial bound for slow sources. Late or same-week refresh results coalesce for
-up to 1.2 seconds, settling immediately once requests finish. Valid published
+Each schedule's first usable snapshot appears when it arrives, including
+independent device reads while the network is pending. Replacements of
+already visible data coalesce for up to 1.2 seconds while requests run and
+settle immediately once requests finish. Valid published
 same-week inputs remain visible when another schedule is added. Other-week
 lessons are never retained beneath new dates. Publication cannot extend snapshot
 expiry; errors and hard expiry remain explicit while an update is held.

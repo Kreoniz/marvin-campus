@@ -61,8 +61,9 @@
   changing live settings or removing prior sets. See `docs/vuc.md`.
 - `presentation-cohort` and `use-presentation-cohort`: publication policy above
   independent query caches. A week and typed selection set define a generation;
-  the first usable snapshot is shown as soon as it arrives, and later changes
-  coalesce for at most 1.2 seconds while requests run. Same-week retained inputs
+  the first usable snapshot for **each** source is shown as soon as it arrives,
+  even when other reads or requests are pending. Replacements for published
+  data coalesce for at most 1.2 seconds while requests run. Same-week retained inputs
   survive selection changes. Snapshot deadlines and current errors are checked
   independently of publication. A unique source occurrence can keep its card
   through an edit to its time or room without changing shared-event matching.

@@ -11,26 +11,29 @@ export interface PresentationCohort {
   changedAt?: number;
 }
 
-function sameEntries(a: GroupSchedule[], b: GroupSchedule[]) {
+function cohortChange(a: GroupSchedule[], b: GroupSchedule[]) {
   const previous = new Map(
     a.map((entry) => [scheduleKey(entry.selection), entry]),
   );
-  return (
-    a.length === b.length &&
-    b.every((entry) => {
-      const old = previous.get(scheduleKey(entry.selection));
-      return (
-        old &&
-        old.error === entry.error &&
-        old.loading === entry.loading &&
-        old.snapshot?.data === entry.snapshot?.data &&
-        old.snapshot?.checkedAt === entry.snapshot?.checkedAt &&
-        old.snapshot?.expiresAt === entry.snapshot?.expiresAt &&
-        old.snapshot?.stale === entry.snapshot?.stale &&
-        old.snapshot?.warning === entry.snapshot?.warning
-      );
-    })
-  );
+  let changed = a.length !== b.length;
+  for (const entry of b) {
+    const old = previous.get(scheduleKey(entry.selection));
+    // Disk reads complete independently, often while all live requests are
+    // pending. There is nothing to keep on screen for a newly available source.
+    if (!old?.snapshot && entry.snapshot) return 'arrival';
+    if (
+      !old ||
+      old.error !== entry.error ||
+      old.loading !== entry.loading ||
+      old.snapshot?.data !== entry.snapshot?.data ||
+      old.snapshot?.checkedAt !== entry.snapshot?.checkedAt ||
+      old.snapshot?.expiresAt !== entry.snapshot?.expiresAt ||
+      old.snapshot?.stale !== entry.snapshot?.stale ||
+      old.snapshot?.warning !== entry.snapshot?.warning
+    )
+      changed = true;
+  }
+  return changed ? 'refresh' : 'same';
 }
 
 // Query caches remain independent. Only publication is coalesced, so a slow
@@ -75,7 +78,8 @@ export function advanceCohort(
     }
     return { state };
   }
-  if (sameEntries(state.entries, entries)) {
+  const change = cohortChange(state.entries, entries);
+  if (change === 'same') {
     return {
       state:
         state.changedAt === undefined
@@ -83,7 +87,8 @@ export function advanceCohort(
           : { ...state, changedAt: undefined },
     };
   }
-  if (settled) return { state: { ...state, entries, changedAt: undefined } };
+  if (settled || change === 'arrival')
+    return { state: { ...state, entries, changedAt: undefined } };
   state = state.changedAt === undefined ? { ...state, changedAt: now } : state;
   const wakeAt = state.changedAt! + LATE_REVEAL_MS;
   return now >= wakeAt
