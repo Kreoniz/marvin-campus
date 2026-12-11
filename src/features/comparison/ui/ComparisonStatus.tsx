@@ -2,8 +2,10 @@ import { Button } from 'unlikely-ui/button';
 import { Input } from 'unlikely-ui/input';
 import { Popover } from 'unlikely-ui/popover';
 import type { GroupSchedule } from '../../../lib/types.ts';
-import { supportsPersonalWeek } from '../../schedule/model/week-layout.ts';
-import { scheduleKey } from '../../../lib/schedule-ref.ts';
+import {
+  supportsPersonalView,
+  scheduleKey,
+} from '../../../lib/schedule-ref.ts';
 import { compareDay, comparisonIssue } from '../../../lib/domain.ts';
 import { personalLessons } from '../../../lib/current-lesson.ts';
 import { useMinuteClock } from '../../../lib/use-minute-clock.ts';
@@ -70,7 +72,7 @@ export default function ComparisonStatus({
     personal &&
     day &&
     !saved &&
-    supportsPersonalWeek(schedules.map((row) => row.selection)) &&
+    supportsPersonalView(schedules.map((row) => row.selection)) &&
     schedules.every((row) => !comparisonIssue(row, day))
       ? compareDay(schedules, day).free.find(
           (range) =>

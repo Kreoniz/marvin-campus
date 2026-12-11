@@ -1,14 +1,25 @@
-import { Fragment } from 'react';
+import Meeting from './Meeting.tsx';
+import type { GroupColors } from '../../../lib/colors.ts';
+import { Fragment, useState } from 'react';
 import { Card } from 'unlikely-ui/card';
 import { Skeleton } from 'unlikely-ui/skeleton';
-import type { GroupSchedule, Mode, ScheduleKind } from '../../../lib/types.ts';
+import type {
+  DayResult,
+  GroupSchedule,
+  Mode,
+  ScheduleKind,
+} from '../../../lib/types.ts';
 import { timeLabel } from '../../../lib/dates.ts';
 import {
   compareDay,
   comparisonScope,
   lessonsFor,
 } from '../../../lib/domain.ts';
-import { participates, selectionKind } from '../../../lib/schedule-ref.ts';
+import {
+  participates,
+  scheduleKey,
+  selectionKind,
+} from '../../../lib/schedule-ref.ts';
 import { scheduleLabels } from '../../../lib/selection-labels.ts';
 
 interface Props {
@@ -19,6 +30,10 @@ interface Props {
   mode: Mode;
   placeholder?: boolean;
   inline?: boolean;
+  listResult?: DayResult;
+  mine?: GroupSchedule;
+  beside: boolean;
+  colors: GroupColors;
 }
 
 export default function ComparisonSummary({
@@ -29,7 +44,12 @@ export default function ComparisonSummary({
   mode,
   placeholder = false,
   inline = false,
+  listResult,
+  mine,
+  beside,
+  colors,
 }: Props) {
+  const [open, setOpen] = useState(false);
   const label = scheduleLabels(schedules);
   const { included, excluded, overlays } = comparisonScope(schedules, day);
   const eligible = schedules.filter((row) => participates(row.selection));
@@ -50,7 +70,17 @@ export default function ComparisonSummary({
   const explanation = withoutOnsite.length
     ? `Нет очных занятий: ${withoutOnsite.map((row) => label(row.selection)).join(', ')}.`
     : 'Время присутствия выбранных участников не пересекается.';
-  const result = compareDay(schedules, day);
+  const result = listResult ?? compareDay(schedules, day);
+  const meeting = mine && (
+    <Meeting
+      key={scheduleKey(mine.selection)}
+      mine={mine}
+      schedules={schedules}
+      all={result}
+      day={day}
+      colors={colors}
+    />
+  );
   const times = (ranges: typeof result.presence) =>
     ranges.map(({ start, end }, index) => (
       <Fragment key={`${start}:${end}`}>
@@ -62,7 +92,7 @@ export default function ComparisonSummary({
     ));
   return (
     <Card.Root
-      className="compact-summary rounded-none border-0 bg-transparent px-3 py-2 text-u-ink"
+      className={`compact-summary rounded-none border-0 bg-transparent px-3 py-2 text-u-ink ${beside ? 'min-[960px]:border-l min-[960px]:border-u-line-soft' : ''}`}
       role="complementary"
       aria-label="Результат сравнения"
       aria-busy={pending}
@@ -103,9 +133,32 @@ export default function ComparisonSummary({
               ))}
             </div>
           )}
+          {mine &&
+            (beside ? (
+              <>
+                <h3 className="mt-0 mb-3 text-sm">
+                  С кем пересекаюсь · {label(mine.selection)}
+                </h3>
+                {meeting}
+              </>
+            ) : (
+              <details
+                className="meeting mt-1 max-w-[680px]"
+                onToggle={(event) => setOpen(event.currentTarget.open)}
+              >
+                <summary className="min-h-11 cursor-pointer rounded-sm py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-u-ink">
+                  С кем пересекаюсь
+                </summary>
+                {open && meeting}
+              </details>
+            ))}
           <details className="comparison-scope mt-1 text-xs leading-relaxed">
             <summary className="min-h-8 cursor-pointer rounded-sm py-1.5 text-u-muted focus-visible:outline-2 focus-visible:outline-u-ink">
-              {saved ? 'Сохранённые данные · подробнее' : 'Состав и пояснения'}
+              {saved
+                ? 'Сохранённые данные · подробнее'
+                : mine
+                  ? 'Состав общего сравнения'
+                  : 'Состав и пояснения'}
             </summary>
             <div className="space-y-1 pb-1 [&>p]:m-0">
               {included.length > 0 && (

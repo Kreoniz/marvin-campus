@@ -106,7 +106,9 @@
   Week in the general calendar and Day on the VUC page.
   With two to four groups and ordered lanes, `week-layout.ts` projects the personal
   group's lessons into cards and the others into fixed rail slots. Each shared
-  lesson has a single trigger, even across nonadjacent slots. When exactly two
+  lesson has a single trigger, even across nonadjacent slots. One chronological
+  scan checks painted and semantic conflicts for every member, including aliases.
+  Rail and List triggers share the local `LessonPreview` popover. When exactly two
   groups are selected the expanded view can stack two distinct lessons with
   identical time bounds beside one time label. Each retains its own trigger.
   The projection falls back to ordinary lanes for overlapping subgroups,
@@ -114,7 +116,10 @@
   `src/lib/agenda.ts` projects complete reading entries,
   retaining individual bundle occurrences and participant records. Exact interval
   grouping is a separate presentation projection; it never merges lesson
-  identities. Calendar layer and kind visibility are local UI state and never
+  identities. The optional personal projection keeps unambiguous overlaps in
+  a separate disclosure and mounts those entries only when requested. The
+  pair selector reuses `compareDay` on a local slice of existing schedules.
+  Calendar layer and kind visibility are local UI state and never
   remove calculation participants. Rooms remain occupancy overlays. The vertical grids
   render presence/free ranges from `compareDay` through `ComparisonHighlights`;
   URL modes remain compatible and never filter the calculation inputs.

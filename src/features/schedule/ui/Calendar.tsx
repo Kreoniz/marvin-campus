@@ -1,4 +1,6 @@
-import { useRef, type CSSProperties } from 'react';
+import { useMemo, useRef, type CSSProperties } from 'react';
+import { Popover } from 'unlikely-ui/popover';
+import LessonPreview from './LessonPreview.tsx';
 import { Skeleton } from 'unlikely-ui/skeleton';
 import { ScrollArea } from 'unlikely-ui/scroll-area';
 import type {
@@ -14,7 +16,7 @@ import {
   comparisonScope,
 } from '../../../lib/domain.ts';
 import { dayContent } from '../../../lib/day-content.ts';
-import { scheduleLabels } from '../../../lib/selection-labels.ts';
+import { useResourceInspector } from '../../resources/ResourceInspector.tsx';
 import { chipColor, type GroupColors } from '../../../lib/colors.ts';
 import { lessonBlocks, presentationKeys } from '../../../lib/lesson-layout.ts';
 import { weekLayout } from '../model/week-layout.ts';
@@ -48,7 +50,6 @@ interface CalendarProps {
   orderedLanes?: boolean;
   personalGroup?: string;
   personalWeek: boolean;
-  onExpand: (day: string) => void;
 }
 
 export default function Calendar({
@@ -69,9 +70,10 @@ export default function Calendar({
   orderedLanes = true,
   personalGroup,
   personalWeek,
-  onExpand,
 }: CalendarProps) {
-  const label = scheduleLabels(schedules);
+  const {
+    presentation: { label, orderedMembers },
+  } = useResourceInspector();
   const now = useMinuteClock();
   const personal = personalLessons(
     schedules,
@@ -103,62 +105,82 @@ export default function Calendar({
     else if (box.right > bounds.right - 3)
       viewport.scrollLeft += box.right - bounds.right + 3;
   }
+  const hasSnapshot = schedules.some((row) => row.snapshot);
   const viewportWidth = useCalendarNavigation(
     scroller,
     week,
     day,
     compact,
     dayReveal,
-    !placeholder && schedules.some((group) => group.snapshot),
+    !placeholder && hasSnapshot,
     focusedCard,
     orderedLanes,
     personalWeek,
   );
-  const dates = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const scale = 0.72;
-  const all = schedules.flatMap((group) => group.snapshot?.data.lessons ?? []);
-  const { start, end } = calendarBounds(all, vucOnly);
-  const calendarHeight = Math.max(
-    (end - start) * scale,
-    ...all.map(
-      (lesson) =>
-        (lesson.start - start) * scale +
-        Math.max((lesson.end - lesson.start) * scale - 3, 18),
-    ),
-  );
-  const hours = Array.from(
-    { length: (end - start) / 60 + 1 },
-    (_, i) => start + i * 60,
-  );
-  const hasSnapshot = schedules.some((group) => group.snapshot);
-  const visible = schedules.filter(
-    (group) => !hiddenKinds.includes(selectionKind(group.selection)),
-  );
-  const selections = visible.map((group) => group.selection);
-  const layout = dates.map((date) => {
-    const blocks = lessonBlocks(schedules, date);
-    const scope = comparisonScope(schedules, date);
+  // A minute tick or viewport resize changes labels or widths, not the week's data.
+  const { start, calendarHeight, hours, layout, visibleCount } = useMemo(() => {
+    const dates = Array.from({ length: 7 }, (_, i) => addDays(week, i));
+    const all = schedules.flatMap(
+      (group) => group.snapshot?.data.lessons ?? [],
+    );
+    const { start, end } = calendarBounds(all, vucOnly);
+    const calendarHeight = Math.max(
+      (end - start) * scale,
+      ...all.map(
+        (lesson) =>
+          (lesson.start - start) * scale +
+          Math.max((lesson.end - lesson.start) * scale - 3, 18),
+      ),
+    );
+    const hours = Array.from(
+      { length: (end - start) / 60 + 1 },
+      (_, i) => start + i * 60,
+    );
+    const visible = schedules.filter(
+      (group) => !hiddenKinds.includes(selectionKind(group.selection)),
+    );
+    const selections = visible.map((group) => group.selection);
+    const layout = dates.map((date) => {
+      const blocks = lessonBlocks(schedules, date);
+      const scope = comparisonScope(schedules, date);
+      return {
+        date,
+        empty: dayContent(schedules, date, hiddenKinds).knownEmpty,
+        result: compareDay(schedules, date),
+        scope,
+        keys: presentationKeys(blocks),
+        saved: scope.included.some(
+          (group) => group.snapshot && (group.snapshot.stale || group.error),
+        ),
+        unavailable: visible.filter((group) => comparisonIssue(group, date)),
+        events: weekLayout(
+          blocks,
+          selections,
+          start,
+          scale,
+          orderedLanes,
+          focusedGroup,
+          compact,
+        ),
+      };
+    });
     return {
-      date,
-      empty: dayContent(schedules, date, hiddenKinds).knownEmpty,
-      result: compareDay(schedules, date),
-      scope,
-      keys: presentationKeys(blocks),
-      saved: scope.included.some(
-        (group) => group.snapshot && (group.snapshot.stale || group.error),
-      ),
-      unavailable: visible.filter((group) => comparisonIssue(group, date)),
-      events: weekLayout(
-        blocks,
-        selections,
-        start,
-        scale,
-        orderedLanes,
-        focusedGroup,
-        compact,
-      ),
+      start,
+      calendarHeight,
+      hours,
+      layout,
+      visibleCount: visible.length,
     };
-  });
+  }, [
+    schedules,
+    week,
+    vucOnly,
+    hiddenKinds,
+    orderedLanes,
+    focusedGroup,
+    compact,
+  ]);
   const saved = layout.find((column) => column.date === day)?.saved;
   const railWidth = compact ? 32 : 44;
   const minima = layout.map((column) =>
@@ -184,7 +206,10 @@ export default function Calendar({
           }}
           onFocusCapture={(event) => {
             const card = event.target;
-            if (!(card instanceof HTMLElement) || !card.matches('.lesson-card'))
+            if (
+              !(card instanceof HTMLElement) ||
+              !card.matches('.lesson-card,.friend-rail')
+            )
               return;
             focusedCard.current = card;
             requestAnimationFrame(() => {
@@ -290,7 +315,7 @@ export default function Calendar({
                         role="status"
                         title={`Нет подтверждённых данных: ${column.unavailable.map((group) => label(group.selection)).join(', ')}`}
                       >
-                        Нет данных: {column.unavailable.length}/{visible.length}
+                        Нет данных: {column.unavailable.length}/{visibleCount}
                         <span className="sr-only">
                           {' '}
                           ·{' '}
@@ -367,56 +392,50 @@ export default function Calendar({
                             const key = column.keys.get(block.identity)!;
                             const { lesson } = block;
                             if (display === 'rail') {
-                              const name = `${block.members.map(label).join(', ')} · ${timeLabel(lesson.start)}–${timeLabel(lesson.end)} · ${lesson.subject}${block.staleMembers.length ? ' · сохранённые данные' : ''} · раскрыть расписания`;
+                              const names = orderedMembers(block.members)
+                                .map(label)
+                                .join(', ');
+                              const name = `${names} · ${timeLabel(lesson.start)}–${timeLabel(lesson.end)} · ${lesson.subject}${block.staleMembers.length ? ' · сохранённые данные' : ''} · подробности занятия`;
                               return (
-                                <button
-                                  key={key}
-                                  type="button"
-                                  className="friend-rail pointer-events-none absolute z-[2] flex cursor-pointer rounded-sm border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-u-ink motion-safe:animate-lesson-appear"
-                                  style={{
-                                    top,
-                                    height,
-                                    width,
-                                    right: rail.right,
-                                  }}
-                                  title={name}
-                                  aria-label={name}
-                                  onClick={() => {
-                                    const region = scroller.current;
-                                    onExpand(column.date);
-                                    requestAnimationFrame(() => {
-                                      region
-                                        ?.querySelector<HTMLElement>(
-                                          `[data-calendar-date="${column.date}"] [data-event-key="${CSS.escape(key)}"] .lesson-card`,
-                                        )
-                                        ?.focus({ preventScroll: true });
-                                    });
-                                  }}
-                                >
-                                  {rail.slots.map((slot, index) =>
-                                    slot ? (
-                                      <span
-                                        key={scheduleKey(slot)}
-                                        className="pointer-events-auto flex h-full flex-1 justify-center hover:brightness-125"
-                                      >
+                                <Popover.Root key={key}>
+                                  <Popover.Trigger
+                                    render={
+                                      <button type="button" aria-label={name} />
+                                    }
+                                    className="friend-rail pointer-events-none absolute z-[2] flex cursor-pointer rounded-sm border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-u-ink motion-safe:animate-lesson-appear"
+                                    style={{
+                                      top,
+                                      height,
+                                      width,
+                                      right: rail.right,
+                                    }}
+                                  >
+                                    {rail.slots.map((slot, index) =>
+                                      slot ? (
                                         <span
-                                          className={`block h-full w-[78%] max-w-4 rounded-sm border border-u-line ${rail.slots[index - 1] ? 'mr-auto rounded-l-none border-l-0' : ''} ${rail.slots[index + 1] ? 'ml-auto rounded-r-none border-r-0' : ''} ${lesson.remote ? 'border-dashed' : ''} ${block.staleMembers.length ? 'opacity-60' : ''}`}
-                                          style={{
-                                            backgroundColor: chipColor(
-                                              colors[scheduleKey(slot)] ?? 0,
-                                            ),
-                                          }}
+                                          key={scheduleKey(slot)}
+                                          className="pointer-events-auto flex h-full flex-1 justify-center hover:brightness-125"
                                         >
-                                          {block.staleMembers.length > 0 && (
-                                            <Icon name="clock" size={10} />
-                                          )}
+                                          <span
+                                            className={`block h-full w-[78%] max-w-4 rounded-sm border border-u-line ${rail.slots[index - 1] ? 'mr-auto rounded-l-none border-l-0' : ''} ${rail.slots[index + 1] ? 'ml-auto rounded-r-none border-r-0' : ''} ${lesson.remote ? 'border-dashed' : ''} ${block.staleMembers.length ? 'opacity-60' : ''}`}
+                                            style={{
+                                              backgroundColor: chipColor(
+                                                colors[scheduleKey(slot)] ?? 0,
+                                              ),
+                                            }}
+                                          >
+                                            {block.staleMembers.length > 0 && (
+                                              <Icon name="clock" size={10} />
+                                            )}
+                                          </span>
                                         </span>
-                                      </span>
-                                    ) : (
-                                      <span key={index} className="flex-1" />
-                                    ),
-                                  )}
-                                </button>
+                                      ) : (
+                                        <span key={index} className="flex-1" />
+                                      ),
+                                    )}
+                                  </Popover.Trigger>
+                                  <LessonPreview entry={block} groups={names} />
+                                </Popover.Root>
                               );
                             }
                             return (

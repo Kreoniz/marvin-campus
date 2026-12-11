@@ -1,10 +1,18 @@
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Popover } from 'unlikely-ui/popover';
 import { Skeleton } from 'unlikely-ui/skeleton';
-import { agendaIntervals, dayAgenda } from '../../../lib/agenda.ts';
+import {
+  agendaIntervals,
+  dayAgenda,
+  type AgendaEntry,
+} from '../../../lib/agenda.ts';
 import { formatDay, timeLabel } from '../../../lib/dates.ts';
 import { lessonGroupLabel } from '../../../lib/subgroups.ts';
-import { lessonColor, type GroupColors } from '../../../lib/colors.ts';
+import {
+  chipColor,
+  lessonColor,
+  type GroupColors,
+} from '../../../lib/colors.ts';
 import type {
   DayResult,
   GroupSchedule,
@@ -13,6 +21,7 @@ import type {
 } from '../../../lib/types.ts';
 import Icon from '../../../shared/ui/Icon.tsx';
 import {
+  supportsPersonalView,
   scheduleKey,
   selectionKind,
   isGroup,
@@ -20,12 +29,9 @@ import {
   kindIcon,
 } from '../../../lib/schedule-ref.ts';
 import { participantClasses } from './participant-style.ts';
-import {
-  LessonRoom,
-  LessonTeachers,
-  LessonTeacherSources,
-} from '../../resources/LessonResources.tsx';
-import LessonDocument from '../../resources/LessonDocument.tsx';
+import { LessonRoom } from '../../resources/LessonResources.tsx';
+import LessonPreview from './LessonPreview.tsx';
+import { comparisonIssue } from '../../../lib/domain.ts';
 import { useResourceInspector } from '../../resources/ResourceInspector.tsx';
 import MilitaryInline from '../../resources/MilitaryInline.tsx';
 import MilitaryPreview from '../../resources/MilitaryPreview.tsx';
@@ -104,8 +110,167 @@ export default function DayAgenda({
           entry.members.some(isGroup) &&
           isMilitaryPreparation(entry.lesson.subject),
       );
+  function renderEntry(entry: AgendaEntry, showTimes = false) {
+    const { lesson, staleMembers } = entry;
+    const kind = lessonKind(lesson.kind);
+    const members = entry.members.filter(
+      (member) => !hiddenKinds.includes(selectionKind(member)),
+    );
+    const spotlights = members.filter((member) =>
+      spotlightIds.includes(scheduleKey(member)),
+    );
+    const spotlight = spotlights.length > 0;
+    const dimmed = spotlightIds.length > 0 && !spotlight;
+    const timing = personal?.label(entry.memberLessons);
+    const roomInMembers =
+      !lesson.remote &&
+      members.some(
+        (member) =>
+          member.kind === 'auditorium' &&
+          member.label.trim() === lesson.room.trim(),
+      );
+    const participants = members.map((member) => {
+      const memberDimmed =
+        spotlightIds.length > 0 && !spotlightIds.includes(scheduleKey(member));
+      return (
+        <span
+          key={scheduleKey(member)}
+          data-member-id={scheduleKey(member)}
+          data-dimmed={memberDimmed ? '' : undefined}
+          data-spotlight={
+            spotlightIds.includes(scheduleKey(member)) ? '' : undefined
+          }
+          className={`inline-flex items-center gap-1 rounded-[3px] px-1 py-0.5 text-xs leading-snug ${participantClasses(staleMembers.includes(scheduleKey(member)), memberDimmed)}`}
+          style={
+            {
+              '--chip': lessonColor(
+                colors[scheduleKey(member)] ?? 0,
+                memberDimmed,
+              ),
+            } as CSSProperties
+          }
+        >
+          {!isGroup(member) && selectionKind(member) !== 'vuc' && (
+            <>
+              <Icon name={kindIcon(selectionKind(member))} size={12} />
+              {kindLabel(selectionKind(member))}:{' '}
+            </>
+          )}
+          {member.kind === 'vuc'
+            ? label(member)
+            : lessonGroupLabel(
+                member,
+                entry.memberLessons[scheduleKey(member)],
+                isGroup(member) ? (subgroupCatalog[member.id] ?? []) : [],
+              )}
+          {staleMembers.includes(scheduleKey(member)) && (
+            <>
+              <Icon name="clock" size={11} />
+              <span className="sr-only"> — сохранённые данные</span>
+            </>
+          )}
+        </span>
+      );
+    });
+    return (
+      <li
+        key={entry.identity}
+        className={`agenda-entry ${entry.members.every((member) => member.kind === 'vuc') ? '' : 'motion-safe:animate-lesson-appear'}`}
+        data-agenda-id={entry.identity}
+        data-spotlight={spotlight ? '' : undefined}
+        data-dimmed={dimmed ? '' : undefined}
+        data-lesson-timing={timing}
+      >
+        <article
+          data-resource-kind={
+            members.length === 1 ? selectionKind(members[0]) : undefined
+          }
+          style={
+            members.length === 1
+              ? ({
+                  '--chip': lessonColor(
+                    colors[scheduleKey(members[0])] ?? 0,
+                    dimmed,
+                  ),
+                } as CSSProperties)
+              : undefined
+          }
+          className={`relative min-w-0 px-2 py-1 ${members.length === 1 && ['lecturer', 'auditorium'].includes(selectionKind(members[0])) ? `resource-card resource-${selectionKind(members[0])}` : ''} motion-safe:transition-colors motion-safe:duration-300 motion-safe:ease-out ${timing === 'Далее' ? 'border-s-2 border-u-selection-border bg-u-selection text-u-selection-ink' : dimmed ? 'bg-u-surface text-u-muted' : 'bg-u-raised'} ${lesson.remote ? 'remote-lesson border-2 border-dashed border-u-muted' : ''}`}
+        >
+          {spotlight && (
+            <span className="sr-only">
+              Подсветка: {spotlights.map((member) => member.label).join(', ')}.
+            </span>
+          )}
+          <div className="flex items-start justify-between gap-2">
+            <h4 className="m-0 min-w-0 text-sm leading-snug font-bold wrap-anywhere">
+              <Popover.Root>
+                <Popover.Trigger
+                  render={
+                    <button
+                      type="button"
+                      aria-label={`Подробности занятия «${lesson.subject || 'Занятие'}»`}
+                      className="min-h-6 max-w-full cursor-pointer rounded-sm border-0 bg-transparent p-0 text-left text-inherit underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-u-ink"
+                    />
+                  }
+                >
+                  {lesson.subject || 'Занятие'}
+                </Popover.Trigger>
+                <LessonPreview entry={entry} />
+              </Popover.Root>
+            </h4>
+            {!roomInMembers && (
+              <span className="max-w-[42%] shrink-0 pt-0.5 text-right text-xs leading-snug font-semibold wrap-anywhere">
+                <LessonRoom lesson={lesson} includeBuilding />
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            {showTimes && (
+              <span className="text-xs font-semibold tabular-nums">
+                {timeLabel(lesson.start)}–{timeLabel(lesson.end)}
+              </span>
+            )}
+            {participants}
+            {kind && (
+              <span className="text-[11px] text-u-muted" title={kind.title}>
+                <span aria-hidden="true">{kind.label}</span>
+                <span className="sr-only">{kind.title}</span>
+              </span>
+            )}
+            {timing && (
+              <span className="text-xs font-semibold">
+                {timing}
+                {timing === 'Далее' && personal?.move && ` · ${personal.move}`}
+              </span>
+            )}
+            {!!lesson.metadataWarnings?.length && (
+              <span
+                className="text-xs text-u-warning"
+                title="Есть пояснения к данным"
+              >
+                <Icon name="info" size={12} />
+                <span className="sr-only">Есть пояснения к данным</span>
+              </span>
+            )}
+          </div>
+          {entry === military && <MilitaryAgenda date={lesson.date} />}
+        </article>
+      </li>
+    );
+  }
+  const focus =
+    personalGroup &&
+    !military &&
+    !spotlightIds.length &&
+    supportsPersonalView(schedules.map((row) => row.selection)) &&
+    schedules.every(
+      (row) => !comparisonIssue(row, day) && !row.error && !row.snapshot?.stale,
+    )
+      ? personalGroup
+      : undefined;
   const timeline = [
-    ...agendaIntervals(entries).map((interval) => ({
+    ...agendaIntervals(entries, focus).map((interval) => ({
       kind: 'lessons' as const,
       at: interval.start,
       interval,
@@ -127,7 +292,7 @@ export default function DayAgenda({
   );
   return (
     <section
-      className="day-agenda px-3 py-1 compact:px-4"
+      className="day-agenda mx-auto w-full max-w-[920px] px-3 py-1 compact:px-4"
       aria-label={`Список занятий на ${formatDay(day, { day: 'numeric', month: 'long' })}`}
       aria-busy={loading}
     >
@@ -157,10 +322,14 @@ export default function DayAgenda({
                 >
                   <span>
                     {row.kind === 'presence'
-                      ? 'В вузе вместе'
+                      ? focus && schedules.length > 2
+                        ? 'Все в вузе по расписанию'
+                        : 'В вузе вместе'
                       : activeBreak && personal
                         ? `Окно · ещё ${end - personal.minute} мин`
-                        : 'Общее окно'}
+                        : focus && schedules.length > 2
+                          ? 'Окно у всех'
+                          : 'Общее окно'}
                   </span>
                   <strong className="font-semibold whitespace-nowrap tabular-nums">
                     <time>{timeLabel(start)}</time>–
@@ -173,7 +342,7 @@ export default function DayAgenda({
             return (
               <li
                 key={`${interval.start}:${interval.end}`}
-                className="agenda-interval grid grid-cols-[3.55rem_minmax(0,1fr)] items-start gap-2"
+                className="agenda-interval grid grid-cols-[3.55rem_minmax(0,1fr)] items-start gap-x-2"
               >
                 <h3 className="m-0 pt-3 text-xs leading-tight font-semibold tabular-nums">
                   <time>{timeLabel(interval.start)}</time>
@@ -183,217 +352,16 @@ export default function DayAgenda({
                   </time>
                 </h3>
                 <ol className="m-0 list-none divide-y divide-u-line-soft p-0">
-                  {interval.entries.map((entry) => {
-                    const { lesson, staleMembers } = entry;
-                    const kind = lessonKind(lesson.kind);
-                    const members = entry.members.filter(
-                      (member) => !hiddenKinds.includes(selectionKind(member)),
-                    );
-                    const spotlights = members.filter((member) =>
-                      spotlightIds.includes(scheduleKey(member)),
-                    );
-                    const spotlight = spotlights.length > 0;
-                    const dimmed = spotlightIds.length > 0 && !spotlight;
-                    const timing = personal?.label(entry.memberLessons);
-                    const roomInMembers =
-                      !lesson.remote &&
-                      members.some(
-                        (member) =>
-                          member.kind === 'auditorium' &&
-                          member.label.trim() === lesson.room.trim(),
-                      );
-                    const participants = members.map((member) => {
-                      const memberDimmed =
-                        spotlightIds.length > 0 &&
-                        !spotlightIds.includes(scheduleKey(member));
-                      return (
-                        <span
-                          key={scheduleKey(member)}
-                          data-member-id={scheduleKey(member)}
-                          data-dimmed={memberDimmed ? '' : undefined}
-                          data-spotlight={
-                            spotlightIds.includes(scheduleKey(member))
-                              ? ''
-                              : undefined
-                          }
-                          className={`inline-flex items-center gap-1 rounded-[3px] px-1 py-0.5 text-xs leading-snug ${participantClasses(staleMembers.includes(scheduleKey(member)), memberDimmed)}`}
-                          style={
-                            {
-                              '--chip': lessonColor(
-                                colors[scheduleKey(member)] ?? 0,
-                                memberDimmed,
-                              ),
-                            } as CSSProperties
-                          }
-                        >
-                          {!isGroup(member) &&
-                            selectionKind(member) !== 'vuc' && (
-                              <>
-                                <Icon
-                                  name={kindIcon(selectionKind(member))}
-                                  size={12}
-                                />
-                                {kindLabel(selectionKind(member))}:{' '}
-                              </>
-                            )}
-                          {member.kind === 'vuc'
-                            ? label(member)
-                            : lessonGroupLabel(
-                                member,
-                                entry.memberLessons[scheduleKey(member)],
-                                isGroup(member)
-                                  ? (subgroupCatalog[member.id] ?? [])
-                                  : [],
-                              )}
-                          {staleMembers.includes(scheduleKey(member)) && (
-                            <>
-                              <Icon name="clock" size={11} />
-                              <span className="sr-only">
-                                {' '}
-                                — сохранённые данные
-                              </span>
-                            </>
-                          )}
-                        </span>
-                      );
-                    });
-                    const metadata = (
-                      <>
-                        {(lesson.audiences?.length || lesson.audience) && (
-                          <p className="mt-1 mb-0 text-xs leading-snug wrap-anywhere">
-                            {lesson.audiences?.join('; ') || lesson.audience}
-                          </p>
-                        )}
-                        {lesson.metadataWarnings?.map((warning) => (
-                          <p
-                            className="mt-1 mb-0 text-xs text-u-muted"
-                            key={warning}
-                          >
-                            {warning}
-                          </p>
-                        ))}
-                        <p className="mt-1 mb-0 text-xs leading-snug text-u-muted wrap-anywhere">
-                          {lesson.kind || 'Тип занятия не указан'}
-                          {(lesson.teacher || lesson.teachers?.length) && (
-                            <span className="agenda-teacher">
-                              {' '}
-                              · <LessonTeachers lesson={lesson} />
-                            </span>
-                          )}
-                        </p>
-                        <LessonTeacherSources entry={entry} />
-                        <LessonDocument lesson={lesson} />
-                      </>
-                    );
-                    return (
-                      <li
-                        key={entry.identity}
-                        className={`agenda-entry ${entry.members.every((member) => member.kind === 'vuc') ? '' : 'motion-safe:animate-lesson-appear'}`}
-                        data-agenda-id={entry.identity}
-                        data-spotlight={spotlight ? '' : undefined}
-                        data-dimmed={dimmed ? '' : undefined}
-                        data-lesson-timing={timing}
-                      >
-                        <article
-                          data-resource-kind={
-                            members.length === 1
-                              ? selectionKind(members[0])
-                              : undefined
-                          }
-                          style={
-                            members.length === 1
-                              ? ({
-                                  '--chip': lessonColor(
-                                    colors[scheduleKey(members[0])] ?? 0,
-                                    dimmed,
-                                  ),
-                                } as CSSProperties)
-                              : undefined
-                          }
-                          className={`relative min-w-0 px-2 py-1 ${members.length === 1 && ['lecturer', 'auditorium'].includes(selectionKind(members[0])) ? `resource-card resource-${selectionKind(members[0])}` : ''} motion-safe:transition-colors motion-safe:duration-300 motion-safe:ease-out ${timing === 'Далее' ? 'border-s-2 border-u-selection-border bg-u-selection text-u-selection-ink' : dimmed ? 'bg-u-surface text-u-muted' : 'bg-u-raised'} ${lesson.remote ? 'remote-lesson border-2 border-dashed border-u-muted' : ''}`}
-                        >
-                          {spotlight && (
-                            <span className="sr-only">
-                              Подсветка:{' '}
-                              {spotlights
-                                .map((member) => member.label)
-                                .join(', ')}
-                              .
-                            </span>
-                          )}
-                          <div className="flex items-start justify-between gap-2">
-                            <h4 className="m-0 min-w-0 text-sm leading-snug font-bold wrap-anywhere">
-                              <Popover.Root>
-                                <Popover.Trigger
-                                  render={
-                                    <button
-                                      type="button"
-                                      aria-label={`Подробности занятия «${lesson.subject || 'Занятие'}»`}
-                                      className="min-h-6 max-w-full cursor-pointer rounded-sm border-0 bg-transparent p-0 text-left text-inherit underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-u-ink"
-                                    />
-                                  }
-                                >
-                                  {lesson.subject || 'Занятие'}
-                                </Popover.Trigger>
-                                <Popover.Content
-                                  className="max-h-[min(60dvh,var(--available-height))] w-[min(340px,calc(100vw-24px))] overflow-y-auto p-3"
-                                  positionerProps={{
-                                    align: 'start',
-                                    sideOffset: 6,
-                                  }}
-                                >
-                                  <Popover.Title className="m-0 text-sm wrap-anywhere">
-                                    {lesson.subject || 'Занятие'}
-                                  </Popover.Title>
-                                  {metadata}
-                                </Popover.Content>
-                              </Popover.Root>
-                            </h4>
-                            {!roomInMembers && (
-                              <span className="max-w-[42%] shrink-0 pt-0.5 text-right text-xs leading-snug font-semibold wrap-anywhere">
-                                <LessonRoom lesson={lesson} includeBuilding />
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                            {participants}
-                            {kind && (
-                              <span
-                                className="text-[11px] text-u-muted"
-                                title={kind.title}
-                              >
-                                <span aria-hidden="true">{kind.label}</span>
-                                <span className="sr-only">{kind.title}</span>
-                              </span>
-                            )}
-                            {timing && (
-                              <span className="text-xs font-semibold">
-                                {timing}
-                                {timing === 'Далее' &&
-                                  personal?.move &&
-                                  ` · ${personal.move}`}
-                              </span>
-                            )}
-                            {!!lesson.metadataWarnings?.length && (
-                              <span
-                                className="text-xs text-u-warning"
-                                title="Есть пояснения к данным"
-                              >
-                                <Icon name="info" size={12} />
-                                <span className="sr-only">
-                                  Есть пояснения к данным
-                                </span>
-                              </span>
-                            )}
-                          </div>
-                          {entry === military && (
-                            <MilitaryAgenda date={lesson.date} />
-                          )}
-                        </article>
-                      </li>
-                    );
-                  })}
+                  {interval.entries.map((entry) => renderEntry(entry))}
                 </ol>
+                {!!interval.others.length && (
+                  <OtherLessons
+                    key={day}
+                    entries={interval.others}
+                    colors={colors}
+                    renderEntry={renderEntry}
+                  />
+                )}
               </li>
             );
           })}
@@ -404,5 +372,51 @@ export default function DayAgenda({
         </p>
       )}
     </section>
+  );
+}
+
+function OtherLessons({
+  entries,
+  colors,
+  renderEntry,
+}: {
+  entries: AgendaEntry[];
+  colors: GroupColors;
+  renderEntry: (entry: AgendaEntry, showTimes: boolean) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const { schedules } = useResourceInspector();
+  const ids = schedules
+    .map((row) => scheduleKey(row.selection))
+    .filter((id) => entries.some((e) => e.memberLessons[id]));
+  return (
+    <details
+      className="col-start-2"
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded px-2 text-xs text-u-muted hover:bg-u-well focus-visible:outline-2 focus-visible:outline-u-ink">
+        {ids.map((id) => (
+          <span
+            key={id}
+            className="size-2 shrink-0 rounded-sm"
+            style={{ backgroundColor: chipColor(colors[id] ?? 0) }}
+          />
+        ))}
+        <span className="mr-auto ml-1">
+          {ids.length === 1
+            ? entries[0].members[0].label
+            : `Ещё ${ids.length} группы`}{' '}
+          в это время
+        </span>
+        <span className={open ? 'rotate-180' : ''}>
+          <Icon name="down" size={14} />
+        </span>
+      </summary>
+      {open && (
+        <ol className="m-0 list-none divide-y divide-u-line-soft p-0 motion-safe:animate-lesson-appear">
+          {entries.map((e) => renderEntry(e, true))}
+        </ol>
+      )}
+    </details>
   );
 }

@@ -28,8 +28,11 @@ import DisplaySettings from './ui/DisplaySettings.tsx';
 import type { CalendarLayers } from '../schedule/ui/ComparisonHighlights.tsx';
 import DayAgenda from '../schedule/ui/DayAgenda.tsx';
 import type { ScheduleKind, Selection } from '../../lib/types.ts';
-import { supportsPersonalWeek } from '../schedule/model/week-layout.ts';
-import { scheduleKey, selectionKind } from '../../lib/schedule-ref.ts';
+import {
+  supportsPersonalView,
+  scheduleKey,
+  selectionKind,
+} from '../../lib/schedule-ref.ts';
 import HelpDialog from '../../app/ui/HelpDialog.tsx';
 import VucSources from '../resources/VucSources.tsx';
 import VucCatalogue from '../resources/VucCatalogue.tsx';
@@ -161,12 +164,16 @@ export default function ComparisonPage({
       .filter((group) => spotlightIds.includes(scheduleKey(group)))
       .map((group) => group.label)
       .join(', ') || undefined;
+  const mySchedule =
+    !vucOnly && supportsPersonalView(groups) && !hiddenKinds.includes('group')
+      ? source.schedules.find(
+          (row) => scheduleKey(row.selection) === personalGroup,
+        )
+      : undefined;
   const canFocusWeek =
     scheduleView === 'week' &&
     orderedLanes &&
-    supportsPersonalWeek(groups) &&
-    groups.some((group) => scheduleKey(group) === personalGroup) &&
-    !hiddenKinds.includes('group') &&
+    !!mySchedule &&
     !spotlightIds.length;
   useEffect(() => {
     if (links.opening || links.error) return;
@@ -319,6 +326,23 @@ export default function ComparisonPage({
     return () => window.removeEventListener('keydown', navigate);
   }, [view, links]);
 
+  const beside =
+    !mobile && scheduleView === 'list' && !!mySchedule && groups.length > 2;
+  const summary = (
+    <ComparisonSummary
+      schedules={source.schedules}
+      hiddenKinds={hiddenKinds}
+      day={day}
+      mode={mode}
+      loading={busy}
+      placeholder={links.opening}
+      inline={!!inlineComparison}
+      listResult={listResult}
+      mine={groups.length > 2 ? mySchedule : undefined}
+      beside={beside}
+      colors={colors}
+    />
+  );
   return (
     <Theme
       appearance={theme}
@@ -494,18 +518,29 @@ export default function ComparisonPage({
                           />
                         )}
                         {scheduleView === 'list' ? (
-                          <DayAgenda
-                            schedules={source.schedules}
-                            colors={colors}
-                            subgroupCatalog={subgroupCatalog}
-                            day={day}
-                            loading={busy}
-                            placeholder={links.opening}
-                            spotlightIds={spotlightIds}
-                            hiddenKinds={hiddenKinds}
-                            personalGroup={vucOnly ? undefined : personalGroup}
-                            comparison={inlineComparison}
-                          />
+                          <div
+                            className={
+                              beside
+                                ? 'grid items-start gap-3 min-[960px]:grid-cols-[minmax(0,1.7fr)_minmax(360px,1fr)]'
+                                : 'contents'
+                            }
+                          >
+                            <DayAgenda
+                              schedules={source.schedules}
+                              colors={colors}
+                              subgroupCatalog={subgroupCatalog}
+                              day={day}
+                              loading={busy}
+                              placeholder={links.opening}
+                              spotlightIds={spotlightIds}
+                              hiddenKinds={hiddenKinds}
+                              personalGroup={
+                                vucOnly ? undefined : personalGroup
+                              }
+                              comparison={inlineComparison}
+                            />
+                            {beside && summary}
+                          </div>
                         ) : scheduleView === 'day' ? (
                           <SourceDayCalendar
                             ref={dayCalendarRef}
@@ -525,10 +560,6 @@ export default function ComparisonPage({
                           <Calendar
                             personalGroup={personalGroup}
                             personalWeek={canFocusWeek && !showAll}
-                            onExpand={(date) => {
-                              setShowAll(true);
-                              view.selectDay(date);
-                            }}
                             orderedLanes={orderedLanes}
                             vucOnly={vucOnly}
                             schedules={source.schedules}
@@ -566,15 +597,7 @@ export default function ComparisonPage({
                             </Button>
                           </div>
                         )}
-                        <ComparisonSummary
-                          schedules={source.schedules}
-                          hiddenKinds={hiddenKinds}
-                          day={day}
-                          mode={mode}
-                          loading={busy}
-                          placeholder={links.opening}
-                          inline={!!inlineComparison}
-                        />
+                        {!beside && summary}
                         <VucSources schedules={source.schedules} />
                         {(mobile || vucOnly) && (
                           <ComparisonStatus

@@ -61,3 +61,14 @@ export function weekLabel(
 export function timeLabel(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
+
+const omskTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Omsk',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+export function omskMinute(now: Date) {
+  const [hour, minute] = omskTime.format(now).split(':').map(Number);
+  return hour * 60 + minute;
+}

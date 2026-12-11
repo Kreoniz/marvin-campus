@@ -1,3 +1,4 @@
+import { supportsPersonalView } from '../../../lib/schedule-ref.ts';
 import { useState, type RefObject } from 'react';
 import { Button } from 'unlikely-ui/button';
 import { Popover } from 'unlikely-ui/popover';
@@ -75,7 +76,7 @@ export default function ComparisonToolbar({
     <div
       className="toolbar flex flex-wrap items-center justify-between gap-[15px] border-b border-[var(--u-line-soft)] p-3.5 min-[1100px]:flex-nowrap max-[1100px]:gap-3 compact:gap-0 compact:px-2 compact:py-1"
       data-personal-count={
-        showAll === undefined ? undefined : view.groups.length
+        supportsPersonalView(view.groups) ? view.groups.length : undefined
       }
       inert={opening}
     >

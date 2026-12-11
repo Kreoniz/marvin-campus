@@ -106,3 +106,11 @@ export function compactVucLabel(label: string): string {
     .replace(/^ВУЦ\s*[·-]?\s*взвод\s*/iu, 'ВУЦ ')
     .replace(/^взвод\s*/iu, 'ВУЦ ');
 }
+
+export function supportsPersonalView(selections: Selection[]) {
+  return (
+    selections.length >= 2 &&
+    selections.length <= 4 &&
+    selections.every(isGroup)
+  );
+}

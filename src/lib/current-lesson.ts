@@ -1,7 +1,7 @@
 import { comparisonIssue, lessonsFor } from './domain.ts';
 import { usableSnapshot } from './cache-policy.ts';
 import { isGroup, scheduleKey, selectionKind } from './schedule-ref.ts';
-import { monday, omskToday } from './dates.ts';
+import { monday, omskMinute, omskToday } from './dates.ts';
 import type { GroupSchedule, Lesson, ScheduleKind } from './types.ts';
 
 export function personalLessons(
@@ -83,16 +83,7 @@ export function currentOrNextLessons(
   const schedule = { ...selected, snapshot };
   if (!snapshot || comparisonIssue(schedule, selectedDate)) return;
   const saved = !!(snapshot.stale || selected.error);
-  const clock = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Omsk',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  })
-    .format(now)
-    .split(':')
-    .map(Number);
-  const minute = clock[0] * 60 + clock[1];
+  const minute = omskMinute(now);
   const lessons = lessonsFor(schedule)
     .filter((lesson) => lesson.date === selectedDate)
     .sort((a, b) => a.start - b.start || a.end - b.end);

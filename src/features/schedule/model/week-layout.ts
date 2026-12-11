@@ -1,7 +1,10 @@
 import { isMilitaryPreparation } from '../../../lib/lesson-kind.ts';
 import { reservedEnd } from './vertical-layout.ts';
 import type { LessonBlock } from '../../../lib/lesson-layout.ts';
-import { isGroup, scheduleKey } from '../../../lib/schedule-ref.ts';
+import {
+  supportsPersonalView,
+  scheduleKey,
+} from '../../../lib/schedule-ref.ts';
 import type { Selection } from '../../../lib/types.ts';
 import {
   SOURCE_INSET,
@@ -13,14 +16,6 @@ export type WeekItem = SourceOccurrence & { width: number | string } & (
     | { display: 'card' | 'upper' | 'lower'; rail?: never }
     | { display: 'rail'; rail: { right: number; slots: (Selection | null)[] } }
   );
-
-export function supportsPersonalWeek(selections: Selection[]) {
-  return (
-    selections.length >= 2 &&
-    selections.length <= 4 &&
-    selections.every(isGroup)
-  );
-}
 
 export function weekLayout(
   blocks: LessonBlock[],
@@ -42,7 +37,7 @@ export function weekLayout(
   };
   if (
     !ordered ||
-    !supportsPersonalWeek(selections) ||
+    !supportsPersonalView(selections) ||
     blocks.some(
       (b) =>
         b.parallel ||

@@ -55,6 +55,15 @@ The saved «Моя группа» preference identifies which selected group sup
 next lesson independent of order. List and Week mark current and upcoming
 lessons separately on Omsk today. Room changes require fresh, unambiguous
 in-person lessons with known rooms.
+With two to four fresh group schedules, List can disclose a friend's lesson
+under the one personal interval it overlaps. Exact times remain visible inside.
+Shared lessons involving the personal group stay in the main list. Multiple
+overlaps, incomplete or saved data, spotlight and military preparation retain
+the full chronology. With three or four groups, «С кем пересекаюсь» compares
+the personal group with one other group or everyone. This local choice leaves
+the main comparison, URL and selections intact. On desktop it sits beside
+List. Elsewhere it opens from the summary. Incomplete comparisons never
+establish a free window for the missing participant.
 With a single eligible schedule, the list can use it without an explicit choice.
 Its summary and freshness retain the same data semantics as the grid.
 Compact 44px chips open a schedule menu containing subgroup selection,
@@ -152,8 +161,8 @@ retain their stripe meaning and omit the decorative resource motif. Remote dashe
 saved clocks and individual spotlight markers remain independent.
 
 With two to four groups, ordered lanes, a chosen personal group and no spotlight,
-Week shows one rail per other group in selection order. A rail button reveals that
-date and focuses the corresponding lesson. “Оба расписания” or “Все расписания” opens all groups
+Week shows one rail per other group in selection order. Pressing a rail opens
+lesson details in place, keeping the date and scroll position. “Оба расписания” or “Все расписания” opens all groups
 and “Моя неделя” returns to the personal view. This switch is session-only.
 Otherwise Day and Week default to stable schedule lanes in current selection order for
 that date. Only sources owning visible canonical cards reserve a band; shared-only
