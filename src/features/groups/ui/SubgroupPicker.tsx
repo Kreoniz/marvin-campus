@@ -15,6 +15,8 @@ interface Props {
   cardsHidden?: boolean;
   onKeyDown?: KeyboardEventHandler<HTMLButtonElement>;
   onChange: (value?: number) => void;
+  personal?: boolean;
+  onPersonal?: () => void;
   spotlight?: boolean;
   onSpotlight?: () => void;
   onManage?: () => void;
@@ -36,6 +38,8 @@ export default function SubgroupPicker({
   cardsHidden = false,
   onKeyDown,
   onChange,
+  personal,
+  onPersonal,
   spotlight,
   onSpotlight,
   onManage,
@@ -68,9 +72,12 @@ export default function SubgroupPicker({
     })),
   ];
   const selected = value ? String(value) : subgroupNumber ? 'pending' : 'all';
+  const caption = number ? `Подгр. ${number}` : value ? 'Подгр.' : 'Все';
   return (
     <ScheduleMenu
       label={label}
+      personal={personal}
+      onPersonal={onPersonal}
       spotlight={spotlight}
       onSpotlight={onSpotlight}
       onManage={onManage}
@@ -84,7 +91,7 @@ export default function SubgroupPicker({
         <button
           type="button"
           className="subgroup-trigger relative flex h-11 min-h-11 min-w-16 flex-1 cursor-pointer items-center rounded-[inherit] border-0 bg-transparent px-2 text-inherit focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
-          aria-label={`Подгруппа ${label}: ${currentLabel}`}
+          aria-label={`Подгруппа ${label}: ${currentLabel}${personal ? ' · Моя группа' : ''}`}
           data-drag-id={groupKey}
           aria-describedby={describedBy}
           onKeyDown={onKeyDown}
@@ -93,7 +100,7 @@ export default function SubgroupPicker({
           <span className="flex w-full min-w-0 flex-col items-center gap-0.5 leading-[1.2]">
             <strong className="max-w-full truncate text-[13px]">{label}</strong>
             <span className="subgroup-caption inline-flex shrink-0 items-center gap-0.5 text-[11px] whitespace-nowrap">
-              {number ? `Подгр. ${number}` : value ? 'Подгр.' : 'Все'}
+              {personal ? `Моя · ${number ?? caption}` : caption}
               <Icon name="down" size={10} />
               {cardsHidden && (
                 <span title="Карточки этого вида скрыты">

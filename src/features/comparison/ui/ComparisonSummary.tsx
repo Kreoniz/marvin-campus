@@ -18,6 +18,7 @@ interface Props {
   loading: boolean;
   mode: Mode;
   placeholder?: boolean;
+  inline?: boolean;
 }
 
 export default function ComparisonSummary({
@@ -27,12 +28,12 @@ export default function ComparisonSummary({
   loading,
   mode,
   placeholder = false,
+  inline = false,
 }: Props) {
   const label = scheduleLabels(schedules);
   const { included, excluded, overlays } = comparisonScope(schedules, day);
   const eligible = schedules.filter((row) => participates(row.selection));
   if (eligible.length < 2 && !excluded.length) return null;
-  const result = compareDay(schedules, day);
   const comparing = included.length >= 2;
   const saved = included.some(
     (row) => row.snapshot && (row.snapshot.stale || row.error),
@@ -49,6 +50,7 @@ export default function ComparisonSummary({
   const explanation = withoutOnsite.length
     ? `Нет очных занятий: ${withoutOnsite.map((row) => label(row.selection)).join(', ')}.`
     : 'Время присутствия выбранных участников не пересекается.';
+  const result = compareDay(schedules, day);
   const times = (ranges: typeof result.presence) =>
     ranges.map(({ start, end }, index) => (
       <Fragment key={`${start}:${end}`}>
@@ -80,7 +82,7 @@ export default function ComparisonSummary({
                 ? 'Загружаем остальные расписания…'
                 : 'Общий результат недоступен'}
             </p>
-          ) : !result.presence.length ? (
+          ) : inline ? null : !result.presence.length ? (
             <p className="m-0 text-sm font-semibold">
               Нет общего времени в вузе
             </p>

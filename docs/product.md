@@ -47,7 +47,14 @@ remain available in the header.
 The list preserves exact intervals and subjects, shows known shared lessons once
 and expands parallel bundles into separate lessons. Equal start and end times
 share one heading in the time column. Entries use dividers; room and teacher
-details wrap naturally.
+details wrap naturally. The title and room are visible in the row. The title
+opens the teacher, original audience labels and other source details. A complete
+comparison can display its windows and shared presence in the chronology.
+Partial or unavailable comparisons keep their explanation below the known lessons.
+The saved «Моя группа» preference identifies which selected group supplies the
+next lesson independent of order. In the list, that lesson is marked in place,
+including when another lesson is in progress on the selected Omsk day.
+With a single eligible schedule, the list can use it without an explicit choice.
 Its summary and freshness retain the same data semantics as the grid.
 Compact 44px chips open a schedule menu containing subgroup selection,
 an independently pressed spotlight action and management. Resource menus retain
@@ -104,9 +111,9 @@ it uses a compact notice rather than a full empty time scale. Day, Week and List
 distinguish known-empty selected dates/subgroups, saved-empty data, hidden
 lessons, loading and missing/unresolved coverage. Known lessons remain visible
 in partial comparisons; hiding cards alone does not prove an empty day.
-On Omsk today, exactly one selected group/subgroup or VUC can show a compact
-current/next summary. It includes simultaneous lessons, saved/document
-qualifications and room/building or remote details. Other dates, comparisons,
+On Omsk today, Day and Week can show a compact current/next summary for a single
+selected group/subgroup or VUC. It includes simultaneous lessons,
+saved/document qualifications and room/building or remote details. Other dates,
 lecturers/rooms and unusable or unresolved inputs do not infer a personal
 schedule or a finished day. The clock follows minute boundaries and focus return.
 Custom scrollbars fade out fully when idle, preserving their reserved space.

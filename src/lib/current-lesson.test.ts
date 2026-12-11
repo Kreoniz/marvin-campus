@@ -34,11 +34,14 @@ const schedule: GroupSchedule = {
 
 test('current/next selection uses Omsk time, today only, and returns parallel lessons together', () => {
   const now = new Date('2026-11-02T03:30:00Z'); // 09:30 in Omsk
+  const active = currentOrNextLessons([schedule], '2026-11-02', now);
   assert.deepEqual(
-    currentOrNextLessons([schedule], '2026-11-02', now)?.lessons.map(
-      (item) => item.id,
-    ),
+    active?.lessons.map((item) => item.id),
     ['b', 'a'],
+  );
+  assert.deepEqual(
+    active?.nextLessons.map((item) => item.id),
+    ['c'],
   );
   assert.equal(
     currentOrNextLessons([schedule, schedule], '2026-11-02', now),

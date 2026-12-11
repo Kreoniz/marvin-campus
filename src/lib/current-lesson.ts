@@ -12,6 +12,7 @@ export function currentOrNextLessons(
   | {
       state: 'lesson' | 'between' | 'none';
       lessons: Lesson[];
+      nextLessons: Lesson[];
       saved: boolean;
       hadLessons: boolean;
     }
@@ -40,19 +41,19 @@ export function currentOrNextLessons(
   const lessons = lessonsFor(schedule)
     .filter((lesson) => lesson.date === selectedDate)
     .sort((a, b) => a.start - b.start || a.end - b.end);
-  const qualification = { saved, hadLessons: lessons.length > 0 };
+  const nextStart = lessons.find((lesson) => lesson.start > minute)?.start;
+  const nextLessons = lessons.filter((lesson) => lesson.start === nextStart);
+  const qualification = { saved, hadLessons: lessons.length > 0, nextLessons };
   const active = lessons.filter(
     (lesson) => lesson.start <= minute && minute < lesson.end,
   );
   if (active.length)
     return { state: 'lesson', lessons: active, ...qualification };
-  const next = lessons.filter((lesson) => lesson.start > minute);
-  if (next.length) {
-    const start = next[0].start;
+  if (nextLessons.length) {
     return {
       ...qualification,
       state: 'between',
-      lessons: next.filter((lesson) => lesson.start === start),
+      lessons: nextLessons,
     };
   }
   return { state: 'none', lessons: [], ...qualification };

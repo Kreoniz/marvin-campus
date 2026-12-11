@@ -13,6 +13,8 @@ interface Props {
   label: string;
   trigger: ReactElement;
   children?: ReactNode;
+  personal?: boolean;
+  onPersonal?: () => void;
   spotlight?: boolean;
   onSpotlight?: () => void;
   onManage?: () => void;
@@ -29,6 +31,8 @@ export default function ScheduleMenu({
   label,
   trigger,
   children,
+  personal = false,
+  onPersonal,
   spotlight = false,
   onSpotlight,
   onManage,
@@ -79,6 +83,17 @@ export default function ScheduleMenu({
         <div
           className={children ? 'mt-1 border-t border-u-line-soft pt-1' : ''}
         >
+          {onPersonal && (
+            <Button
+              variant="ghost"
+              className="min-h-11 w-full justify-start text-sm [&>.u-button-label]:justify-start"
+              aria-pressed={personal}
+              onClick={onPersonal}
+            >
+              <Icon name="groups" size={18} />
+              Моя группа
+            </Button>
+          )}
           {onReveal && (
             <Button
               variant="ghost"

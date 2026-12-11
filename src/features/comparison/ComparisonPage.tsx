@@ -10,6 +10,7 @@ import { initAnalytics, track } from '../../lib/analytics.ts';
 import { usePwa } from '../../lib/pwa.ts';
 import { scheduleNavigation } from '../../lib/keyboard.ts';
 import { monday, omskToday } from '../../lib/dates.ts';
+import { compareDay } from '../../lib/domain.ts';
 import useScheduleHotkeys from './model/use-schedule-hotkeys.ts';
 import SiteHeader from '../../app/ui/SiteHeader.tsx';
 import ReleaseNotesDialog from '../../app/ui/ReleaseNotesDialog.tsx';
@@ -44,6 +45,7 @@ import {
 
 const compactQuery =
   '(max-width: 700px), (max-width: 1000px) and (max-height: 500px)';
+const personalGroupKey = 'campus-personal-group';
 
 export default function ComparisonPage({
   vucOnly = false,
@@ -74,6 +76,21 @@ export default function ComparisonPage({
       (matchMedia(compactQuery).matches ? 'list' : vucOnly ? 'day' : 'week'),
   );
   const [dayReveal, setDayReveal] = useState(0);
+  const [personalGroup, setPersonalGroup] = useState(() => {
+    try {
+      return localStorage.getItem(personalGroupKey) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  function togglePersonalGroup(id: string) {
+    const next = personalGroup === id ? '' : id;
+    setPersonalGroup(next);
+    try {
+      if (next) localStorage.setItem(personalGroupKey, next);
+      else localStorage.removeItem(personalGroupKey);
+    } catch {}
+  }
   const [spotlightGroupIds, setSpotlightGroupIds] = useState(() =>
     savedSpotlights(vucOnly),
   );
@@ -117,6 +134,14 @@ export default function ComparisonPage({
     day = view.day,
     mode = view.mode;
   const busy = links.opening || source.pending;
+  const listResult =
+    scheduleView === 'list' &&
+    !links.opening &&
+    !groups.some((group) => hiddenKinds.includes(selectionKind(group)))
+      ? compareDay(source.schedules, day)
+      : undefined;
+  const inlineComparison =
+    listResult?.complete && listResult.presence.length ? listResult : undefined;
   const spotlightIds =
     groups.length > 1
       ? spotlightGroupIds.filter((id) =>
@@ -394,6 +419,8 @@ export default function ComparisonPage({
                       subgroupCatalog={subgroupCatalog}
                       colors={colors}
                       opening={links.opening}
+                      personalGroup={personalGroup}
+                      onPersonalGroup={togglePersonalGroup}
                       onOrder={(id) => {
                         setOrderFocus(id);
                         setOrderOpen(true);
@@ -438,7 +465,12 @@ export default function ComparisonPage({
                             links={links}
                           />
                         )}
-                        <CurrentLesson schedules={source.schedules} day={day} />
+                        {scheduleView !== 'list' && (
+                          <CurrentLesson
+                            schedules={source.schedules}
+                            day={day}
+                          />
+                        )}
                         {scheduleView === 'list' ? (
                           <DayAgenda
                             schedules={source.schedules}
@@ -449,6 +481,8 @@ export default function ComparisonPage({
                             placeholder={links.opening}
                             spotlightIds={spotlightIds}
                             hiddenKinds={hiddenKinds}
+                            personalGroup={vucOnly ? undefined : personalGroup}
+                            comparison={inlineComparison}
                           />
                         ) : scheduleView === 'day' ? (
                           <SourceDayCalendar
@@ -512,6 +546,7 @@ export default function ComparisonPage({
                           mode={mode}
                           loading={busy}
                           placeholder={links.opening}
+                          inline={!!inlineComparison}
                         />
                         <VucSources schedules={source.schedules} />
                         {(mobile || vucOnly) && (

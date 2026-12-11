@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
 import { timeLabel } from '../../../lib/dates.ts';
 import type { GroupSchedule } from '../../../lib/types.ts';
 import { currentOrNextLessons } from '../../../lib/current-lesson.ts';
+import { useMinuteClock } from '../../../lib/use-minute-clock.ts';
 
 export default function CurrentLesson({
   schedules,
@@ -10,18 +10,7 @@ export default function CurrentLesson({
   schedules: GroupSchedule[];
   day: string;
 }) {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const update = () => setNow(new Date());
-    const timer = setTimeout(update, 60_000 - (Date.now() % 60_000));
-    window.addEventListener('focus', update);
-    document.addEventListener('visibilitychange', update);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('focus', update);
-      document.removeEventListener('visibilitychange', update);
-    };
-  }, [now]);
+  const now = useMinuteClock();
   const result = currentOrNextLessons(schedules, day, now);
   if (!result) return null;
   return (

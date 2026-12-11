@@ -19,14 +19,21 @@ const linkClass =
 export function LessonRoom({
   lesson,
   onOpen,
+  includeBuilding = false,
 }: {
   lesson: Lesson;
   onOpen?: Open;
+  includeBuilding?: boolean;
 }) {
   const { openResource } = useResourceInspector();
+  const room = lesson.room.trim();
+  const building = includeBuilding ? lesson.building.trim() : '';
+  const buildingCode = building.replace(/^корпус\s*/iu, '');
   const label = lesson.remote
     ? 'Онлайн'
-    : lesson.room.trim() || 'Аудитория не указана';
+    : building && room !== building && !room.startsWith(`${buildingCode}-`)
+      ? [building, room && `ауд. ${room}`].filter(Boolean).join(' · ')
+      : room || 'Аудитория не указана';
   const ref = lesson.roomRef;
   return !lesson.remote && ref ? (
     <button

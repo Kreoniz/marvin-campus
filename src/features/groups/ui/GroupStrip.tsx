@@ -36,6 +36,8 @@ interface Props {
   schedules: GroupSchedule[];
   subgroupCatalog: Record<number, Subgroup[]>;
   colors: GroupColors;
+  personalGroup: string;
+  onPersonalGroup: (id: string) => void;
   onSubgroup: (id: string, value?: number) => void;
   onReorder: (groups: Selection[]) => void;
   onOrder: (id: string) => void;
@@ -83,6 +85,8 @@ export default function GroupStrip(props: Props) {
     colors,
     onSubgroup,
     onReorder,
+    personalGroup,
+    onPersonalGroup,
     onOrder,
     onReveal,
     spotlightIds,
@@ -361,6 +365,8 @@ export default function GroupStrip(props: Props) {
       >
         {isGroup(group) ? (
           <SubgroupPicker
+            personal={personalGroup === scheduleKey(group)}
+            onPersonal={() => onPersonalGroup(scheduleKey(group))}
             spotlight={spotlightIds.includes(scheduleKey(group))}
             onSpotlight={
               groups.length > 1

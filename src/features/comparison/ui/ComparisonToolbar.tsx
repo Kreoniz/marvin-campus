@@ -22,6 +22,8 @@ interface Props {
   subgroupCatalog: Record<number, Subgroup[]>;
   colors: GroupColors;
   opening: boolean;
+  personalGroup: string;
+  onPersonalGroup: (id: string) => void;
   onOrder: (id: string) => void;
   onReveal?: (key: string) => HTMLElement | void;
   spotlightIds: string[];
@@ -40,6 +42,8 @@ export default function ComparisonToolbar({
   subgroupCatalog,
   colors,
   opening,
+  personalGroup,
+  onPersonalGroup,
   onOrder,
   onReveal,
   spotlightIds,
@@ -79,6 +83,8 @@ export default function ComparisonToolbar({
             schedules={schedules}
             subgroupCatalog={subgroupCatalog}
             colors={colors}
+            personalGroup={personalGroup}
+            onPersonalGroup={onPersonalGroup}
             onSubgroup={view.subgroup}
             onReorder={view.reorder}
             onOrder={onOrder}
