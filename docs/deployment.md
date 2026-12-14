@@ -3,7 +3,29 @@
 Deployment remains manual by the owner's choice. GitHub CI validates the
 repository. The existing admin SSH connection runs the installed receiver.
 
-## Current release 0.6.0 — 2026-12-11
+## Current release 0.7.0 — 2026-12-14
+
+[Campus 0.7.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.7.0)
+was activated at `2026-12-14T05:23:17Z` from revision
+`2ca233675c8de1490c719c6a6a3f861c57f02e20`. The image config ID is
+`sha256:7e2b2ac365bcc0e1b53e433a26706584ea02a2aedde9a0fb37d8e1dac5eec103`.
+The published archive SHA-256 is
+`8c2def3823f06f36382b92bd0429dcbc83bd96b6c0d61c8a47571001ba3db7af`.
+
+[GitHub CI](https://github.com/Kreoniz/marvin-campus/actions/runs/49219012517)
+passed on the tagged revision. Isolated and public HTTPS checks matched all
+37 files, three app-shell routes and API health. The receiver backed up SQLite
+and preserved all 108 legacy comparisons. The running image is healthy, all
+other environment settings are unchanged and the 0.6.0 image is available for
+rollback. The public MCP route returned 401 without credentials.
+
+Chromium verified a five-group comparison at 390 and 1440 px, including a
+shared lesson and changing the companion without additional schedule requests.
+With two 0.6.0 tabs open, the new worker waited and the search stayed intact.
+After both tabs closed, 0.7.0 opened offline with a saved schedule and release
+notes.
+
+## Previous release 0.6.0 — 2026-12-11
 
 [Campus 0.6.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.6.0)
 was activated at `2026-12-11T07:26:19Z` from revision
