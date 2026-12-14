@@ -65,6 +65,7 @@ interface CalendarProps {
   orderedLanes?: boolean;
   personalGroup?: string;
   personalWeek: boolean;
+  companionKey?: string;
 }
 
 function Calendar({
@@ -85,6 +86,7 @@ function Calendar({
   orderedLanes = true,
   personalGroup,
   personalWeek,
+  companionKey,
 }: CalendarProps) {
   const {
     presentation: { label },
@@ -92,8 +94,7 @@ function Calendar({
   const now = useMinuteClock();
   const overview = compact && !vucOnly;
   const today = omskToday(now);
-  // When two dates fit on the phone, today's labels stay on today's cards
-  // even when a swipe or tap selects the adjacent date.
+  // Keep the accessible lesson descriptions tied to the correct date.
   const timingDate = overview ? today : day;
   const personal = useMemo(
     () =>
@@ -137,18 +138,11 @@ function Calendar({
     overview && !placeholder ? onDay : undefined,
   );
   const railWidth = compact ? 32 : 44;
-  const scale =
-    overview &&
-    orderedLanes &&
-    !focusedGroup &&
-    schedules.length >= 3 &&
-    schedules.length <= 4
-      ? 0.84
-      : 0.72;
+  const scale = 0.72;
   const available = Math.max(0, viewportWidth - railWidth);
   const twoDates =
     schedules.length === 1 ||
-    (focusedGroup && schedules.length === 2) ||
+    (focusedGroup && !companionKey && schedules.length === 2) ||
     available >= 704;
   const phoneWidth = overview ? available / (twoDates ? 2 : 1) : undefined;
   // Minute ticks update personal labels independently of the week's positions.
@@ -195,6 +189,7 @@ function Calendar({
           orderedLanes,
           focusedGroup,
           phoneWidth,
+          companionKey,
         ),
       };
     });
@@ -214,6 +209,7 @@ function Calendar({
     orderedLanes,
     focusedGroup,
     phoneWidth,
+    companionKey,
     scale,
   ]);
   const deferDistant = overview && typeof IntersectionObserver !== 'undefined';
@@ -221,7 +217,7 @@ function Calendar({
   const selectedIndex = layout.findIndex((column) => column.date === day);
   const minute = omskMinute(now);
   const clock =
-    overview &&
+    !vucOnly &&
     !placeholder &&
     day === today &&
     minute >= start &&
@@ -688,7 +684,6 @@ const WeekLessons = memo(function WeekLessons({
           key={key}
           eventKey={key}
           timing={personal?.label(block.memberLessons)}
-          row={display === 'card' ? undefined : display}
           block={block}
           colors={colors}
           subgroupCatalog={subgroupCatalog}

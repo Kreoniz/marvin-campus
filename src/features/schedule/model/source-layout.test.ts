@@ -64,11 +64,12 @@ test('personal week keeps shared lessons once and preserves distinct simultaneou
   );
   const expanded = weekLayout(blocks, [b, a], 480, 0.72, true);
   const [top, bottom, shared] = expanded.occurrences;
-  assert.equal(top.display, 'upper');
-  assert.equal(bottom.display, 'lower');
+  assert.equal(top.display, 'card');
+  assert.equal(bottom.display, 'card');
   assert.equal(top.member, b);
   assert.equal(bottom.member, a);
-  assert.ok(top.top + top.height <= bottom.top);
+  assert.equal(top.top, bottom.top);
+  assert.ok(top.left + Number(top.width) <= bottom.left);
   assert.equal(shared.block.members.length, 2);
   assert.equal(shared.display, 'card');
 });
@@ -131,10 +132,49 @@ test('personal week reserves each friend’s position and keeps shared events se
     true,
     scheduleKey(a),
   );
-  assert.ok(many.occurrences.every((i) => i.display === 'card'));
+  assert.ok(many.occurrences.some((i) => i.display === 'rail'));
+  const two = weekLayout(
+    blocks,
+    [a, b, c, d, { id: 5, label: 'Г-Д' }],
+    480,
+    1,
+    true,
+    scheduleKey(a),
+    358,
+    scheduleKey(d),
+  );
+  assert.equal(two.occurrences.length, blocks.length);
+  const friend = two.occurrences.find((i) => i.block.lesson.id === 'friends')!;
+  const own = two.occurrences.find((i) => i.block.lesson.id === 'own')!;
+  assert.equal(friend.display, 'card');
+  assert.equal(friend.member, d);
+  assert.ok(friend.left >= own.left + Number(own.width));
+  for (const i of two.occurrences) {
+    if (i.rail)
+      assert.ok(
+        friend.left + Number(friend.width) <=
+          two.width - i.rail.right - Number(i.width),
+      );
+  }
+  assert.ok(two.width <= 358);
+  const sharedPair = weekLayout(
+    blocks,
+    [a, b, c, d],
+    480,
+    1,
+    true,
+    scheduleKey(a),
+    358,
+    scheduleKey(b),
+  );
+  const pair = sharedPair.occurrences.filter(
+    (i) => i.block.lesson.id === 'together',
+  );
+  assert.equal(pair.length, 1);
+  assert.ok(Number(pair[0].width) > Number(own.width));
 });
 
-test('phone week fits simultaneous lessons and holds their lanes while another group loads', () => {
+test('phone week preserves readable widths and holds their lanes while another group loads', () => {
   const groups = [a, b, { id: 3, label: 'Г-В' }, { id: 4, label: 'Г-Г' }];
   const rows = groups.map((group, i) =>
     schedule(group, [event(String(group.id), 540 + i, 630 + i)]),
@@ -153,13 +193,13 @@ test('phone week fits simultaneous lessons and holds their lanes while another g
   const before = place([rows[2]]);
   const after = place(rows);
   assert.equal(after.occurrences.length, groups.length);
-  assert.ok(after.width <= width);
+  assert.ok(after.width > width);
   const third = after.occurrences.find((item) => item.member === groups[2])!;
   assert.equal(before.occurrences[0].left, third.left);
   assert.equal(before.occurrences[0].width, third.width);
   for (const [i, item] of after.occurrences.entries()) {
     assert.equal(item.display, 'card');
-    assert.ok(item.left + Number(item.width) <= width);
+    assert.ok(item.left + Number(item.width) <= after.width);
     if (i) {
       const previous = after.occurrences[i - 1];
       assert.ok(previous.left + Number(previous.width) < item.left);

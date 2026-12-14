@@ -12,8 +12,8 @@ import {
   type SourceOccurrence,
 } from './source-layout.ts';
 
-export type WeekItem = SourceOccurrence & { width: number | string } & (
-    | { display: 'card' | 'upper' | 'lower'; rail?: never }
+export type WeekItem = SourceOccurrence & { width: number } & (
+    | { display: 'card'; rail?: never }
     | { display: 'rail'; rail: { right: number; slots: (Selection | null)[] } }
   );
 
@@ -25,6 +25,7 @@ export function weekLayout(
   ordered: boolean,
   personalKey?: string,
   phoneWidth?: number,
+  companionKey?: string,
 ): { width: number; occurrences: WeekItem[] } {
   const normal = sourceLayout(blocks, selections, start, scale, ordered);
   const full = {
@@ -72,22 +73,31 @@ export function weekLayout(
     }
   }
   if (mine) {
-    const friends = selections.filter((s) => s !== mine);
-    const pitch =
-      phoneWidth !== undefined || friends.length === 1
-        ? 24
-        : friends.length === 2
-          ? 16
-          : 14;
+    const companion = selections.find(
+      (s) => s !== mine && scheduleKey(s) === companionKey,
+    );
+    const friends = selections.filter((s) => s !== mine && s !== companion);
+    const pitch = 24;
+    const inset = SOURCE_INSET + 2 + friends.length * pitch;
+    const gap = 4;
+    const width = Math.max(
+      phoneWidth ?? 0,
+      inset +
+        (companion ? (phoneWidth === undefined ? 156 : 118) * 2 + gap : 144),
+    );
+    const cardWidth = (width - inset - gap) / 2;
     const occurrences = normal.occurrences.map((entry): WeekItem => {
       const lessons = entry.block.memberLessons;
-      if (lessons[scheduleKey(mine)]) {
+      const own = !!lessons[scheduleKey(mine)];
+      const other =
+        companion && lessons[scheduleKey(companion)] ? companion : undefined;
+      if (own || other) {
         return {
           ...entry,
-          member: mine,
-          left: SOURCE_INSET,
+          member: own ? mine : (other ?? mine),
+          left: SOURCE_INSET + (own ? 0 : cardWidth + gap),
           display: 'card',
-          width: `calc(100% - ${SOURCE_INSET + 2 + friends.length * pitch}px)`,
+          width: !companion || (own && other) ? width - inset : cardWidth,
         };
       }
       // A shared event is one button. Gaps leave unrelated rails clickable.
@@ -105,10 +115,7 @@ export function weekLayout(
       };
     });
     return {
-      width:
-        phoneWidth !== undefined && friends.length > 1
-          ? 162 + friends.length * pitch
-          : 164,
+      width,
       occurrences: occurrences.sort(
         (a, b) => a.top - b.top || Number(!!a.rail) - Number(!!b.rail),
       ),
@@ -122,7 +129,7 @@ export function weekLayout(
     const gap = 4;
     const width = Math.max(
       phoneWidth,
-      2 * SOURCE_INSET + 72 * count + gap * (count - 1),
+      2 * SOURCE_INSET + 128 * count + gap * (count - 1),
     );
     const pitch = (width - 2 * SOURCE_INSET + gap) / count;
     for (const item of full.occurrences) {
@@ -137,28 +144,6 @@ export function weekLayout(
       item.width = (end - first) * pitch - gap;
     }
     return { ...full, width };
-  }
-  if (selections.length !== 2 || normal.columns !== 2) return full;
-  // Only the time label is shared. Each row keeps its own trigger and identity.
-  const byTime = new Map<string, WeekItem>();
-  for (const item of full.occurrences) {
-    if (item.block.members.length !== 1 || item.height < 58) continue;
-    const { start, end } = item.block.lesson;
-    const key = `${start}:${end}`;
-    const first = byTime.get(key);
-    if (!first) {
-      byTime.set(key, item);
-      continue;
-    }
-    const half = (first.height - 2) / 2;
-    first.display = 'upper';
-    item.display = 'lower';
-    item.top += half + 2;
-    for (const row of [first, item]) {
-      row.height = half;
-      row.left = 57;
-      row.width = 'calc(100% - 66px)';
-    }
   }
   return full;
 }

@@ -108,6 +108,7 @@ export default function ComparisonPage({
     'campus-fold-friends',
     false,
   );
+  const [companion, setCompanion] = useState('');
   const [personalGroup, setPersonalGroup] = useState(() => {
     try {
       return localStorage.getItem(personalGroupKey) ?? '';
@@ -117,6 +118,7 @@ export default function ComparisonPage({
   });
   function togglePersonalGroup(id: string) {
     const next = personalGroup === id ? '' : id;
+    setCompanion('');
     setPersonalGroup(next);
     try {
       if (next) localStorage.setItem(personalGroupKey, next);
@@ -180,6 +182,12 @@ export default function ComparisonPage({
       ? source.schedules.find(
           (row) => scheduleKey(row.selection) === personalGroup,
         )
+      : undefined;
+  const companionKey =
+    groups.length > 2 &&
+    companion !== personalGroup &&
+    groups.some((group) => scheduleKey(group) === companion)
+      ? companion
       : undefined;
   const canFocusWeek =
     scheduleView === 'week' &&
@@ -477,6 +485,17 @@ export default function ComparisonPage({
                   >
                     <ComparisonToolbar
                       showAll={canFocusWeek ? !personalWeek : undefined}
+                      companionKey={personalWeek ? companionKey : undefined}
+                      onCompare={
+                        canFocusWeek && groups.length > 2
+                          ? (key) => {
+                              setCompanion(
+                                personalWeek && key === companionKey ? '' : key,
+                              );
+                              setPersonalWeek(true);
+                            }
+                          : undefined
+                      }
                       onToggleAll={() => setPersonalWeek(!personalWeek)}
                       view={view}
                       schedules={source.schedules}
@@ -587,6 +606,11 @@ export default function ComparisonPage({
                           <Calendar
                             personalGroup={
                               groups.length === 1 ? undefined : personalGroup
+                            }
+                            companionKey={
+                              canFocusWeek && personalWeek
+                                ? companionKey
+                                : undefined
                             }
                             personalWeek={canFocusWeek && personalWeek}
                             orderedLanes={orderedLanes}

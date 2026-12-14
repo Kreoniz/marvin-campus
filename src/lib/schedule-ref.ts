@@ -110,7 +110,7 @@ export function compactVucLabel(label: string): string {
 export function supportsPersonalView(selections: Selection[]) {
   return (
     selections.length >= 2 &&
-    selections.length <= 4 &&
+    selections.length <= 5 &&
     selections.every(isGroup)
   );
 }

@@ -118,13 +118,12 @@
   card can span adjacent members. Unsupported layouts use ordinary bands.
   `campus-personal-week` and `campus-fold-friends` opt into independent
   personal projections. Only a saved `on` enables either one. With two to
-  four groups and ordered lanes, `week-layout.ts` projects the personal
-  group's lessons into cards and the others into fixed rail slots. Each shared
+  five groups and ordered lanes, `week-layout.ts` projects the personal
+  group and an optional second group into cards and the others into fixed rail slots. Each shared
   lesson has a single trigger, even across nonadjacent slots. One chronological
   scan checks painted and semantic conflicts for every member, including aliases.
-  Rail and List triggers share the local `LessonPreview` popover. When exactly two
-  groups are selected the desktop expanded view can stack two distinct lessons with
-  identical time bounds beside one time label. Each retains its own trigger.
+  Rail and List triggers share the local `LessonPreview` popover. Distinct simultaneous
+  lessons keep their own time-aligned columns.
   The projection falls back to ordinary lanes for overlapping subgroups,
   military preparation and long lessons. It never changes calculation inputs.
   `src/lib/agenda.ts` projects complete reading entries,

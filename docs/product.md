@@ -54,17 +54,17 @@ opens the teacher, original audience labels and other source details. A complete
 comparison can display its windows and shared presence in the chronology.
 Partial or unavailable comparisons keep their explanation below the known lessons.
 The saved «Моя группа» preference identifies which selected group supplies the
-next lesson independent of order. List and Week mark current and upcoming
-lessons separately on Omsk today. Room changes require fresh, unambiguous
+next lesson independent of order. List marks current and upcoming lessons separately on Omsk today.
+Week retains the same information in accessible lesson names. Room changes require fresh, unambiguous
 in-person lessons with known rooms.
 List shows every lesson by default. When several begin at once, personal
 intervals and entries come first, retaining each exact end time. The List
 setting “Сворачивать пары других групп” opts into folding a friend's lesson
-under the one personal interval it overlaps for two to four fresh group
+under the one personal interval it overlaps for two to five fresh group
 schedules. Exact times remain visible inside.
 Shared lessons involving the personal group stay in the main list. Multiple
 overlaps, incomplete or saved data, spotlight and military preparation retain
-the full chronology. With three or four groups, «С кем пересекаюсь» compares
+the full chronology. With three to five groups, «С кем пересекаюсь» compares
 the personal group with one other group or everyone. This local choice leaves
 the main comparison, URL and selections intact. On desktop it sits beside
 List. Elsewhere it opens from the summary. Incomplete comparisons never
@@ -133,9 +133,8 @@ it uses a compact notice rather than a full empty time scale. Day, Week and List
 distinguish known-empty selected dates/subgroups, saved-empty data, hidden
 lessons, loading and missing/unresolved coverage. Known lessons remain visible
 in partial comparisons; hiding cards alone does not prove an empty day.
-On Omsk today, the general phone Week shows the local clock on the hour
-rail and marks the current and next group lessons in place, even when
-a second date is visible. Day, desktop Week
+On Omsk today, the general Week shows the local clock on the hour
+rail without repeating current and next markers on the cards. Day, desktop Week
 and VUC can show a compact current/next summary for a single selected
 group/subgroup or VUC. It includes simultaneous lessons,
 saved/document qualifications and room/building or remote details. Other dates,
@@ -175,16 +174,19 @@ lecturer names retain their full labels without ellipsis and redundant role capt
 retain their stripe meaning and omit the decorative resource motif. Remote dashes,
 saved clocks and individual spotlight markers remain independent.
 
-Week opens with full cards by default. With two to four groups, ordered
+Week opens with full cards by default. With two to five groups, ordered
 lanes, a chosen personal group and no spotlight, “Моя неделя” switches to
 one rail per other group in selection order. Pressing a rail opens lesson
 details in place, keeping the date and scroll position. “Оба расписания” or
-“Все расписания” restores all cards. The personal week and List folding
+“Все расписания” restores all cards. With three to five groups, “Показать рядом с моей”
+in another group's menu shows its cards beside the personal schedule. The remaining
+groups use rails. “Свернуть до полосы” closes the second column. This choice is
+local to the open page and does not change order, links or comparison inputs. The personal week and List folding
 preferences persist separately on this device and never enter shared links.
 
 The general phone Week gives a single timetable two adjacent dates when
-possible. For two to four groups the default ordered view fits equal lanes
-to the available width with a 72 px minimum per group. Pending schedules
+possible. For two to five groups the default ordered view fits equal lanes
+to the available width with a 128 px minimum per group. Pending schedules
 keep their place, so loading a missing group cannot move the others in this
 layout. A shared card can span adjacent members. Overlaps within one group,
 parallel bundles, long lessons and military preparation retain the ordinary

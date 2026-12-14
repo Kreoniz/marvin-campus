@@ -249,15 +249,6 @@
 .lesson-card[data-week-card].saved-card {
   background: var(--u-well);
 }
-.lesson-position[data-lesson-timing='Далее']:not([data-dimmed])
-  .lesson-card[data-week-card]:not(.saved-card) {
-  color: var(--u-selection-ink);
-  border-color: var(--u-selection-border);
-  background: var(--u-selection);
-}
-.lesson-position[data-lesson-timing='Сейчас'] .lesson-card[data-week-card] {
-  border-color: var(--chip);
-}
 .lesson-card[data-week-card] .card-subject {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -273,25 +264,6 @@
 }
 .lesson-card[data-week-card] .week-time .card-room {
   font-weight: 700;
-}
-.lesson-position[data-lesson-timing='Далее'] .shared-card {
-  border-color: var(--u-selection-border);
-  background: var(--u-selection);
-}
-.lesson-position[data-week-row] .lesson-card {
-  padding-block: 0;
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-}
-.lesson-position[data-week-row] .card-subject {
-  flex: 1;
-  font-size: 11px;
-  line-height: 12px;
-}
-.lesson-position[data-week-row] .week-label {
-  max-width: 39%;
-  flex-shrink: 0;
 }
 /* Keep the room beside the time in a three- or four-group phone week. */
 @container (width < 125px) {
@@ -336,33 +308,33 @@
   }
 }
 @container (height < 59px) {
-  .lesson-position:not([data-week-row]) [data-week-card] .card-subject {
+  .lesson-position [data-week-card] .card-subject {
     -webkit-line-clamp: 1;
   }
 }
 @container (width < 125px) and (height >= 55px) and (height < 71px) {
-  .lesson-position:not([data-week-row]) [data-week-card] .card-subject {
+  .lesson-position [data-week-card] .card-subject {
     -webkit-line-clamp: 2;
     line-height: 12px;
   }
-  .lesson-position:not([data-week-row]) [data-week-card] {
+  .lesson-position [data-week-card] {
     gap: 0;
     padding-block: 1px;
   }
 }
 @container (height < 47px) {
-  .lesson-position:not([data-week-row]) [data-week-card] .week-label {
+  .lesson-position [data-week-card] .week-label {
     display: none;
   }
 }
 @container (height < 35px) {
-  .lesson-position:not([data-week-row]) [data-week-card] {
+  .lesson-position [data-week-card] {
     flex-direction: row;
     align-items: center;
     padding-block: 0;
     gap: 4px;
   }
-  .lesson-position:not([data-week-row]) [data-week-card] .week-time {
+  .lesson-position [data-week-card] .week-time {
     width: auto;
     flex-shrink: 0;
     max-width: 45%;
@@ -609,10 +581,11 @@
 }
 
 @media (max-width: 375px) {
-  .toolbar[data-personal-count='4'] {
+  .toolbar:is([data-personal-count='4'], [data-personal-count='5']) {
     padding-inline: 4px;
   }
-  .toolbar[data-personal-count='4'] .group-chip {
+  .toolbar:is([data-personal-count='4'], [data-personal-count='5'])
+    .group-chip {
     min-width: 57px;
   }
 }
@@ -623,7 +596,7 @@
     width: 84px;
     min-width: 84px;
   }
-  [data-personal-count='4'] {
+  :is([data-personal-count='4'], [data-personal-count='5']) {
     .group-chip {
       width: max-content;
       min-width: 62px;

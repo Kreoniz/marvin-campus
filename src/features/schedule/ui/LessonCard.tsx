@@ -49,7 +49,6 @@ interface LessonCardProps {
   compact?: boolean;
   eventKey?: string;
   timing?: 'Сейчас' | 'Далее';
-  row?: 'upper' | 'lower';
 }
 
 const lessonDate = new Intl.DateTimeFormat('ru-RU', {
@@ -74,7 +73,6 @@ export default function LessonCard({
   compact = false,
   eventKey,
   timing,
-  row,
 }: LessonCardProps) {
   const { lesson } = block;
   const { openResource, presentation } = useResourceInspector();
@@ -359,8 +357,6 @@ export default function LessonCard({
       className={`lesson-position absolute z-[2] [container-type:size] ${members.every((member) => member.kind === 'vuc') ? '' : 'motion-safe:animate-lesson-appear'}`}
       style={style}
       data-event-key={eventKey}
-      data-lesson-timing={timing}
-      data-week-row={row}
       data-source-member={
         presentationOwner ? scheduleKey(presentationOwner) : undefined
       }
@@ -368,15 +364,6 @@ export default function LessonCard({
       data-spotlight={spotlight ? '' : undefined}
       data-dimmed={dimmed ? '' : undefined}
     >
-      {row === 'upper' && (
-        <span
-          aria-hidden="true"
-          className="absolute -left-12 top-0 flex h-[calc(200%+2px)] w-11 flex-col items-center justify-center rounded bg-u-well text-[11px] leading-4 tabular-nums"
-        >
-          <strong>{timeLabel(lesson.start)}</strong>
-          <span className="text-u-muted">{timeLabel(lesson.end)}</span>
-        </span>
-      )}
       <Popover.Root
         open={open}
         onOpenChange={(next, details) => {
@@ -477,27 +464,20 @@ export default function LessonCard({
         >
           {weekCard ? (
             <>
-              {!row && (
-                <span className="week-time flex w-full items-baseline justify-between gap-1 font-semibold tabular-nums">
-                  <time>
-                    {timeLabel(lesson.start)}
-                    <span className="hidden [@container(width>=144px)]:compact:inline">
-                      –{timeLabel(lesson.end)}
-                    </span>
-                  </time>
-                  <strong className="card-room min-w-0 truncate text-[13px]">
-                    {place}
-                  </strong>
-                </span>
-              )}
+              <span className="week-time flex w-full items-baseline justify-between gap-1 font-semibold tabular-nums">
+                <time>
+                  {timeLabel(lesson.start)}
+                  <span className="hidden [@container(width>=144px)]:compact:inline">
+                    –{timeLabel(lesson.end)}
+                  </span>
+                </time>
+                <strong className="card-room min-w-0 truncate text-[13px]">
+                  {place}
+                </strong>
+              </span>
               <span className="card-subject min-w-0 text-xs leading-[13px] font-bold">
                 {lesson.subject || 'Занятие'}
               </span>
-              {row && (
-                <strong className="card-room max-w-[31%] shrink-0 truncate text-xs tabular-nums">
-                  {place}
-                </strong>
-              )}
               <span className="week-label flex min-w-0 items-center gap-1 text-[10px] leading-3">
                 {saved && <Icon name="clock" size={11} />}
                 <span
@@ -506,15 +486,12 @@ export default function LessonCard({
                 >
                   {groupLabel(primaryMember)}
                 </span>
-                {timing ? <strong>{timing}</strong> : !row && badges[0]?.label}
+                {badges[0]?.label}
               </span>
             </>
           ) : (
             <>
               <span className="card-heading relative z-[1] flex min-w-0 flex-none items-start gap-1">
-                {timing && (
-                  <strong className="shrink-0 text-[10px]">{timing}</strong>
-                )}
                 {resourceSurface && (
                   <span className="shrink-0" title={kindLabel(resourceKind)}>
                     <Icon name={kindIcon(resourceKind)} size={12} />

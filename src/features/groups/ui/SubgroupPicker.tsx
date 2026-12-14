@@ -17,6 +17,8 @@ interface Props {
   onChange: (value?: number) => void;
   personal?: boolean;
   onPersonal?: () => void;
+  comparing?: boolean;
+  onCompare?: () => void;
   spotlight?: boolean;
   onSpotlight?: () => void;
   onManage?: () => void;
@@ -40,6 +42,8 @@ export default function SubgroupPicker({
   onChange,
   personal,
   onPersonal,
+  comparing,
+  onCompare,
   spotlight,
   onSpotlight,
   onManage,
@@ -78,6 +82,8 @@ export default function SubgroupPicker({
       label={label}
       personal={personal}
       onPersonal={onPersonal}
+      comparing={comparing}
+      onCompare={onCompare}
       spotlight={spotlight}
       onSpotlight={onSpotlight}
       onManage={onManage}

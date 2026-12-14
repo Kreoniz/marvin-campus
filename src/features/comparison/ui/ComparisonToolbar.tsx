@@ -26,6 +26,8 @@ interface Props {
   colors: GroupColors;
   opening: boolean;
   personalGroup: string;
+  companionKey?: string;
+  onCompare?: (key: string) => void;
   onPersonalGroup: (id: string) => void;
   onOrder: (id: string) => void;
   onReveal?: (key: string) => HTMLElement | void;
@@ -49,6 +51,8 @@ export default function ComparisonToolbar({
   opening,
   personalGroup,
   onPersonalGroup,
+  companionKey,
+  onCompare,
   onOrder,
   onReveal,
   spotlightIds,
@@ -98,6 +102,8 @@ export default function ComparisonToolbar({
             subgroupCatalog={subgroupCatalog}
             colors={colors}
             personalGroup={personalGroup}
+            companionKey={companionKey}
+            onCompare={onCompare}
             onPersonalGroup={onPersonalGroup}
             onSubgroup={view.subgroup}
             onReorder={view.reorder}

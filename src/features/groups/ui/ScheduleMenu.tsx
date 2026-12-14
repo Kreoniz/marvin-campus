@@ -15,6 +15,8 @@ interface Props {
   children?: ReactNode;
   personal?: boolean;
   onPersonal?: () => void;
+  comparing?: boolean;
+  onCompare?: () => void;
   spotlight?: boolean;
   onSpotlight?: () => void;
   onManage?: () => void;
@@ -33,6 +35,8 @@ export default function ScheduleMenu({
   children,
   personal = false,
   onPersonal,
+  comparing,
+  onCompare,
   spotlight = false,
   onSpotlight,
   onManage,
@@ -92,6 +96,19 @@ export default function ScheduleMenu({
             >
               <Icon name="groups" size={18} />
               Моя группа
+            </Button>
+          )}
+          {onCompare && (
+            <Button
+              variant="ghost"
+              className="min-h-11 w-full justify-start text-sm [&>.u-button-label]:justify-start"
+              onClick={() => {
+                onCompare();
+                setOpen(false);
+              }}
+            >
+              <Icon name="week" size={18} />
+              {comparing ? 'Свернуть до полосы' : 'Показать рядом с моей'}
             </Button>
           )}
           {onReveal && (
