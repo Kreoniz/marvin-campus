@@ -17,6 +17,9 @@ export type WeekItem = SourceOccurrence & { width: number } & (
     | { display: 'rail'; rail: { right: number; slots: (Selection | null)[] } }
   );
 
+type Lane = { member: Selection; left: number; width: number };
+type Layout = { width: number; occurrences: WeekItem[]; lanes: Lane[] };
+
 export function weekLayout(
   blocks: LessonBlock[],
   selections: Selection[],
@@ -26,9 +29,15 @@ export function weekLayout(
   personalKey?: string,
   phoneWidth?: number,
   companionKey?: string,
-): { width: number; occurrences: WeekItem[] } {
+): Layout {
   const normal = sourceLayout(blocks, selections, start, scale, ordered);
-  const full = {
+  const lanes = new Map<number, Lane>();
+  if (ordered && selections.length > 1) {
+    for (const { member, left } of normal.occurrences)
+      lanes.set(left, { member, left, width: normal.cardWidth });
+  }
+  const full: Layout = {
+    lanes: [...lanes.values()].sort((a, b) => a.left - b.left),
     width: normal.width,
     occurrences: normal.occurrences.map((entry): WeekItem => ({
       ...entry,
@@ -116,6 +125,27 @@ export function weekLayout(
     });
     return {
       width,
+      lanes: [
+        {
+          member: mine,
+          left: SOURCE_INSET,
+          width: companion ? cardWidth : width - inset,
+        },
+        ...(companion
+          ? [
+              {
+                member: companion,
+                left: SOURCE_INSET + cardWidth + gap,
+                width: cardWidth,
+              },
+            ]
+          : []),
+        ...friends.map((member, index) => ({
+          member,
+          left: width - 2 - (friends.length - index) * pitch,
+          width: pitch,
+        })),
+      ],
       occurrences: occurrences.sort(
         (a, b) => a.top - b.top || Number(!!a.rail) - Number(!!b.rail),
       ),
@@ -132,6 +162,11 @@ export function weekLayout(
       2 * SOURCE_INSET + 128 * count + gap * (count - 1),
     );
     const pitch = (width - 2 * SOURCE_INSET + gap) / count;
+    full.lanes = selections.map((member, index) => ({
+      member,
+      left: SOURCE_INSET + index * pitch,
+      width: pitch - gap,
+    }));
     for (const item of full.occurrences) {
       const first = selections.indexOf(item.member);
       let end = first + 1;

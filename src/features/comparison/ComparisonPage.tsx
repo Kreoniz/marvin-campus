@@ -189,11 +189,7 @@ export default function ComparisonPage({
     groups.some((group) => scheduleKey(group) === companion)
       ? companion
       : undefined;
-  const canFocusWeek =
-    scheduleView === 'week' &&
-    orderedLanes &&
-    !!mySchedule &&
-    !spotlightIds.length;
+  const canFocusWeek = scheduleView === 'week' && orderedLanes && !!mySchedule;
   useEffect(() => {
     if (links.opening || links.error) return;
     // Temporary links must not prune the saved workspace's highlights.

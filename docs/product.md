@@ -175,7 +175,7 @@ retain their stripe meaning and omit the decorative resource motif. Remote dashe
 saved clocks and individual spotlight markers remain independent.
 
 Week opens with full cards by default. With two to five groups, ordered
-lanes, a chosen personal group and no spotlight, “Моя неделя” switches to
+lanes and a chosen personal group, even with active spotlights, “Моя неделя” switches to
 one rail per other group in selection order. Pressing a rail opens lesson
 details in place, keeping the date and scroll position. “Оба расписания” or
 “Все расписания” restores all cards. With three to five groups, “Показать рядом с моей”
@@ -183,6 +183,13 @@ in another group's menu shows its cards beside the personal schedule. The remain
 groups use rails. “Свернуть до полосы” closes the second column. This choice is
 local to the open page and does not change order, links or comparison inputs. The personal week and List folding
 preferences persist separately on this device and never enter shared links.
+
+In the general ordered Week, the grid pins dates and lane labels during page
+scrolling. Matching group codes can be omitted from single-group cards.
+Repeated start times use the common axis where they fit clear of the clock.
+A regular lecturer lesson shows the first selected visible lecturer on its
+own line with the attending group or source audience below. Extra selected
+members are counted and remain available in details.
 
 The general phone Week gives a single timetable two adjacent dates when
 possible. For two to five groups the default ordered view fits equal lanes
@@ -361,9 +368,10 @@ Unopened weeks, missing coverage and unavailable data never become empty
 schedules. Originals and private attendance are not automatically cached.
 HTTP errors and cancelled requests remain errors. The browser prepares app
 updates in the background. A prepared build activates after the last window
-controlled by the previous worker closes. Schedule refresh continues within
+controlled by the previous worker closes or when a user explicitly applies a ready
+update from the menu. Schedule refresh continues within
 an open session. One previous complete shell supplies hashed JS/CSS to windows
-left open by the update button in older releases.
+left open by the update button.
 The installation icons use a dark background and a bold character outline;
 the manifest launch background is also dark. The saved or system page theme
 still controls the opened application.

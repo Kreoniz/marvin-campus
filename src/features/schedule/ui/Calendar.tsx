@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   useEffect,
+  useLayoutEffect,
   type RefObject,
   type CSSProperties,
 } from 'react';
@@ -16,7 +17,12 @@ import type {
   Subgroup,
   ScheduleKind,
 } from '../../../lib/types.ts';
-import { scheduleKey, selectionKind } from '../../../lib/schedule-ref.ts';
+import {
+  scheduleKey,
+  selectionKind,
+  kindIcon,
+  isGroup,
+} from '../../../lib/schedule-ref.ts';
 import {
   addDays,
   formatDay,
@@ -111,6 +117,33 @@ function Calendar({
       ? personalGroup
       : undefined;
   const scroller = useRef<HTMLDivElement>(null);
+  const headings = useRef<HTMLDivElement>(null);
+  // The week owns horizontal scrolling, the document owns vertical scrolling.
+  // Keep one grid so each date, its labels and cards always travel together.
+  useLayoutEffect(() => {
+    const head = headings.current;
+    const grid = head?.parentElement;
+    if (!head || !grid) return;
+    const header = document.querySelector('.site-header');
+    function pin() {
+      const top = compact ? (header?.getBoundingClientRect().bottom ?? 0) : 0;
+      const bounds = grid!.getBoundingClientRect();
+      const y = Math.max(
+        0,
+        Math.min(top - bounds.top, bounds.height - head!.offsetHeight),
+      );
+      head!.style.transform = y ? `translateY(${y}px)` : '';
+    }
+    pin();
+    window.addEventListener('scroll', pin, { passive: true });
+    const observer = new ResizeObserver(pin);
+    observer.observe(document.body);
+    observer.observe(grid);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', pin);
+    };
+  }, [compact]);
   const focusedCard = useRef<HTMLElement | null>(null);
   function revealCard(card: HTMLElement) {
     const viewport = scroller.current;
@@ -222,6 +255,44 @@ function Calendar({
     day === today &&
     minute >= start &&
     minute < end;
+  // Only move a repeated start to the common axis if its label fits there.
+  const repeatedStarts = useMemo(() => {
+    const ticks = new Set<number>();
+    if (!vucOnly && orderedLanes)
+      for (const column of layout) {
+        const seen = new Set<number>();
+        for (const item of column.events.occurrences) {
+          if (item.rail) continue;
+          const time = item.block.lesson.start;
+          if (seen.has(time)) ticks.add(time);
+          seen.add(time);
+        }
+      }
+    return [...ticks].sort((a, b) => a - b);
+  }, [layout, orderedLanes, vucOnly]);
+  // A tick is top-aligned to the card, whereas the live time is centred.
+  const firstBlocked = clock
+    ? repeatedStarts.findIndex((tick) => (tick - minute) * scale + 6 > -16)
+    : -1;
+  const nextClear = clock
+    ? repeatedStarts.findIndex((tick) => (tick - minute) * scale + 6 >= 16)
+    : -1;
+  const axisStarts = useMemo(() => {
+    const result = new Set<number>();
+    let last = -Infinity;
+    for (const [index, tick] of repeatedStarts.entries()) {
+      if (
+        (tick - last) * scale < 16 ||
+        (firstBlocked >= 0 &&
+          index >= firstBlocked &&
+          (nextClear < 0 || index < nextClear))
+      )
+        continue;
+      result.add(tick);
+      last = tick;
+    }
+    return result;
+  }, [repeatedStarts, firstBlocked, nextClear, scale]);
   const saved = layout.find((column) => column.date === day)?.saved;
   const minima = layout.map((column) =>
     Math.max(column.events.width, phoneWidth ?? (compact ? available / 2 : 0)),
@@ -310,129 +381,181 @@ function Calendar({
                 } as CSSProperties
               }
             >
-              <div className="time-header sticky left-0 z-[5] border-b border-(--u-line-soft) bg-u-surface" />
-              {layout.map(
-                ({ date, scope, unavailable, result, saved }, index) => (
-                  <button
-                    type="button"
-                    key={date}
-                    className={`day-heading border-0 border-r border-b border-(--u-line-soft) text-left text-sm font-bold capitalize compact:text-[13px] ${!placeholder && day === date ? 'selected bg-(--u-selection) text-(--u-selection-ink) shadow-[inset_0_0_0_1.5px_var(--u-selection-border)]' : 'bg-transparent'}`}
-                    data-schedule-day={date}
-                    tabIndex={overview ? -1 : undefined}
-                    disabled={placeholder}
-                    aria-pressed={!placeholder && day === date}
-                    aria-label={`${formatDay(date, {
-                      weekday: 'long',
-                      day: 'numeric',
-                      month: 'long',
-                    })}${scope.excluded.length ? `. Частичное сравнение: ${scope.included.length} из ${scope.included.length + scope.excluded.length}. Не учтены: ${scope.excluded.map((group) => label(group.selection)).join(', ')}` : ''}${unavailable.length ? `. Нет подтверждённых данных: ${unavailable.map((group) => label(group.selection)).join(', ')}` : ''}`}
-                    title={
-                      scope.excluded.length
-                        ? `Частичное сравнение. Не учтены: ${scope.excluded.map((group) => label(group.selection)).join(', ')}`
-                        : undefined
-                    }
-                    onClick={() => onDay(date)}
-                  >
-                    {placeholder ? (
-                      <Skeleton className="day-label-placeholder mx-auto h-3.5 w-12 min-h-0" />
-                    ) : (
-                      <span className="sticky left-[calc(var(--rail-width)+8px)] inline-block px-2">
-                        <span>
-                          {formatDay(date, {
-                            weekday:
-                              overview && minima[index] >= 260
-                                ? 'long'
-                                : 'short',
-                          })}
-                        </span>
-                        {overview && minima[index] >= 260 ? ', ' : ' '}
-                        {Number(date.slice(8))}
-                        {layers.presence &&
-                          !vucOnly &&
-                          !saved &&
-                          result.complete &&
-                          (!overview || !unavailable.length) &&
-                          result.presence.map((range) => (
-                            <span
-                              key={range.start}
-                              className="ml-2 inline-block border-l-2 border-campus-presence-border pl-1 text-[10px] font-medium tabular-nums normal-case compact:text-[11px]"
-                              title="В вузе вместе по расписанию"
-                            >
-                              <span
-                                className={
-                                  overview && minima[index] >= 260
-                                    ? 'text-[11px]'
-                                    : 'sr-only'
-                                }
-                              >
-                                В вузе вместе{' '}
-                              </span>
-                              {timeLabel(range.start)}–{timeLabel(range.end)}
-                            </span>
-                          ))}
-                        {overview && unavailable.length && hasSnapshot ? (
-                          <span className="ml-2 inline-block max-w-36 truncate align-bottom text-[11px] font-normal normal-case">
-                            {unavailable.some((row) => row.loading)
-                              ? `Загружено ${sources.length - unavailable.length}/${sources.length}`
-                              : unavailable.length === 1 && minima[index] >= 300
-                                ? `Нет данных · ${label(unavailable[0].selection)}`
-                                : `Нет данных · ${unavailable.length}/${sources.length}`}
+              <div
+                ref={headings}
+                className="week-head relative z-[5] col-span-full row-span-2 grid grid-cols-subgrid grid-rows-subgrid bg-u-surface"
+              >
+                <div className="time-header sticky left-0 z-[5] border-b border-(--u-line-soft) bg-u-surface" />
+                {layout.map(
+                  ({ date, scope, unavailable, result, saved }, index) => (
+                    <button
+                      type="button"
+                      key={date}
+                      className={`day-heading border-0 border-r border-b border-(--u-line-soft) text-left text-sm font-bold capitalize compact:text-[13px] ${!placeholder && day === date ? 'selected bg-(--u-selection) text-(--u-selection-ink) shadow-[inset_0_0_0_1.5px_var(--u-selection-border)]' : 'bg-transparent'}`}
+                      data-schedule-day={date}
+                      tabIndex={overview ? -1 : undefined}
+                      disabled={placeholder}
+                      aria-pressed={!placeholder && day === date}
+                      aria-label={`${formatDay(date, {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                      })}${scope.excluded.length ? `. Частичное сравнение: ${scope.included.length} из ${scope.included.length + scope.excluded.length}. Не учтены: ${scope.excluded.map((group) => label(group.selection)).join(', ')}` : ''}${unavailable.length ? `. Нет подтверждённых данных: ${unavailable.map((group) => label(group.selection)).join(', ')}` : ''}`}
+                      title={
+                        scope.excluded.length
+                          ? `Частичное сравнение. Не учтены: ${scope.excluded.map((group) => label(group.selection)).join(', ')}`
+                          : undefined
+                      }
+                      onClick={() => onDay(date)}
+                    >
+                      {placeholder ? (
+                        <Skeleton className="day-label-placeholder mx-auto h-3.5 w-12 min-h-0" />
+                      ) : (
+                        <span className="sticky left-[calc(var(--rail-width)+8px)] inline-block px-2">
+                          <span>
+                            {formatDay(date, {
+                              weekday:
+                                overview && minima[index] >= 260
+                                  ? 'long'
+                                  : 'short',
+                            })}
                           </span>
-                        ) : (
-                          scope.excluded.length > 0 &&
-                          !(loading && !hasSnapshot) && (
-                            <span
-                              className="ml-1 text-[11px] font-normal"
-                              aria-label="Частичное сравнение"
-                            >
-                              · {scope.included.length}/
-                              {scope.included.length + scope.excluded.length}
+                          {overview && minima[index] >= 260 ? ', ' : ' '}
+                          {Number(date.slice(8))}
+                          {layers.presence &&
+                            !vucOnly &&
+                            !saved &&
+                            result.complete &&
+                            (!overview || !unavailable.length) &&
+                            result.presence.map((range) => (
+                              <span
+                                key={range.start}
+                                className="ml-2 inline-block border-l-2 border-campus-presence-border pl-1 text-[10px] font-medium tabular-nums normal-case compact:text-[11px]"
+                                title="В вузе вместе по расписанию"
+                              >
+                                <span
+                                  className={
+                                    overview && minima[index] >= 260
+                                      ? 'text-[11px]'
+                                      : 'sr-only'
+                                  }
+                                >
+                                  В вузе вместе{' '}
+                                </span>
+                                {timeLabel(range.start)}–{timeLabel(range.end)}
+                              </span>
+                            ))}
+                          {overview && unavailable.length && hasSnapshot ? (
+                            <span className="ml-2 inline-block max-w-36 truncate align-bottom text-[11px] font-normal normal-case">
+                              {unavailable.some((row) => row.loading)
+                                ? `Загружено ${sources.length - unavailable.length}/${sources.length}`
+                                : unavailable.length === 1 &&
+                                    minima[index] >= 300
+                                  ? `Нет данных · ${label(unavailable[0].selection)}`
+                                  : `Нет данных · ${unavailable.length}/${sources.length}`}
                             </span>
-                          )
-                        )}
-                      </span>
-                    )}
-                  </button>
-                ),
-              )}
-              <div className="time-header sticky left-0 z-[5] border-b border-u-line-soft bg-u-surface" />
-              {layout.map((column, index) => (
-                <div
-                  key={column.date}
-                  className="week-source-status grid border-r border-u-line-soft"
-                  style={{
-                    gridTemplateColumns: `${minima[index]}px`,
-                  }}
-                >
-                  {!overview &&
-                    column.unavailable.length > 0 &&
-                    !(loading && !hasSnapshot) && (
-                      <p
-                        className="m-0 px-2 py-1 text-[10px] leading-4 text-u-muted"
-                        role="status"
-                        title={`Нет подтверждённых данных: ${column.unavailable.map((group) => label(group.selection)).join(', ')}`}
-                      >
-                        Нет данных: {column.unavailable.length}/{sources.length}
-                        <span className="sr-only">
-                          {' '}
-                          ·{' '}
-                          {column.unavailable
-                            .map((group) => label(group.selection))
-                            .join(', ')}
+                          ) : (
+                            scope.excluded.length > 0 &&
+                            !(loading && !hasSnapshot) && (
+                              <span
+                                className="ml-1 text-[11px] font-normal"
+                                aria-label="Частичное сравнение"
+                              >
+                                · {scope.included.length}/
+                                {scope.included.length + scope.excluded.length}
+                              </span>
+                            )
+                          )}
                         </span>
-                      </p>
+                      )}
+                    </button>
+                  ),
+                )}
+                <div className="time-header sticky left-0 z-[5] border-b border-u-line-soft bg-u-surface" />
+                {layout.map((column, index) => (
+                  <div
+                    key={column.date}
+                    className="week-source-status grid border-r border-u-line-soft"
+                    style={{
+                      gridTemplateColumns: `${minima[index]}px`,
+                    }}
+                  >
+                    {!vucOnly && column.events.lanes.length > 0 && (
+                      <div className="relative h-[21px]" aria-hidden="true">
+                        {column.events.lanes.map(({ member, left, width }) => {
+                          const key = scheduleKey(member);
+                          const color = chipColor(colors[key] ?? 0);
+                          return (
+                            <span
+                              key={left}
+                              title={label(member)}
+                              className="absolute inset-y-0 flex min-w-0 items-center justify-center gap-1 border-b-2 text-[11px] font-semibold"
+                              style={{
+                                left,
+                                width,
+                                borderColor: color,
+                                backgroundColor: `color-mix(in srgb,${color} 12%,var(--u-surface))`,
+                              }}
+                            >
+                              {!isGroup(member) && (
+                                <Icon
+                                  name={kindIcon(selectionKind(member))}
+                                  size={12}
+                                />
+                              )}
+                              <span className="truncate">
+                                {width < 44
+                                  ? sources.indexOf(key) + 1
+                                  : label(member)}
+                              </span>
+                            </span>
+                          );
+                        })}
+                      </div>
                     )}
-                </div>
-              ))}
+                    {!overview &&
+                      column.unavailable.length > 0 &&
+                      !(loading && !hasSnapshot) && (
+                        <p
+                          className="m-0 px-2 py-1 text-[10px] leading-4 text-u-muted"
+                          role="status"
+                          title={`Нет подтверждённых данных: ${column.unavailable.map((group) => label(group.selection)).join(', ')}`}
+                        >
+                          Нет данных: {column.unavailable.length}/
+                          {sources.length}
+                          <span className="sr-only">
+                            {' '}
+                            ·{' '}
+                            {column.unavailable
+                              .map((group) => label(group.selection))
+                              .join(', ')}
+                          </span>
+                        </p>
+                      )}
+                  </div>
+                ))}
+              </div>
               <div className="time-rail sticky left-0 z-[4] bg-u-surface">
+                {[...axisStarts].map((tick) => (
+                  <time
+                    key={tick}
+                    className="absolute right-0.5 text-[10px] leading-3 font-bold tabular-nums"
+                    style={{ top: (tick - start) * scale }}
+                  >
+                    {timeLabel(tick)}
+                  </time>
+                ))}
                 {hours.map((hour) => (
                   <span
                     key={hour}
-                    className="absolute right-1.5 -translate-y-1/2 text-[10px] leading-none tabular-nums first:translate-y-0.5 last-of-type:-translate-y-full"
+                    className="absolute right-1.5 -translate-y-1/2 text-[10px] leading-none tabular-nums first-of-type:translate-y-0.5 last-of-type:-translate-y-full"
                     style={{
                       top: (hour - start) * scale,
                       opacity:
-                        clock && Math.abs(hour - minute) * scale < 15
+                        (clock && Math.abs(hour - minute) * scale < 15) ||
+                        [...axisStarts].some(
+                          (tick) => Math.abs((hour - tick) * scale - 6) < 15,
+                        )
                           ? 0
                           : undefined,
                     }}
@@ -504,6 +627,8 @@ function Calendar({
                         />
                         <WeekLessons
                           items={column.events.occurrences}
+                          headed={!vucOnly && column.events.lanes.length > 0}
+                          axisStarts={axisStarts}
                           keys={column.keys}
                           colors={colors}
                           subgroupCatalog={subgroupCatalog}
@@ -614,6 +739,8 @@ function useNearbyDays(
 
 const WeekLessons = memo(function WeekLessons({
   items,
+  headed,
+  axisStarts,
   keys,
   colors,
   subgroupCatalog,
@@ -622,6 +749,8 @@ const WeekLessons = memo(function WeekLessons({
   personal,
 }: {
   items: WeekItem[];
+  headed: boolean;
+  axisStarts: Set<number>;
   keys: Map<string, string>;
   colors: GroupColors;
   subgroupCatalog: Record<number, Subgroup[]>;
@@ -690,6 +819,8 @@ const WeekLessons = memo(function WeekLessons({
           spotlightIds={spotlightIds}
           hiddenKinds={hiddenKinds}
           presentationOwner={member}
+          headed={headed}
+          axisStart={axisStarts.has(lesson.start)}
           compact
           style={{ top, height, left, width }}
         />

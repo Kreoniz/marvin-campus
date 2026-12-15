@@ -635,3 +635,47 @@ test('shared jump and focused event anchor survive mode switch and contraction',
     );
   }
 });
+
+test('an expanded shared card stays aligned with both headings, including a pending neighbour', () => {
+  const third: Selection = { id: 3, label: 'Г-В' };
+  const blocks = lessonBlocks(
+    [schedule(a, [event('joint')]), schedule(b, [event('joint')])],
+    date,
+  );
+  const layout = weekLayout(
+    blocks,
+    [a, b, third],
+    480,
+    0.72,
+    true,
+    undefined,
+    360,
+  );
+  assert.deepEqual(
+    layout.lanes.map((l) => l.member),
+    [a, b, third],
+  );
+  const [card] = layout.occurrences;
+  assert.equal(card.left, layout.lanes[0].left);
+  assert.ok(card.left + card.width > layout.lanes[1].left);
+  assert.ok(card.left + card.width <= layout.lanes[2].left);
+  const focus = weekLayout(
+    blocks,
+    [third, a, b],
+    480,
+    0.72,
+    true,
+    scheduleKey(b),
+    360,
+    scheduleKey(a),
+  );
+  assert.deepEqual(
+    focus.lanes.map((l) => l.member),
+    [b, a, third],
+  );
+  assert.ok(
+    focus.occurrences[0].left + focus.occurrences[0].width <=
+      focus.lanes[2].left,
+  );
+  assert.equal(weekLayout(blocks, [a, b], 480, 0.72, false).lanes.length, 0);
+});

@@ -653,3 +653,34 @@
   }
 }
 /* End R14 selected controls. */
+
+.lesson-card:has(.lecturer-line) {
+  justify-content: center;
+  gap: 1px;
+  padding-block: 1px;
+}
+.lecturer-line {
+  background: color-mix(in srgb, var(--chip) 30%, var(--u-surface));
+  color: var(--u-ink);
+  border-left: 3px solid var(--chip);
+  padding: 2px 4px;
+  margin-inline: -4px;
+  line-height: 13px;
+}
+.lecturer-line svg {
+  flex-shrink: 0;
+}
+.lecturer-line[data-selected] {
+  background: var(--chip);
+  color: var(--u-category-ink);
+}
+@container (height < 36px) {
+  .lecturer-line {
+    margin-inline: -2px;
+    padding-block: 0;
+  }
+}
+.week-grid .lesson-card,
+.week-grid .friend-rail {
+  scroll-margin-top: 130px;
+}

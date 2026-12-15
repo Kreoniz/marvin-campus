@@ -47,6 +47,8 @@ interface LessonCardProps {
   hiddenKinds?: ScheduleKind[];
   presentationOwner?: Selection;
   compact?: boolean;
+  headed?: boolean;
+  axisStart?: boolean;
   eventKey?: string;
   timing?: 'Сейчас' | 'Далее';
 }
@@ -71,6 +73,8 @@ export default function LessonCard({
   hiddenKinds = [],
   presentationOwner,
   compact = false,
+  headed = false,
+  axisStart = false,
   eventKey,
   timing,
 }: LessonCardProps) {
@@ -154,17 +158,25 @@ export default function LessonCard({
   const [memberCapacity, setMemberCapacity] = useState(1);
   const [memberColumns, setMemberColumns] = useState(1);
   const [inlineEntries, setInlineEntries] = useState(0);
-  const memberMetrics = shared
+  // Use the selected lecturer's identity, not free-form teacher metadata.
+  const lecturer =
+    !block.parallel && !military && !long
+      ? surfaceMembers.find((m) => m.kind === 'lecturer')
+      : undefined;
+  const group = lecturer ? surfaceMembers.find(isGroup) : undefined;
+  const extra = surfaceMembers.length - (group ? 2 : 1);
+  const needsSectors = shared && !lecturer;
+  const memberMetrics = needsSectors
     ? surfaceMembers.map((member) => ({
         label: groupLabel(member),
         saved: savedMember(member),
         group: isGroup(member),
       }))
     : [];
-  const metricsKey = shared ? JSON.stringify(memberMetrics) : '';
+  const metricsKey = needsSectors ? JSON.stringify(memberMetrics) : '';
   useLayoutEffect(() => {
     const trigger = cardTrigger.current;
-    if (!trigger || !shared) return;
+    if (!trigger || !needsSectors) return;
     const metrics: typeof memberMetrics = JSON.parse(metricsKey);
     const context = document.createElement('canvas').getContext('2d');
     const measure = () => {
@@ -218,7 +230,7 @@ export default function LessonCard({
     observer.observe(trigger);
     void document.fonts.ready.then(measure);
     return () => observer.disconnect();
-  }, [shared, metricsKey]);
+  }, [needsSectors, metricsKey]);
   const visibleMembers = surfaceMembers.slice(0, memberCapacity);
   const dimmed = spotlightIds.length > 0 && !spotlight;
   const hiddenMembers = surfaceMembers.filter(
@@ -233,6 +245,10 @@ export default function LessonCard({
     !long &&
     !block.parallel &&
     isGroup(primaryMember);
+  const cardLabel = weekCard ? groupLabel(primaryMember) : '';
+  const repeatLabel = headed && cardLabel === sourceLabel(primaryMember);
+  const showEnd = axisStart && lesson.end - lesson.start !== 90;
+  const kindInHeading = axisStart && !showEnd;
   const accessibleLabel = `${timing ? timing + '. ' : ''}${lessonDate.format(new Date(lesson.date))} ${sharedEvent ? (allGroups ? 'Общая пара: ' : 'Одно занятие в нескольких расписаниях: ') : ''}${labels}, ${events.map((event) => `${event.subject}, ${event.kind || 'Тип занятия не указан'}, ${room(event)}`).join('; ')}, ${timeLabel(lesson.start)}–${timeLabel(lesson.end)}${block.parallel ? '. Одновременные занятия одного расписания.' : ''}${spotlight ? `. Подсветка: ${spotlights.map((member) => member.label).join(', ')}.` : ''}`;
   const background = dimmed
     ? block.parallel
@@ -462,15 +478,53 @@ export default function LessonCard({
             }
           }}
         >
-          {weekCard ? (
+          {lecturer ? (
+            <>
+              <span className="card-heading relative min-w-0 truncate font-bold [@container(height<34px)]:hidden">
+                {lesson.subject || 'Занятие'}
+              </span>
+              <span
+                data-member-id={scheduleKey(lecturer)}
+                style={chipStyle(lecturer, true)}
+                data-selected={
+                  spotlightIds.includes(scheduleKey(lecturer)) ? '' : undefined
+                }
+                title={labels}
+                className="lecturer-line relative flex min-w-0 shrink-0 items-center gap-1 font-bold"
+              >
+                <Icon name="teacher" size={13} />
+                <span className="min-w-0 truncate">{lecturer.label}</span>
+                {extra > 0 && <span className="shrink-0">+{extra}</span>}
+                {saved && <Icon name="clock" size={11} />}
+              </span>
+              <span className="relative flex min-w-0 items-center gap-1 text-[10px] leading-3 [@container(height<50px)]:hidden">
+                <span
+                  className="min-w-0 flex-1 truncate font-semibold"
+                  data-member-id={group ? scheduleKey(group) : undefined}
+                >
+                  {group ? groupLabel(group) : audience}
+                </span>
+                <strong className="max-w-[52%] truncate text-[11px]">
+                  {place}
+                </strong>
+                <span className="shrink-0 text-[9px]">{badges[0]?.label}</span>
+              </span>
+            </>
+          ) : weekCard ? (
             <>
               <span className="week-time flex w-full items-baseline justify-between gap-1 font-semibold tabular-nums">
-                <time>
-                  {timeLabel(lesson.start)}
-                  <span className="hidden [@container(width>=144px)]:compact:inline">
-                    –{timeLabel(lesson.end)}
+                {axisStart ? (
+                  <span>
+                    {showEnd ? 'до ' + timeLabel(lesson.end) : badges[0]?.label}
                   </span>
-                </time>
+                ) : (
+                  <time>
+                    {timeLabel(lesson.start)}
+                    <span className="hidden [@container(width>=144px)]:compact:inline">
+                      –{timeLabel(lesson.end)}
+                    </span>
+                  </time>
+                )}
                 <strong className="card-room min-w-0 truncate text-[13px]">
                   {place}
                 </strong>
@@ -478,16 +532,22 @@ export default function LessonCard({
               <span className="card-subject min-w-0 text-xs leading-[13px] font-bold">
                 {lesson.subject || 'Занятие'}
               </span>
-              <span className="week-label flex min-w-0 items-center gap-1 text-[10px] leading-3">
-                {saved && <Icon name="clock" size={11} />}
-                <span
-                  className="truncate"
-                  data-member-id={scheduleKey(primaryMember)}
-                >
-                  {groupLabel(primaryMember)}
+              {(!repeatLabel || saved || !kindInHeading) && (
+                <span className="week-label flex min-w-0 items-center gap-1 text-[10px] leading-3">
+                  {saved && <Icon name="clock" size={11} />}
+                  {!repeatLabel && (
+                    <span
+                      className="truncate"
+                      data-member-id={scheduleKey(primaryMember)}
+                    >
+                      {headed && cardLabel === primaryMember.label
+                        ? 'Вся группа'
+                        : cardLabel}
+                    </span>
+                  )}
+                  {!kindInHeading && badges[0]?.label}
                 </span>
-                {badges[0]?.label}
-              </span>
+              )}
             </>
           ) : (
             <>
