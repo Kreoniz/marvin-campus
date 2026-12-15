@@ -3,7 +3,30 @@
 Deployment remains manual by the owner's choice. GitHub CI validates the
 repository. The existing admin SSH connection runs the installed receiver.
 
-## Current release 0.7.0 — 2026-12-14
+## Current release 0.8.0 — 2026-12-15
+
+[Campus 0.8.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.8.0)
+was activated at `2026-12-15T14:28:18Z` from revision
+`c1dfc9db4593e36bd62a99e166be8ad4a7a2e8f4`. The image config ID is
+`sha256:5a76b71fee16d17a637667928139a14b4f478366ab477051ea1a119e28d83bcf`.
+The archive SHA-256 is
+`99a0fa4d2ef5882f0b68eacc28cc66362f190ef47d60dee1e534805b7b5d991b`.
+
+[GitHub CI](https://github.com/Kreoniz/marvin-campus/actions/runs/49562739742)
+passed on the tagged revision. Isolated and public HTTPS checks matched all
+37 image files, three app-shell routes and API health. All 108 legacy
+comparisons were retained. The container is healthy, the SQLite backup and
+0.7.0 image are available, and only the image selection changed in the
+environment. The public MCP endpoint returned 401 without a token.
+
+Chromium exercised a shared lecturer lesson and pinned
+headings at 390 px and a five-group week at 390 and 1440 px using image assets.
+A prepared update from
+0.7.0 opened offline after both old tabs closed. In a separate activation
+using the previous build as the update target, the 0.8.0 menu reloaded
+only the requesting tab and the second tab could still update on demand.
+
+## Previous release 0.7.0 — 2026-12-14
 
 [Campus 0.7.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.7.0)
 was activated at `2026-12-14T05:23:17Z` from revision
