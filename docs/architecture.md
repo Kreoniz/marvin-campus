@@ -161,8 +161,10 @@
   handoff waits for an acknowledgement, while availability is read from storage.
   The existing shared store bounds responses to 100 entries and 2 MiB each,
   including the public VUC catalogue. The browser activates a prepared shell
-  when the last controlled old window closes. The worker accepts the update
-  message from previously released clients and retains one preceding shell
+  when the last controlled old window closes. The menu can also activate a
+  waiting worker. Only the requesting tab reloads on controller change. Other
+  old tabs offer a reload without sending a second activation message.
+  The worker retains one preceding shell
   for their hashed assets.
   Deadline timers update stale/expired state in an idle tab and on Omsk Monday.
   Unknown groups in readable links resolve through a pool of three catalog

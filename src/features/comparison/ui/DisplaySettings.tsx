@@ -1,3 +1,4 @@
+import { usePwa } from '../../../lib/pwa.ts';
 import { useState } from 'react';
 import { Button } from 'unlikely-ui/button';
 import { Dialog } from 'unlikely-ui/dialog';
@@ -48,6 +49,7 @@ export default function DisplaySettings({
   spotlightLabel?: string;
   onClearSpotlight: () => void;
 }) {
+  const { applyUpdate } = usePwa();
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -100,6 +102,11 @@ export default function DisplaySettings({
               <Icon name="info" size={16} /> Справка
             </Button>
           </div>
+          {applyUpdate && (
+            <Button className="mb-2 min-h-11 w-full" onClick={applyUpdate}>
+              Обновить Кампус
+            </Button>
+          )}
           {list ? (
             foldFriends !== undefined && (
               <>

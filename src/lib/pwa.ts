@@ -14,6 +14,7 @@ export interface PwaState {
   installed: boolean;
   offline: boolean;
   install?: InstallPrompt;
+  applyUpdate?: () => void;
 }
 
 const serverState: PwaState = {
@@ -80,6 +81,47 @@ export function initPwa() {
   void navigator.serviceWorker
     .register('/sw.js', { updateViaCache: 'none' })
     .then((registration) => {
+      const workers = navigator.serviceWorker;
+      let controller = workers.controller;
+      let requested = false;
+      function syncUpdate() {
+        const waiting = registration.waiting;
+        if (
+          controller &&
+          workers.controller &&
+          workers.controller !== controller
+        ) {
+          if (requested) location.reload();
+          else update({ applyUpdate: () => location.reload() });
+          return;
+        }
+        controller ??= workers.controller;
+        if (!registration.active || !waiting || waiting.state !== 'installed') {
+          if (state.applyUpdate) update({ applyUpdate: undefined });
+          return;
+        }
+        update({
+          applyUpdate: () => {
+            if (
+              registration.waiting !== waiting ||
+              waiting.state !== 'installed'
+            ) {
+              syncUpdate();
+              return;
+            }
+            requested = true;
+            waiting.postMessage({ type: 'SKIP_WAITING' });
+            update({ applyUpdate: undefined });
+          },
+        });
+      }
+      function watchInstall() {
+        registration.installing?.addEventListener('statechange', syncUpdate);
+        syncUpdate();
+      }
+      workers.addEventListener('controllerchange', syncUpdate);
+      registration.addEventListener('updatefound', watchInstall);
+      watchInstall();
       window.addEventListener(
         'online',
         () => void registration.update().catch(() => {}),
