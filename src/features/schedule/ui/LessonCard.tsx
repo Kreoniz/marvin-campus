@@ -160,7 +160,7 @@ export default function LessonCard({
   const [inlineEntries, setInlineEntries] = useState(0);
   // Use the selected lecturer's identity, not free-form teacher metadata.
   const lecturer =
-    !block.parallel && !military && !long
+    !block.parallel && !military
       ? surfaceMembers.find((m) => m.kind === 'lecturer')
       : undefined;
   const group = lecturer ? surfaceMembers.find(isGroup) : undefined;
@@ -485,7 +485,7 @@ export default function LessonCard({
               </span>
               <span
                 data-member-id={scheduleKey(lecturer)}
-                style={chipStyle(lecturer, true)}
+                style={chipStyle(lecturer)}
                 data-selected={
                   spotlightIds.includes(scheduleKey(lecturer)) ? '' : undefined
                 }
@@ -493,6 +493,7 @@ export default function LessonCard({
                 className="lecturer-line relative flex min-w-0 shrink-0 items-center gap-1 font-bold"
               >
                 <Icon name="teacher" size={13} />
+                <span className="shrink-0 text-[10px]">Преп.</span>
                 <span className="min-w-0 truncate">{lecturer.label}</span>
                 {extra > 0 && <span className="shrink-0">+{extra}</span>}
                 {saved && <Icon name="clock" size={11} />}
@@ -761,7 +762,9 @@ export default function LessonCard({
               {sharedEvent
                 ? allGroups
                   ? 'Общая пара'
-                  : 'Общее занятие'
+                  : group && lecturer && members.length === 2
+                    ? 'Группа и преподаватель'
+                    : 'Общее занятие'
                 : groupLabel(primaryMember)}
             </Popover.Title>
             <Popover.Close

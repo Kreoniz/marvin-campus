@@ -1,3 +1,4 @@
+import type { LaneAction } from '../../comparison/model/use-week-lanes.ts';
 import {
   useRef,
   useState,
@@ -14,6 +15,7 @@ interface Props {
   trigger: ReactElement;
   children?: ReactNode;
   personal?: boolean;
+  lane?: LaneAction;
   onPersonal?: () => void;
   comparing?: boolean;
   onCompare?: () => void;
@@ -35,6 +37,7 @@ export default function ScheduleMenu({
   children,
   personal = false,
   onPersonal,
+  lane,
   comparing,
   onCompare,
   spotlight = false,
@@ -109,6 +112,33 @@ export default function ScheduleMenu({
             >
               <Icon name="week" size={18} />
               {comparing ? 'Свернуть до полосы' : 'Показать рядом с моей'}
+            </Button>
+          )}
+          {lane?.toggleFold && !comparing && (
+            <Button
+              variant="ghost"
+              className="min-h-11 w-full justify-start text-sm [&>.u-button-label]:justify-start"
+              onClick={() => {
+                lane.toggleFold?.();
+                setOpen(false);
+              }}
+            >
+              <Icon name={lane.folded ? 'expand' : 'fold'} size={18} />
+              {lane.folded ? 'Развернуть на неделе' : 'Свернуть в полоску'}
+            </Button>
+          )}
+          {lane?.toggleHidden && (
+            <Button
+              variant="ghost"
+              title="Состав сравнения сохранится"
+              className="min-h-11 w-full justify-start text-sm [&>.u-button-label]:justify-start"
+              onClick={() => {
+                lane.toggleHidden?.();
+                setOpen(false);
+              }}
+            >
+              <Icon name={lane.hidden ? 'visible' : 'hidden'} size={18} />
+              {lane.hidden ? 'Вернуть на неделю' : 'Скрыть на неделе'}
             </Button>
           )}
           {onReveal && (

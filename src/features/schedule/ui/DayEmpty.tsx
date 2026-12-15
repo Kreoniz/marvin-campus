@@ -5,16 +5,18 @@ export default function DayEmpty({
   schedules,
   day,
   hiddenKinds = [],
+  hiddenKeys,
 }: {
   schedules: GroupSchedule[];
   day: string;
+  hiddenKeys?: string[];
   hiddenKinds?: ScheduleKind[];
 }) {
-  const content = dayContent(schedules, day, hiddenKinds);
+  const content = dayContent(schedules, day, hiddenKinds, hiddenKeys);
   return (
     <>
       {content.hiddenLessons
-        ? 'Занятия выбранных видов скрыты.'
+        ? 'Занятия скрыты настройками отображения.'
         : content.knownEmpty
           ? 'В этот день занятий нет.'
           : content.loading

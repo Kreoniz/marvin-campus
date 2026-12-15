@@ -126,6 +126,10 @@
   lessons keep their own time-aligned columns.
   The projection falls back to ordinary lanes for overlapping subgroups,
   military preparation and long lessons. It never changes calculation inputs.
+  Manual lane overrides in `use-week-lanes.ts` are scoped to the visible
+  selection set. The ordered allocator gives expanded schedules priority
+  over folded ones and retains separate hit areas for collisions. Hiding a
+  source filters presentation blocks only. Comparison uses the original rows.
   `src/lib/agenda.ts` projects complete reading entries,
   retaining individual bundle occurrences and participant records. The list
   groups exact intervals first. Only then does `agendaStarts` group equal starts

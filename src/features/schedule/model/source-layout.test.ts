@@ -679,3 +679,51 @@ test('an expanded shared card stays aligned with both headings, including a pend
   );
   assert.equal(weekLayout(blocks, [a, b], 480, 0.72, false).lanes.length, 0);
 });
+
+test('mixed week folds individual sources without losing shared lessons or overlapping rail hits', () => {
+  const c: Selection = { id: 3, label: 'Г-В' };
+  const d: Selection = { id: 4, label: 'Г-Г' };
+  const rows = [
+    schedule(a, [event('joint')]),
+    schedule(b, [event('b')]),
+    schedule(c, [event('c')]),
+    schedule(d, [event('d')]),
+    schedule(teacher, [event('joint'), event('lesson', 650, 740)]),
+    schedule(room, [event('r'), event('overlap', 550, 640)]),
+  ];
+  const sources = rows.map((r) => r.selection);
+  const blocks = lessonBlocks(rows, date);
+  const folded = sources.slice(1).map(scheduleKey);
+  const display = (keys: string[]) =>
+    weekLayout(
+      blocks,
+      sources,
+      480,
+      0.72,
+      true,
+      undefined,
+      358,
+      undefined,
+      keys,
+    );
+  const layout = display(folded);
+  assert.ok(layout.width <= 358);
+  assert.equal(layout.occurrences.length, blocks.length);
+  const joint = layout.occurrences.filter((e) => e.block.lesson.id === 'joint');
+  assert.equal(joint.length, 1);
+  assert.equal(joint[0].display, 'card');
+  assert.deepEqual(joint[0].block.members, [a, teacher]);
+  const rooms = layout.occurrences.filter((e) => e.member === room);
+  assert.ok(rooms.every((e) => e.rail));
+  assert.notEqual(rooms[0].rail?.right, rooms[1].rail?.right);
+  const reverse = display([scheduleKey(a)]);
+  assert.equal(
+    reverse.occurrences.find((e) => e.block.lesson.id === 'joint')!.member,
+    teacher,
+  );
+  assert.equal(
+    reverse.occurrences.find((e) => e.block.lesson.id === 'b')!.display,
+    'card',
+  );
+  assert.ok(display([]).occurrences.every((e) => e.display === 'card'));
+});

@@ -1,3 +1,4 @@
+import type { LaneAction } from '../model/use-week-lanes.ts';
 import { supportsPersonalView } from '../../../lib/schedule-ref.ts';
 import { useState, type RefObject } from 'react';
 import { Button } from 'unlikely-ui/button';
@@ -18,6 +19,8 @@ import DatePicker from './LazyDatePicker.tsx';
 
 interface Props {
   showAll?: boolean;
+  personalToggle: boolean;
+  laneAction: (key: string) => LaneAction | undefined;
   onToggleAll: () => void;
   view: ComparisonView;
   schedules: GroupSchedule[];
@@ -42,6 +45,8 @@ interface Props {
 }
 export default function ComparisonToolbar({
   showAll,
+  personalToggle,
+  laneAction,
   onToggleAll,
   view,
   schedules,
@@ -66,11 +71,16 @@ export default function ComparisonToolbar({
 }: Props) {
   const [weekOpen, setWeekOpen] = useState(false);
   const toggleLabel = showAll
-    ? 'Моя неделя'
+    ? personalToggle
+      ? 'Моя неделя'
+      : 'Свернуть'
     : schedules.length === 2
       ? 'Оба расписания'
       : 'Все расписания';
-  const toggleAction = `Показать ${showAll ? 'мою неделю' : toggleLabel.toLowerCase()}`;
+  const toggleAction =
+    showAll && !personalToggle
+      ? 'Свернуть остальные расписания в полоски'
+      : `Показать ${showAll ? 'мою неделю' : toggleLabel.toLowerCase()}`;
   function selectDate(value: string) {
     if (value === omskToday()) onToday();
     else view.selectDate(value);
@@ -95,6 +105,7 @@ export default function ComparisonToolbar({
           </div>
         ) : (
           <GroupStrip
+            laneAction={laneAction}
             groups={view.groups}
             day={view.day}
             hiddenKinds={hiddenKinds}
@@ -127,7 +138,10 @@ export default function ComparisonToolbar({
               aria-label={toggleAction}
               title={toggleAction}
             >
-              <Icon name={showAll ? 'week' : 'groups'} size={17} />
+              <Icon
+                name={showAll ? (personalToggle ? 'week' : 'fold') : 'expand'}
+                size={17}
+              />
               <span className="compact:hidden">{toggleLabel}</span>
             </Button>
           )}

@@ -29,6 +29,18 @@ test('a visible empty source does not make hidden lessons or missing data an emp
   const hidden = dayContent([schedule(), room], date, ['auditorium']);
   assert.equal(hidden.knownEmpty, false);
   assert.equal(hidden.hiddenLessons, true);
+  const single = dayContent(
+    [schedule(), room],
+    date,
+    [],
+    ['rasp:auditorium:901'],
+  );
+  assert.equal(single.hiddenLessons, true);
+  assert.equal(single.knownEmpty, false);
+  assert.equal(
+    dayContent([schedule(), room], date, [], ['rasp:group:901']).hiddenLessons,
+    false,
+  );
   const missing = dayContent(
     [schedule(), { selection: room.selection, error: 'Нет данных' }],
     date,

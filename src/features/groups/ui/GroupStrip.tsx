@@ -1,3 +1,4 @@
+import type { LaneAction } from '../../comparison/model/use-week-lanes.ts';
 import {
   useEffect,
   useRef,
@@ -32,6 +33,7 @@ import AutoHideScrollArea from '../../../shared/ui/AutoHideScrollArea.tsx';
 interface Props {
   groups: Selection[];
   day?: string;
+  laneAction: (key: string) => LaneAction | undefined;
   hiddenKinds?: ScheduleKind[];
   schedules: GroupSchedule[];
   subgroupCatalog: Record<number, Subgroup[]>;
@@ -71,17 +73,16 @@ const chipStyle = (color: number) =>
 const chipClassName =
   'group-chip flex h-11 shrink-0 rounded-[var(--u-radius)] bg-[var(--chip)] [color:var(--u-category-ink)]';
 const chipWidth = (selection: Selection) =>
-  selectionKind(selection) === 'lecturer'
-    ? 'w-max min-w-32 max-w-52'
-    : isGroup(selection)
-      ? 'w-24 min-w-24'
-      : 'w-max min-w-22 max-w-48';
+  selectionKind(selection) === 'lecturer' || isGroup(selection)
+    ? 'w-24 min-w-24'
+    : 'w-max min-w-22 max-w-48';
 
 export default function GroupStrip(props: Props) {
   const {
     groups,
     day,
     hiddenKinds = [],
+    laneAction,
     schedules,
     subgroupCatalog,
     colors,
@@ -316,6 +317,9 @@ export default function GroupStrip(props: Props) {
               ? 'Данные аудитории недоступны.'
               : 'Расписание недоступно. Расписание исключено из расчёта.'
             : '';
+    const lane = laneAction(scheduleKey(group));
+    const cardsHidden =
+      hiddenKinds.includes(selectionKind(group)) || lane?.hidden;
     const subgroups = mergeSubgroups(
       isGroup(group) ? (subgroupCatalog[group.id] ?? []) : [],
       loaded?.snapshot?.data.subgroups ?? [],
@@ -349,9 +353,7 @@ export default function GroupStrip(props: Props) {
         inert={ghost || undefined}
         data-comparison-excluded={issue || undefined}
         data-kind={selectionKind(group)}
-        data-hidden-kind={
-          hiddenKinds.includes(selectionKind(group)) ? '' : undefined
-        }
+        data-hidden-kind={cardsHidden ? '' : undefined}
         title={issueText || undefined}
         style={{
           ...chipStyle(colors[scheduleKey(group)] ?? 0),
@@ -369,6 +371,7 @@ export default function GroupStrip(props: Props) {
       >
         {isGroup(group) ? (
           <SubgroupPicker
+            lane={lane}
             personal={personalGroup === scheduleKey(group)}
             comparing={companionKey === scheduleKey(group)}
             onCompare={
@@ -390,7 +393,7 @@ export default function GroupStrip(props: Props) {
             hasSpotlights={hasSpotlights}
             color={chipColor(colors[scheduleKey(group)] ?? 0)}
             status={issueText}
-            cardsHidden={hiddenKinds.includes(selectionKind(group))}
+            cardsHidden={cardsHidden}
             groupKey={scheduleKey(group)}
             label={group.label}
             subgroups={subgroups}
@@ -402,6 +405,7 @@ export default function GroupStrip(props: Props) {
           />
         ) : (
           <ScheduleMenu
+            lane={lane}
             label={label(group)}
             spotlight={spotlightIds.includes(scheduleKey(group))}
             onSpotlight={
@@ -433,33 +437,44 @@ export default function GroupStrip(props: Props) {
                 title={`${kindLabel(selectionKind(group))}: ${label(group)}`}
                 aria-label={`Меню расписания ${label(group)}`}
               >
-                {selectionKind(group) !== 'vuc' && (
-                  <span
-                    className="shrink-0"
-                    title={kindLabel(selectionKind(group))}
-                  >
-                    <Icon name={kindIcon(selectionKind(group))} size={14} />
-                  </span>
-                )}
-                <strong className="resource-name block min-w-0 text-left text-xs leading-4 font-semibold whitespace-normal wrap-anywhere">
-                  {selectionLabel(group)}
-                  {label(group) !== selectionLabel(group) && (
-                    <span className="block max-w-40 truncate text-[10px] leading-3 font-normal">
-                      {label(group).slice(selectionLabel(group).length + 3)}
+                {selectionKind(group) === 'lecturer' ? (
+                  <span className="flex min-w-0 flex-col items-center">
+                    <strong className="max-w-full truncate text-xs leading-4">
+                      {selectionLabel(group)}
+                    </strong>
+                    <span className="inline-flex items-center gap-0.5 text-[11px]">
+                      <Icon name="teacher" size={12} />
+                      Преп.{cardsHidden && <Icon name="hidden" size={11} />}
+                      <Icon name="down" size={10} />
                     </span>
-                  )}
-                </strong>
-                {hiddenKinds.includes(selectionKind(group)) && (
-                  <Icon name="hidden" size={11} />
+                  </span>
+                ) : (
+                  <>
+                    {selectionKind(group) !== 'vuc' && (
+                      <span
+                        className="shrink-0"
+                        title={kindLabel(selectionKind(group))}
+                      >
+                        <Icon name={kindIcon(selectionKind(group))} size={14} />
+                      </span>
+                    )}
+                    <strong className="resource-name block min-w-0 text-left text-xs leading-4 font-semibold whitespace-normal wrap-anywhere">
+                      {selectionLabel(group)}
+                      {label(group) !== selectionLabel(group) && (
+                        <span className="block max-w-40 truncate text-[10px] leading-3 font-normal">
+                          {label(group).slice(selectionLabel(group).length + 3)}
+                        </span>
+                      )}
+                    </strong>
+                    {cardsHidden && <Icon name="hidden" size={11} />}
+                    <Icon name="down" size={10} />
+                  </>
                 )}
-                <Icon name="down" size={10} />
               </button>
             }
           />
         )}
-        {hiddenKinds.includes(selectionKind(group)) && (
-          <span className="sr-only">Карточки этого вида скрыты.</span>
-        )}
+        {cardsHidden && <span className="sr-only">Карточки скрыты.</span>}
         {issue && !ghost && (
           <span id={`group-issue-${scheduleKey(group)}`} className="sr-only">
             {issueText}

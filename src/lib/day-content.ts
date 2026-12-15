@@ -1,11 +1,12 @@
 import { comparisonIssue, lessonsFor } from './domain.ts';
-import { selectionKind } from './schedule-ref.ts';
+import { scheduleKey, selectionKind } from './schedule-ref.ts';
 import type { GroupSchedule, ScheduleKind } from './types.ts';
 
 export function dayContent(
   schedules: GroupSchedule[],
   date: string,
   hiddenKinds: ScheduleKind[] = [],
+  hiddenKeys: string[] = [],
 ) {
   const lessons = schedules.flatMap((schedule) =>
     lessonsFor(schedule).filter((lesson) => lesson.date === date),
@@ -18,7 +19,8 @@ export function dayContent(
     hasLessons: lessons.length > 0,
     hiddenLessons: schedules.some(
       (schedule) =>
-        hiddenKinds.includes(selectionKind(schedule.selection)) &&
+        (hiddenKinds.includes(selectionKind(schedule.selection)) ||
+          hiddenKeys.includes(scheduleKey(schedule.selection))) &&
         lessonsFor(schedule).some((lesson) => lesson.date === date),
     ),
     knownEmpty: schedules.length > 0 && !issues.length && !lessons.length,

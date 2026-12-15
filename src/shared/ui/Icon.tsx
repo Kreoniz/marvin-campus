@@ -22,6 +22,9 @@ import {
   Building2,
   CalendarClock,
   EyeOff,
+  Eye,
+  FoldHorizontal,
+  UnfoldHorizontal,
   Ellipsis,
   Info,
   List,
@@ -39,6 +42,9 @@ import {
 
 const icons: Record<string, LucideIcon> = {
   pin: MapPin,
+  visible: Eye,
+  fold: FoldHorizontal,
+  expand: UnfoldHorizontal,
   teacher: GraduationCap,
   room: DoorOpen,
   shield: Shield,

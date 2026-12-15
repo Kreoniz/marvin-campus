@@ -12,9 +12,11 @@ import Icon from '../../../shared/ui/Icon.tsx';
 export default function LessonPreview({
   entry,
   groups,
+  parallel,
 }: {
   entry: AgendaEntry;
   groups?: string;
+  parallel?: AgendaEntry['lesson'][];
 }) {
   const { lesson } = entry;
   const audience = lesson.audiences?.join('; ') || lesson.audience;
@@ -70,6 +72,16 @@ export default function LessonPreview({
       </p>
       <LessonTeacherSources entry={entry} />
       <LessonDocument lesson={lesson} />
+      {parallel?.slice(1).map((other, index) => (
+        <div key={index} className="mt-2 border-t border-u-line pt-2 text-xs">
+          <strong>{other.subject}</strong> ·{' '}
+          <LessonRoom lesson={other} includeBuilding />
+          <p>
+            {other.kind} <LessonTeachers lesson={other} />
+          </p>
+          <LessonDocument lesson={other} />
+        </div>
+      ))}
     </Popover.Content>
   );
 }

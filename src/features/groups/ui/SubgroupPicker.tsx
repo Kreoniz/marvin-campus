@@ -1,3 +1,4 @@
+import type { LaneAction } from '../../comparison/model/use-week-lanes.ts';
 import { RadioGroup } from 'unlikely-ui/radio-group';
 import type { KeyboardEventHandler } from 'react';
 import type { Subgroup } from '../../../lib/types.ts';
@@ -12,6 +13,7 @@ interface Props {
   value?: number;
   subgroupNumber?: number;
   describedBy?: string;
+  lane?: LaneAction;
   cardsHidden?: boolean;
   onKeyDown?: KeyboardEventHandler<HTMLButtonElement>;
   onChange: (value?: number) => void;
@@ -38,6 +40,7 @@ export default function SubgroupPicker({
   subgroupNumber,
   describedBy,
   cardsHidden = false,
+  lane,
   onKeyDown,
   onChange,
   personal,
@@ -79,6 +82,7 @@ export default function SubgroupPicker({
   const caption = number ? `Подгр. ${number}` : value ? 'Подгр.' : 'Все';
   return (
     <ScheduleMenu
+      lane={lane}
       label={label}
       personal={personal}
       onPersonal={onPersonal}
@@ -109,7 +113,7 @@ export default function SubgroupPicker({
               {personal ? `Моя · ${number ?? caption}` : caption}
               <Icon name="down" size={10} />
               {cardsHidden && (
-                <span title="Карточки этого вида скрыты">
+                <span title="Карточки скрыты">
                   <Icon name="hidden" size={11} />
                 </span>
               )}

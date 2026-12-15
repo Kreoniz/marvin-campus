@@ -5,6 +5,7 @@ import { Button } from 'unlikely-ui/button';
 import { Card } from 'unlikely-ui/card';
 import { Theme, type Appearance } from 'unlikely-ui/theme';
 import { Toast } from 'unlikely-ui/toast';
+import { useWeekLanes } from './model/use-week-lanes.ts';
 import { useComparison, type Notify } from './model/use-comparison.ts';
 import { initAnalytics, track } from '../../lib/analytics.ts';
 import { usePwa } from '../../lib/pwa.ts';
@@ -119,6 +120,7 @@ export default function ComparisonPage({
   function togglePersonalGroup(id: string) {
     const next = personalGroup === id ? '' : id;
     setCompanion('');
+    lanes.reset();
     setPersonalGroup(next);
     try {
       if (next) localStorage.setItem(personalGroupKey, next);
@@ -189,6 +191,14 @@ export default function ComparisonPage({
     groups.some((group) => scheduleKey(group) === companion)
       ? companion
       : undefined;
+  const lanes = useWeekLanes(
+    groups,
+    hiddenKinds,
+    scheduleView === 'week' && orderedLanes && !vucOnly,
+    !!mySchedule && personalWeek,
+    personalGroup,
+    companionKey,
+  );
   const canFocusWeek = scheduleView === 'week' && orderedLanes && !!mySchedule;
   useEffect(() => {
     if (links.opening || links.error) return;
@@ -480,19 +490,38 @@ export default function ComparisonPage({
                     focusScheduleKey={orderFocus}
                   >
                     <ComparisonToolbar
-                      showAll={canFocusWeek ? !personalWeek : undefined}
-                      companionKey={personalWeek ? companionKey : undefined}
+                      showAll={lanes.active ? !lanes.compact : undefined}
+                      personalToggle={canFocusWeek}
+                      laneAction={lanes.action}
+                      companionKey={lanes.focus ? companionKey : undefined}
                       onCompare={
                         canFocusWeek && groups.length > 2
                           ? (key) => {
+                              lanes.reset();
                               setCompanion(
-                                personalWeek && key === companionKey ? '' : key,
+                                lanes.focus && key === companionKey ? '' : key,
                               );
                               setPersonalWeek(true);
                             }
                           : undefined
                       }
-                      onToggleAll={() => setPersonalWeek(!personalWeek)}
+                      onToggleAll={() => {
+                        if (lanes.compact || canFocusWeek) {
+                          lanes.reset();
+                          setPersonalWeek(!lanes.compact);
+                          if (lanes.compact) setCompanion('');
+                        } else {
+                          lanes.collapse(
+                            groups.some(
+                              (g) =>
+                                scheduleKey(g) === personalGroup &&
+                                !hiddenKinds.includes(selectionKind(g)),
+                            )
+                              ? personalGroup
+                              : spotlightIds[0],
+                          );
+                        }
+                      }}
                       view={view}
                       schedules={source.schedules}
                       hiddenKinds={hiddenKinds}
@@ -604,11 +633,12 @@ export default function ComparisonPage({
                               groups.length === 1 ? undefined : personalGroup
                             }
                             companionKey={
-                              canFocusWeek && personalWeek
-                                ? companionKey
-                                : undefined
+                              lanes.focus ? companionKey : undefined
                             }
-                            personalWeek={canFocusWeek && personalWeek}
+                            personalWeek={lanes.focus}
+                            foldedKeys={lanes.folded}
+                            hiddenWeek={lanes.hidden}
+                            laneAction={lanes.action}
                             orderedLanes={orderedLanes}
                             vucOnly={vucOnly}
                             schedules={source.schedules}

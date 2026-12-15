@@ -660,19 +660,35 @@
   padding-block: 1px;
 }
 .lecturer-line {
-  background: color-mix(in srgb, var(--chip) 30%, var(--u-surface));
-  color: var(--u-ink);
+  background: var(--chip);
+  color: var(--u-category-ink);
   border-left: 3px solid var(--chip);
   padding: 2px 4px;
   margin-inline: -4px;
   line-height: 13px;
+  text-shadow: none;
+}
+@container (width < 135px) {
+  .lecturer-line svg:first-child {
+    display: none;
+  }
 }
 .lecturer-line svg {
   flex-shrink: 0;
 }
 .lecturer-line[data-selected] {
-  background: var(--chip);
-  color: var(--u-category-ink);
+  border-color: currentColor;
+}
+.resource-chip.resource-lecturer button {
+  padding-inline: 4px;
+  -webkit-text-stroke: 0;
+}
+.resource-chip.resource-lecturer::before,
+.lesson-card.resource-lecturer:has(.lecturer-line)::before {
+  display: none;
+}
+.group-chip[data-hidden-kind] {
+  opacity: 0.68;
 }
 @container (height < 36px) {
   .lecturer-line {

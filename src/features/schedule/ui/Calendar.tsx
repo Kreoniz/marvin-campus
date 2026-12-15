@@ -1,3 +1,4 @@
+import type { LaneAction } from '../../comparison/model/use-week-lanes.ts';
 import {
   memo,
   useMemo,
@@ -71,6 +72,9 @@ interface CalendarProps {
   orderedLanes?: boolean;
   personalGroup?: string;
   personalWeek: boolean;
+  foldedKeys: string[];
+  hiddenWeek: string[];
+  laneAction: (key: string) => LaneAction | undefined;
   companionKey?: string;
 }
 
@@ -92,6 +96,9 @@ function Calendar({
   orderedLanes = true,
   personalGroup,
   personalWeek,
+  foldedKeys,
+  hiddenWeek,
+  laneAction,
   companionKey,
 }: CalendarProps) {
   const {
@@ -167,7 +174,7 @@ function Calendar({
     !placeholder && hasSnapshot,
     focusedCard,
     orderedLanes,
-    personalWeek,
+    personalWeek || foldedKeys.length > 0 || hiddenWeek.length > 0,
     overview && !placeholder ? onDay : undefined,
   );
   const railWidth = compact ? 32 : 44;
@@ -197,12 +204,15 @@ function Calendar({
       { length: (end - start) / 60 + 1 },
       (_, i) => start + i * 60,
     );
-    const visible = schedules.filter(
+    const shown = schedules.filter(
+      (s) => !hiddenWeek.includes(scheduleKey(s.selection)),
+    );
+    const visible = shown.filter(
       (group) => !hiddenKinds.includes(selectionKind(group.selection)),
     );
     const selections = visible.map((group) => group.selection);
     const layout = dates.map((date) => {
-      const blocks = lessonBlocks(schedules, date);
+      const blocks = lessonBlocks(shown, date);
       const scope = comparisonScope(schedules, date);
       return {
         date,
@@ -223,6 +233,7 @@ function Calendar({
           focusedGroup,
           phoneWidth,
           companionKey,
+          foldedKeys,
         ),
       };
     });
@@ -243,6 +254,8 @@ function Calendar({
     focusedGroup,
     phoneWidth,
     companionKey,
+    foldedKeys,
+    hiddenWeek,
     scale,
   ]);
   const deferDistant = overview && typeof IntersectionObserver !== 'undefined';
@@ -481,36 +494,59 @@ function Calendar({
                     }}
                   >
                     {!vucOnly && column.events.lanes.length > 0 && (
-                      <div className="relative h-[21px]" aria-hidden="true">
-                        {column.events.lanes.map(({ member, left, width }) => {
-                          const key = scheduleKey(member);
-                          const color = chipColor(colors[key] ?? 0);
-                          return (
-                            <span
-                              key={left}
-                              title={label(member)}
-                              className="absolute inset-y-0 flex min-w-0 items-center justify-center gap-1 border-b-2 text-[11px] font-semibold"
-                              style={{
-                                left,
-                                width,
-                                borderColor: color,
-                                backgroundColor: `color-mix(in srgb,${color} 12%,var(--u-surface))`,
-                              }}
-                            >
-                              {!isGroup(member) && (
-                                <Icon
-                                  name={kindIcon(selectionKind(member))}
-                                  size={12}
-                                />
-                              )}
-                              <span className="truncate">
-                                {width < 44
-                                  ? sources.indexOf(key) + 1
-                                  : label(member)}
-                              </span>
-                            </span>
-                          );
-                        })}
+                      <div className="relative h-7">
+                        {column.events.lanes.map(
+                          ({ member, left, width }, index) => {
+                            const key = scheduleKey(member);
+                            const color = chipColor(colors[key] ?? 0);
+                            const toggle = placeholder
+                              ? undefined
+                              : laneAction(key)?.toggleFold;
+                            const hint = !toggle
+                              ? label(member)
+                              : width < 44
+                                ? 'Развернуть ' + label(member)
+                                : 'Свернуть ' + label(member) + ' в полоску';
+                            return (
+                              <button
+                                type="button"
+                                disabled={!toggle}
+                                onClick={toggle}
+                                key={
+                                  key +
+                                  '-' +
+                                  column.events.lanes
+                                    .slice(0, index)
+                                    .filter((l) => l.member === member).length
+                                }
+                                title={hint}
+                                aria-label={hint}
+                                className="absolute inset-y-0 flex min-w-0 items-center justify-center gap-1 border-0 border-b-2 p-0 text-[11px] font-semibold text-u-ink enabled:cursor-pointer enabled:hover:brightness-110 focus-visible:outline-2 focus-visible:-outline-offset-2"
+                                style={{
+                                  left,
+                                  width,
+                                  borderColor: color,
+                                  backgroundColor: `color-mix(in srgb,${color} 12%,var(--u-surface))`,
+                                }}
+                              >
+                                {width >= 44 && !isGroup(member) && (
+                                  <Icon
+                                    name={kindIcon(selectionKind(member))}
+                                    size={12}
+                                  />
+                                )}
+                                <span className="truncate">
+                                  {width < 44
+                                    ? sources.indexOf(key) + 1
+                                    : label(member)}
+                                </span>
+                                {toggle && width >= 44 && (
+                                  <Icon name="fold" size={13} />
+                                )}
+                              </button>
+                            );
+                          },
+                        )}
                       </div>
                     )}
                     {!overview &&
@@ -642,6 +678,7 @@ function Calendar({
                           <div className="empty-column absolute inset-0 flex flex-col items-center justify-center gap-3 p-2.5 text-center text-xs text-u-muted">
                             <span>
                               <DayEmpty
+                                hiddenKeys={hiddenWeek}
                                 schedules={schedules}
                                 day={column.date}
                                 hiddenKinds={hiddenKinds}
@@ -766,7 +803,9 @@ const WeekLessons = memo(function WeekLessons({
       const key = keys.get(block.identity)!;
       const { lesson } = block;
       if (display === 'rail') {
-        const names = orderedMembers(block.members).map(label).join(', ');
+        const names = orderedMembers(block.members)
+          .map((m) => (m.kind === 'lecturer' ? 'Преп. ' + label(m) : label(m)))
+          .join(', ');
         const name = `${names} · ${timeLabel(lesson.start)}–${timeLabel(lesson.end)} · ${lesson.subject}${block.staleMembers.length ? ' · сохранённые данные' : ''} · подробности занятия`;
         return (
           <Popover.Root key={key}>
@@ -794,6 +833,11 @@ const WeekLessons = memo(function WeekLessons({
                         ),
                       }}
                     >
+                      {block.members.some((m) => m.kind === 'lecturer') && (
+                        <span className="flex justify-center text-(--u-category-ink)">
+                          <Icon name="teacher" size={13} />
+                        </span>
+                      )}
                       {block.staleMembers.length > 0 && (
                         <Icon name="clock" size={10} />
                       )}
@@ -804,7 +848,11 @@ const WeekLessons = memo(function WeekLessons({
                 ),
               )}
             </Popover.Trigger>
-            <LessonPreview entry={block} groups={names} />
+            <LessonPreview
+              entry={block}
+              groups={names}
+              parallel={block.parallel}
+            />
           </Popover.Root>
         );
       }

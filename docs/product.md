@@ -170,7 +170,7 @@ spotlight uses categorical fill with dark motifs and no inset edge. In forced
 colors, a double inset marker identifies spotlighted cards and List entries
 independently of the outer focus/popup outline and remote dashed border.
 Short calendar cards reserve space for a side-only marker so it cannot cross text.
-lecturer names retain their full labels without ellipsis and redundant role captions are omitted. Visible kind text/icons also identify them. Parallel bundles
+Lecturer chips match group width and may truncate a long surname. The full label is available in the menu. Visible kind text/icons also identify them. Parallel bundles
 retain their stripe meaning and omit the decorative resource motif. Remote dashes,
 saved clocks and individual spotlight markers remain independent.
 
@@ -183,6 +183,13 @@ in another group's menu shows its cards beside the personal schedule. The remain
 groups use rails. “Свернуть до полосы” closes the second column. This choice is
 local to the open page and does not change order, links or comparison inputs. The personal week and List folding
 preferences persist separately on this device and never enter shared links.
+
+In ordered Week without a platoon, tap a lane header to fold that schedule
+into rails or tap its number to expand. The toolbar can keep the personal,
+highlighted or first schedule open while folding the rest. Schedule menus can
+hide individual lanes, keeping at least one expanded. These overrides last
+until the selection changes or the page closes. Calculations and links keep
+every selected schedule.
 
 In the general ordered Week, the grid pins dates and lane labels during page
 scrolling. Matching group codes can be omitted from single-group cards.

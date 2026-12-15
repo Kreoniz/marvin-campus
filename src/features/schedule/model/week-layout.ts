@@ -8,6 +8,7 @@ import {
 import type { Selection } from '../../../lib/types.ts';
 import {
   SOURCE_INSET,
+  sourceCardWidth,
   sourceLayout,
   type SourceOccurrence,
 } from './source-layout.ts';
@@ -29,7 +30,21 @@ export function weekLayout(
   personalKey?: string,
   phoneWidth?: number,
   companionKey?: string,
+  foldedKeys: readonly string[] = [],
 ): Layout {
+  if (ordered && foldedKeys.length) {
+    const folded = new Set(foldedKeys);
+    const open = selections.filter((s) => !folded.has(scheduleKey(s)));
+    if (open.length && open.length < selections.length)
+      return foldedWeek(
+        blocks,
+        open,
+        selections.filter((s) => folded.has(scheduleKey(s))),
+        start,
+        scale,
+        phoneWidth,
+      );
+  }
   const normal = sourceLayout(blocks, selections, start, scale, ordered);
   const lanes = new Map<number, Lane>();
   if (ordered && selections.length > 1) {
@@ -181,4 +196,88 @@ export function weekLayout(
     return { ...full, width };
   }
   return full;
+}
+
+// Give expanded schedules first claim to shared cards. Keep the allocator's
+// extra columns for collisions, even when the owner is only a narrow rail.
+function foldedWeek(
+  blocks: LessonBlock[],
+  open: Selection[],
+  folded: Selection[],
+  start: number,
+  scale: number,
+  phoneWidth?: number,
+): Layout {
+  const order = [...open, ...folded];
+  const { occurrences } = sourceLayout(blocks, order, start, scale);
+  const columns = new Map<Selection, Set<number>>();
+  for (const { member, column } of occurrences) {
+    const owned = columns.get(member) ?? new Set<number>();
+    owned.add(column);
+    columns.set(member, owned);
+  }
+  // Preserve phone positions while loading. On desktop skip empty bands.
+  function slotsFor(members: Selection[]) {
+    return members.flatMap((member) => {
+      const owned = columns.get(member);
+      const ids = owned
+        ? [...owned].sort((a, b) => a - b)
+        : phoneWidth === undefined
+          ? []
+          : [-1];
+      return ids.map((column) => ({ column, member }));
+    });
+  }
+  const cards = slotsFor(open);
+  const rails = slotsFor(folded);
+  if (!cards.length && !rails.length)
+    return {
+      width: sourceCardWidth(1) + 2 * SOURCE_INSET,
+      lanes: [],
+      occurrences: [],
+    };
+  if (!cards.length) cards.push({ column: -1, member: open[0] });
+  const slots = [...cards, ...rails];
+  const count = cards.length;
+  const pitch = 24;
+  const gap = 4;
+  const inset =
+    SOURCE_INSET + 2 + (slots.length - count) * pitch + gap * (count - 1);
+  const width = Math.max(
+    phoneWidth ?? 0,
+    inset + count * (phoneWidth === undefined ? 144 : 120),
+  );
+  const cardWidth = (width - inset) / count;
+  const byColumn = new Map<number, Lane>();
+  const lanes = slots.map(({ member, column }, i) => {
+    const lane =
+      i < count
+        ? {
+            member,
+            left: SOURCE_INSET + i * (cardWidth + gap),
+            width: cardWidth,
+          }
+        : {
+            member,
+            left: width - 2 - (slots.length - i) * pitch,
+            width: pitch,
+          };
+    if (column >= 0) byColumn.set(column, lane);
+    return lane;
+  });
+  return {
+    width,
+    lanes,
+    occurrences: occurrences.map((entry): WeekItem => {
+      const lane = byColumn.get(entry.column)!;
+      return lane.width === pitch
+        ? {
+            ...entry,
+            ...lane,
+            display: 'rail',
+            rail: { right: width - lane.left - pitch, slots: [entry.member] },
+          }
+        : { ...entry, ...lane, display: 'card' };
+    }),
+  };
 }
