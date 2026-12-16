@@ -91,13 +91,15 @@ Removing the last group keeps the search open and focuses its
 input. The unified search starts empty, without suggestions, and queries the
 official group/lecturer/room categories plus the configured local VUC catalogue.
 Results show compact Г/П/А/В kind markers with full accessible names.
+The field shows outstanding searches and names the last pending category.
 A failed category has its own retry while successful categories remain usable.
 For the same query, results arriving later appear below the displayed rows.
 An exact group match ranks first among results arriving together.
 Its reserved results area keeps the search field still while typing and loading.
 Adding a schedule keeps the same search dialog, query and results open, including
 the first addition from the welcome screen. The row stays in place and shows
-“Добавлено”. Focus returns to the search input; Escape, outside
+“Загрузка пар” until a week is available, then “Добавлено”. An unavailable
+week without a usable snapshot shows “Нет данных”. Focus returns to the search input; Escape, outside
 click or Close dismisses the dialog. The 30-schedule cap disables further additions
 and explains how to make space without closing the dialog.
 Shorthand such as `АБ-101-2` first searches the complete real name. Only after

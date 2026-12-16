@@ -12,6 +12,8 @@ import { Button } from 'unlikely-ui/button';
 import { Combobox } from 'unlikely-ui/combobox';
 import { Dialog } from 'unlikely-ui/dialog';
 import { Field } from 'unlikely-ui/field';
+import { Spinner } from 'unlikely-ui/spinner';
+import { useResourceInspector } from '../../resources/ResourceInspector.tsx';
 import { groupOptions, scheduleOptions } from '../../../lib/queries.ts';
 import { STALE_GRACE, snapshotChangeAt } from '../../../lib/cache-policy.ts';
 import {
@@ -20,7 +22,11 @@ import {
   selectionKind,
   validSelection,
 } from '../../../lib/schedule-ref.ts';
-import type { Selection, ScheduleKind } from '../../../lib/types.ts';
+import type {
+  Selection,
+  ScheduleKind,
+  GroupSchedule,
+} from '../../../lib/types.ts';
 import { selectionLabel } from '../../../lib/subgroups.ts';
 import {
   subgroupSearch,
@@ -61,6 +67,42 @@ const plurals: Record<ScheduleKind, string> = {
   auditorium: 'Аудитории',
   vuc: 'ВУЦ',
 };
+
+const searchTargets: Record<ScheduleKind, string> = {
+  group: 'группы',
+  lecturer: 'преподавателей',
+  auditorium: 'аудитории',
+  vuc: 'взводы ВУЦ',
+};
+
+function ResultAction({
+  added,
+  schedule,
+}: {
+  added: boolean;
+  schedule?: GroupSchedule;
+}) {
+  if (!added) return <Icon name="plus" size={16} />;
+  const pending = schedule?.loading;
+  const failed = schedule?.error && !schedule.snapshot;
+  return (
+    <span
+      role="status"
+      className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-u-ink"
+    >
+      {pending ? (
+        <Spinner
+          label={null}
+          size="sm"
+          className="motion-reduce:animate-none"
+        />
+      ) : (
+        <Icon name={failed ? 'alert' : 'tick'} size={14} />
+      )}
+      {pending ? 'Загрузка пар' : failed ? 'Нет данных' : 'Добавлено'}
+    </span>
+  );
+}
 
 export default function GroupPicker({
   children,
@@ -124,6 +166,7 @@ function ScheduleSearch({
   }, [open, focusScheduleKey]);
   const enabled = open && (vucOnly || term.length >= 2) && term === debounced;
   const selectedKeys = new Set(selected.map(scheduleKey));
+  const { schedules } = useResourceInspector();
   const groups = useQuery({
     ...groupOptions(debounced),
     enabled: enabled && !vucOnly,
@@ -286,15 +329,22 @@ function ScheduleSearch({
       ),
     };
   });
-  const loading =
-    open &&
-    (vucOnly || term.length >= 2) &&
-    (term !== debounced ||
-      (!!subgroupBase && subgroupWeek.isFetching) ||
-      sources.some(
-        ({ query: search }) =>
-          search.isPending && search.fetchStatus !== 'paused',
-      ));
+  // A directory may still be refreshing while its cached matches are usable.
+  const pending = enabled
+    ? sources.filter(({ query }) => query.isFetching)
+    : [];
+  const checkingSubgroup = !!subgroupBase && subgroupWeek.isFetching;
+  const waitingForInput =
+    open && (vucOnly || term.length >= 2) && term !== debounced;
+  const progress = waitingForInput
+    ? 'Ищем расписания…'
+    : checkingSubgroup || pending.some(({ query }) => query === baseGroups)
+      ? 'Проверяем подгруппу…'
+      : pending.length === 1
+        ? `${pending[0].query.isPending ? 'Ищем' : 'Обновляем'} ${searchTargets[pending[0].kind]}…`
+        : pending.length > 0
+          ? `Ищем в ${pending.length} разделах…`
+          : '';
   const issues = !enabled
     ? []
     : sources.flatMap(({ kind, query: search }) => {
@@ -314,14 +364,7 @@ function ScheduleSearch({
               : '');
         return message ? [{ kind, message, query: search }] : [];
       });
-  const status =
-    !vucOnly && term.length < 2
-      ? 'Группа, фамилия, аудитория или взвод — от 2 символов.'
-      : loading
-        ? 'Ищем расписания…'
-        : !visible.length && !issues.length
-          ? 'Ничего не найдено. Попробуй другое название.'
-          : '';
+  const empty = !progress && !visible.length && !issues.length;
   return (
     <Dialog.Content
       showCloseButton={false}
@@ -379,12 +422,6 @@ function ScheduleSearch({
           : 'Найди группу, преподавателя, аудиторию или ВУЦ. Все расписания добавляются в один календарь.'}
       </Dialog.Description>
       <Field.Root className="flex min-h-0 flex-1 flex-col">
-        <Field.Label
-          className="mt-1 mb-1 block text-sm font-semibold"
-          htmlFor={searchId}
-        >
-          {vucOnly ? 'Номер ВУЦ' : 'Что найти'}
-        </Field.Label>
         <Combobox.Root<SearchResult>
           inline
           open
@@ -416,6 +453,34 @@ function ScheduleSearch({
             }
           }}
         >
+          <div className="my-1 flex min-h-5 shrink-0 items-center justify-between gap-2">
+            <Field.Label
+              className="shrink-0 text-sm font-semibold"
+              htmlFor={searchId}
+            >
+              {vucOnly ? 'Номер ВУЦ' : 'Что найти'}
+            </Field.Label>
+            <Combobox.Status
+              className="m-0 flex min-w-0 items-center gap-1.5 p-0 text-xs font-medium text-u-ink"
+              aria-atomic="true"
+            >
+              {!showManagement &&
+                (progress ? (
+                  <>
+                    <Spinner
+                      label={null}
+                      size="sm"
+                      className="shrink-0 motion-reduce:animate-none text-(--u-selection-ink)"
+                    />
+                    <span>{progress}</span>
+                  </>
+                ) : issues.length ? (
+                  'Поиск неполный'
+                ) : visible.length ? (
+                  `Найдено · ${visible.length}`
+                ) : null)}
+            </Combobox.Status>
+          </div>
           <div className="relative shrink-0">
             <span className="pointer-events-none absolute inset-y-0 left-3 z-1 flex items-center text-u-muted">
               <Icon name="search" />
@@ -496,8 +561,15 @@ function ScheduleSearch({
               )}
             </section>
           )}
+          {!showManagement && empty && (
+            <Combobox.Empty className="mx-2 mt-3 text-sm text-u-muted">
+              {!vucOnly && term.length < 2
+                ? 'Введи хотя бы 2 символа.'
+                : 'Ничего не найдено. Попробуй другое название.'}
+            </Combobox.Empty>
+          )}
           <div
-            className={`mt-2 min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden ${showManagement ? 'hidden' : 'grid'}`}
+            className={`mt-2 min-h-0 flex-1 ${visible.length ? 'grid-rows-[minmax(0,1fr)_auto]' : 'grid-rows-[0_minmax(0,1fr)]'} overflow-hidden ${showManagement ? 'hidden' : 'grid'}`}
           >
             <Combobox.List
               ref={(node) => {
@@ -507,7 +579,11 @@ function ScheduleSearch({
             >
               {(result: SearchResult) => {
                 const { selection, saved } = result;
-                const added = selectedKeys.has(scheduleKey(selection));
+                const key = scheduleKey(selection);
+                const added = selectedKeys.has(key);
+                const schedule = added
+                  ? schedules.find((row) => scheduleKey(row.selection) === key)
+                  : undefined;
                 const kind = kindLabel(selectionKind(selection));
                 const description = [
                   selection.description,
@@ -518,7 +594,7 @@ function ScheduleSearch({
                 return (
                   <Combobox.Item
                     className="min-h-12 border-b border-u-line-soft px-2 py-2 [&>span:first-child]:w-full"
-                    key={scheduleKey(selection)}
+                    key={key}
                     value={result}
                     disabled={added || selected.length >= 30}
                   >
@@ -541,22 +617,18 @@ function ScheduleSearch({
                           </small>
                         )}
                       </span>
-                      <span className="inline-flex w-17 shrink-0 items-center justify-end">
-                        {added ? (
-                          <span className="text-xs text-u-muted">
-                            Добавлено
-                          </span>
-                        ) : (
-                          <Icon name="plus" size={16} />
-                        )}
+                      <span className="inline-flex w-24 shrink-0 items-center justify-end">
+                        <ResultAction added={added} schedule={schedule} />
                       </span>
                     </span>
                   </Combobox.Item>
                 );
               }}
             </Combobox.List>
-            <Combobox.Status className="m-0 max-h-28 overflow-y-auto p-0 pt-2 text-[13px] leading-4.5 text-u-muted">
-              {status}
+            <div
+              className="m-0 max-h-28 overflow-y-auto p-0 text-[13px] leading-4.5 text-u-muted"
+              role="status"
+            >
               {issues.map(({ kind, message, query: search }) => (
                 <span key={kind} className="mt-1 block">
                   {plurals[kind]}: {message}{' '}
@@ -572,13 +644,8 @@ function ScheduleSearch({
                   </button>
                 </span>
               ))}
-            </Combobox.Status>
+            </div>
           </div>
-          <Combobox.Empty className="sr-only">
-            {!loading && !issues.length && term.length >= 2
-              ? 'Нет подходящих расписаний'
-              : null}
-          </Combobox.Empty>
         </Combobox.Root>
         <span className="sr-only" role="status">
           {announcement}
