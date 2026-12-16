@@ -1,6 +1,7 @@
 import type { LaneAction } from '../../comparison/model/use-week-lanes.ts';
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -104,7 +105,26 @@ export default function GroupStrip(props: Props) {
   const label = scheduleLabels(schedules);
   const scroller = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
-  latest.current = props;
+  const hidden = groups.filter(
+    (group) => laneAction(scheduleKey(group))?.hidden,
+  );
+  const visible = hidden.length
+    ? groups.filter((group) => !hidden.includes(group))
+    : groups;
+  function reorderVisible(next: Selection[]) {
+    if (
+      next.length !== visible.length ||
+      next.some(
+        (item) => !visible.some((g) => scheduleKey(g) === scheduleKey(item)),
+      )
+    )
+      return;
+    let index = 0;
+    onReorder(
+      groups.map((group) => (hidden.includes(group) ? group : next[index++])),
+    );
+  }
+  latest.current = { ...props, groups: visible, onReorder: reorderVisible };
   const [preview, setPreview] = useState<Selection[]>();
   const previewRef = useRef<Selection[] | undefined>(undefined);
   const [drag, setDrag] = useState<Drag>();
@@ -114,7 +134,33 @@ export default function GroupStrip(props: Props) {
   const frame = useRef(0);
   const suppressClick = useRef(false);
   const [announcement, setAnnouncement] = useState('');
-  const shown = preview ?? groups;
+  const shown = [...(preview ?? visible), ...hidden];
+  const positions = useRef(new Map<string, number>());
+  const order = shown.map(scheduleKey).join(',');
+  useLayoutEffect(() => {
+    const next = new Map<string, number>();
+    const animate =
+      !dragRef.current &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const chip of scroller.current?.querySelectorAll<HTMLElement>(
+      '[data-group-id]',
+    ) ?? []) {
+      const id = chip.dataset.groupId!;
+      const left = chip.offsetLeft;
+      const previous = positions.current.get(id);
+      next.set(id, left);
+      if (animate && previous !== undefined && previous !== left) {
+        chip.animate(
+          [
+            { transform: 'translateX(' + (previous - left) + 'px)' },
+            { transform: 'none' },
+          ],
+          { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' },
+        );
+      }
+    }
+    positions.current = next;
+  }, [order]);
   function focus(id: string, reveal = false) {
     requestAnimationFrame(() => {
       Array.from(
@@ -132,7 +178,8 @@ export default function GroupStrip(props: Props) {
     button: HTMLButtonElement,
   ) {
     if (
-      groups.length < 2 ||
+      visible.length < 2 ||
+      hidden.includes(group) ||
       event.button !== 0 ||
       !event.isPrimary ||
       event.pointerType === 'touch'
@@ -157,7 +204,9 @@ export default function GroupStrip(props: Props) {
       const x =
         last.current.x - root.getBoundingClientRect().left + root.scrollLeft;
       const others = Array.from(
-        root.querySelectorAll<HTMLElement>('.group-chip'),
+        root.querySelectorAll<HTMLElement>(
+          '.group-chip:not([data-week-hidden])',
+        ),
       ).filter((el) => el.dataset.groupId !== scheduleKey(p.group));
       const target = others.filter(
         (el) => x > el.offsetLeft + el.offsetWidth / 2,
@@ -276,14 +325,16 @@ export default function GroupStrip(props: Props) {
     if (!event.altKey || !['ArrowLeft', 'ArrowRight'].includes(event.key))
       return;
     event.preventDefault();
-    const from = groups.findIndex((g) => scheduleKey(g) === scheduleKey(group));
+    const from = visible.findIndex(
+      (g) => scheduleKey(g) === scheduleKey(group),
+    );
     const target = from + (event.key === 'ArrowLeft' ? -1 : 1);
-    if (target < 0 || target >= groups.length) return;
-    const next = groups.slice();
+    if (from < 0 || target < 0 || target >= visible.length) return;
+    const next = visible.slice();
     next.splice(from, 1);
     next.splice(target, 0, group);
     const control = event.currentTarget;
-    onReorder(next);
+    reorderVisible(next);
     setAnnouncement(
       `${label(group)}: позиция ${target + 1} из ${next.length}.`,
     );
@@ -318,8 +369,7 @@ export default function GroupStrip(props: Props) {
               : 'Расписание недоступно. Расписание исключено из расчёта.'
             : '';
     const lane = laneAction(scheduleKey(group));
-    const cardsHidden =
-      hiddenKinds.includes(selectionKind(group)) || lane?.hidden;
+    const cardsHidden = hiddenKinds.includes(selectionKind(group));
     const subgroups = mergeSubgroups(
       isGroup(group) ? (subgroupCatalog[group.id] ?? []) : [],
       loaded?.snapshot?.data.subgroups ?? [],
@@ -353,7 +403,9 @@ export default function GroupStrip(props: Props) {
         inert={ghost || undefined}
         data-comparison-excluded={issue || undefined}
         data-kind={selectionKind(group)}
-        data-hidden-kind={cardsHidden ? '' : undefined}
+        data-hidden-kind={cardsHidden || lane?.hidden ? '' : undefined}
+        data-week-hidden={lane?.hidden ? '' : undefined}
+        data-week-toggle={lane ? '' : undefined}
         title={issueText || undefined}
         style={{
           ...chipStyle(colors[scheduleKey(group)] ?? 0),
@@ -369,6 +421,25 @@ export default function GroupStrip(props: Props) {
             : {}),
         }}
       >
+        {lane && (
+          <button
+            type="button"
+            disabled={!lane.toggleHidden}
+            aria-label={
+              (lane.hidden ? 'Показать на неделе ' : 'Скрыть на неделе ') +
+              label(group)
+            }
+            title={
+              lane.hidden
+                ? 'Вернуть в сетку'
+                : 'Скрыть в сетке, оставить в сравнении'
+            }
+            className="relative grid h-11 w-8 shrink-0 cursor-pointer place-items-center border-r border-current/20 bg-transparent text-inherit hover:bg-black/10 focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-default disabled:opacity-40"
+            onClick={lane.toggleHidden}
+          >
+            <Icon name={lane.hidden ? 'hidden' : 'visible'} size={15} />
+          </button>
+        )}
         {isGroup(group) ? (
           <SubgroupPicker
             lane={lane}

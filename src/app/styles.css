@@ -82,6 +82,7 @@
   color: var(--u-ink);
   box-shadow: inset 3px 0 var(--chip);
 }
+.lesson-card.resource-lecturer,
 .resource-auditorium {
   box-shadow:
     inset 0 0 0 1px var(--chip),
@@ -660,40 +661,32 @@
   padding-block: 1px;
 }
 .lecturer-line {
-  background: var(--chip);
-  color: var(--u-category-ink);
-  border-left: 3px solid var(--chip);
-  padding: 2px 4px;
-  margin-inline: -4px;
-  line-height: 13px;
-  text-shadow: none;
-}
-@container (width < 135px) {
-  .lecturer-line svg:first-child {
-    display: none;
-  }
+  line-height: 14px;
 }
 .lecturer-line svg {
   flex-shrink: 0;
 }
 .lecturer-line[data-selected] {
-  border-color: currentColor;
+  text-decoration: underline;
 }
 .resource-chip.resource-lecturer button {
   padding-inline: 4px;
   -webkit-text-stroke: 0;
 }
-.resource-chip.resource-lecturer::before,
-.lesson-card.resource-lecturer:has(.lecturer-line)::before {
+.resource-chip.resource-lecturer::before {
   display: none;
 }
 .group-chip[data-hidden-kind] {
   opacity: 0.68;
 }
-@container (height < 36px) {
-  .lecturer-line {
-    margin-inline: -2px;
-    padding-block: 0;
+.toolbar .group-chip[data-week-toggle] {
+  width: 118px;
+  min-width: 118px;
+  max-width: 118px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .group-chip[data-week-toggle] {
+    transition: opacity 180ms ease;
   }
 }
 .week-grid .lesson-card,

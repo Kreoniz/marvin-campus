@@ -447,7 +447,7 @@ export default function LessonCard({
           render={<button type="button" aria-label={accessibleLabel} />}
           style={
             {
-              ...chipStyle(primaryMember, true),
+              ...chipStyle(lecturer ?? primaryMember, true),
               ...(block.parallel
                 ? {
                     '--lesson-stripe-base':
@@ -464,8 +464,8 @@ export default function LessonCard({
             } as CSSProperties
           }
           data-week-card={weekCard ? '' : undefined}
-          data-resource-kind={resourceKind}
-          className={`lesson-card relative flex size-full cursor-pointer flex-col items-stretch justify-start gap-0.5 overflow-hidden rounded-(--u-radius) ${compact ? 'p-1' : 'p-[5px]'} [@container(height<36px)]:px-[3px] [@container(height<36px)]:py-0 text-left text-[11px] leading-[1.2] motion-safe:transition-[background-color,border-color,color,--lesson-stripe-base,--lesson-stripe-accent] motion-safe:duration-300 motion-safe:ease-out hover:shadow-[0_0_0_1px_var(--u-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--u-ink) ${resourceSurface && !block.parallel ? `resource-card resource-${resourceKind} bg-u-surface text-u-ink` : `${background} ${dimmed || shared || allSaved ? 'text-u-ink' : 'text-[#142016]'}`} ${border} ${remote ? 'remote-lesson border-2 border-dashed' : 'border'} ${shared ? 'shared-card' : ''} ${block.parallel ? 'parallel-card' : ''} ${allSaved ? 'saved-card' : ''}`}
+          data-resource-kind={lecturer ? 'lecturer' : resourceKind}
+          className={`lesson-card relative flex size-full cursor-pointer flex-col items-stretch justify-start gap-0.5 overflow-hidden rounded-(--u-radius) ${compact ? 'p-1' : 'p-[5px]'} [@container(height<36px)]:px-[3px] [@container(height<36px)]:py-0 text-left text-[11px] leading-[1.2] motion-safe:transition-[background-color,border-color,color,--lesson-stripe-base,--lesson-stripe-accent] motion-safe:duration-300 motion-safe:ease-out hover:shadow-[0_0_0_1px_var(--u-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--u-ink) ${(resourceSurface || lecturer) && !block.parallel ? `resource-card resource-${lecturer ? 'lecturer' : resourceKind} bg-u-surface text-u-ink` : `${background} ${dimmed || shared || allSaved ? 'text-u-ink' : 'text-[#142016]'}`} ${border} ${remote ? 'remote-lesson border-2 border-dashed' : 'border'} ${shared ? 'shared-card' : ''} ${block.parallel ? 'parallel-card' : ''} ${allSaved ? 'saved-card' : ''}`}
           onClick={() => {
             setHovering(false);
             track('lesson_opened', { remote: lesson.remote });
@@ -493,7 +493,6 @@ export default function LessonCard({
                 className="lecturer-line relative flex min-w-0 shrink-0 items-center gap-1 font-bold"
               >
                 <Icon name="teacher" size={13} />
-                <span className="shrink-0 text-[10px]">Преп.</span>
                 <span className="min-w-0 truncate">{lecturer.label}</span>
                 {extra > 0 && <span className="shrink-0">+{extra}</span>}
                 {saved && <Icon name="clock" size={11} />}
@@ -508,7 +507,11 @@ export default function LessonCard({
                 <strong className="max-w-[52%] truncate text-[11px]">
                   {place}
                 </strong>
-                <span className="shrink-0 text-[9px]">{badges[0]?.label}</span>
+                {badges[0] && (
+                  <span className="shrink-0 rounded-[3px] border border-current/60 px-0.5 text-[9px]">
+                    {badges[0].label}
+                  </span>
+                )}
               </span>
             </>
           ) : weekCard ? (
