@@ -3,7 +3,30 @@
 Deployment remains manual by the owner's choice. GitHub CI validates the
 repository. The existing admin SSH connection runs the installed receiver.
 
-## Current release 0.8.1 — 2026-12-15
+## Current release 0.9.0 — 2026-12-16
+
+[Campus 0.9.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.9.0)
+was activated at `2026-12-16T02:59:32Z` from revision
+`6b0ef7dd4bc030927a1d65d9424cf5026f0b4cc7`. The image config ID is
+`sha256:1a6b37583cc4e7f39ec8d0b3284aac0b238c7b0e45f5f6832257c40099181bdd`.
+The published archive SHA-256 is
+`1810fe147afe6b42e8fc0430b03742a4b1ff09fd535d301f0e28e22c3664ec2e`.
+
+[GitHub CI](https://github.com/Kreoniz/marvin-campus/actions/runs/49705887795)
+passed for the release revision. Both the isolated container and public site
+passed all 37 file hashes, three shell routes and API health checks. One live
+VUC date matched all six lessons from its weekly response. MCP returned 401
+without credentials. All 108 legacy comparisons were preserved. The SQLite
+backup passed quick_check, the previous image was verified and only the
+image selection changed in the environment.
+
+Chromium exercised the personal agenda, comparing schedules with another
+group, lecturer cards and hiding and restoring a lane at 390 and 1360 px.
+The single-platoon list fetched only the two dates visited. With two 0.8.1
+tabs open, the update waited without interrupting search. After both tabs
+closed, 0.9.0 opened offline with a saved schedule and release notes.
+
+## Previous release 0.8.1 — 2026-12-15
 
 [Campus 0.8.1](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.8.1)
 was activated at `2026-12-15T15:04:52Z` from revision
