@@ -21,6 +21,10 @@ test('view preference is separate per workspace and tolerates invalid or blocked
   rememberScheduleView(true, 'day');
   assert.equal(savedScheduleView(false), 'list');
   assert.equal(savedScheduleView(true), 'day');
+  rememberScheduleView(false, 'mine');
+  assert.equal(savedScheduleView(false), 'mine');
+  values.set('campus-vuc-view', 'mine');
+  assert.equal(savedScheduleView(true), undefined);
   values.set('campus-view', 'grid');
   assert.equal(savedScheduleView(false), undefined);
   Object.defineProperty(globalThis, 'localStorage', {

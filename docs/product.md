@@ -38,9 +38,13 @@ but cannot establish a complete comparison when subgroup lessons exist and the
 response does not verify that ID.
 
 The general calendar opens in Week on phones and desktop. The VUC page starts
-with List on compact screens and Day on desktop. Both open lesson details
-on demand. Three labelled 44×44 px header controls
-switch between the Day grid, Week and List at every viewport. The chosen view
+with List on both. The header offers Day, Week and List. With academic groups,
+“Моя неделя” shows a personal agenda from the selected date through Sunday.
+A single group is implicit. Multiple groups require a personal choice.
+The comparison button includes one other group's lessons and shows joint
+presence only with complete data for the two. The last companion is remembered
+locally. The choice of these two rows does not alter the full selection.
+The chosen view
 survives resizing, selection changes and restart as a validated local preference,
 separately for the general calendar and VUC. The header's “Ещё” button
 opens display settings, theme and help.
@@ -177,7 +181,7 @@ retain their stripe meaning and omit the decorative resource motif. Remote dashe
 saved clocks and individual spotlight markers remain independent.
 
 Week opens with full cards by default. With two to five groups, ordered
-lanes and a chosen personal group, even with active spotlights, “Моя неделя” switches to
+lanes and a chosen personal group, even with active spotlights, “Свернуть остальные” switches to
 one rail per other group in selection order. Pressing a rail opens lesson
 details in place, keeping the date and scroll position. “Оба расписания” or
 “Все расписания” restores all cards. With three to five groups, “Показать рядом с моей”
@@ -188,8 +192,10 @@ preferences persist separately on this device and never enter shared links.
 
 In ordered Week without a platoon, tap a lane header to fold that schedule
 into rails or tap its number to expand. The toolbar can keep the personal,
-highlighted or first schedule open while folding the rest. Schedule menus can
-hide individual lanes, keeping at least one expanded. These overrides last
+highlighted or first schedule open while folding the rest. The eye button or
+schedule menu hides one lane at a time, keeping at least one expanded.
+Hidden chips move to the end of the strip. Showing a lane restores its position.
+The strip respects reduced motion. These overrides last
 until the selection changes or the page closes. Calculations and links keep
 every selected schedule.
 
@@ -402,7 +408,7 @@ selection-chip text. VUC chips show the compact source label without a shield
 or repeated “взвод” caption and keep the same 44px height.
 
 The dedicated `/vuc` page compares VUC sources only, using the same calendar,
-list, scope and data-status components with a separate saved selected set. Opening an explicit VUC link is a temporary view: only a subsequent selection edit adopts that set as the saved VUC workspace. The first catalogue addition opens the existing picker and keeps choosing available. A compact VUC link shares the existing date row; the empty main welcome also links to the page.
+list, scope and data-status components with a separate saved selected set. Opening an explicit VUC link is a temporary view: only a subsequent selection edit adopts that set as the saved VUC workspace. The first catalogue addition opens the timetable. The search button can add more platoons. A single platoon in List or Day offers its covered dates and loads the selected date only. A compact VUC link shares the existing date row; the empty main welcome also links to the page.
 The general calendar still accepts mixed VUC selections. Military-preparation
 lesson details can preview one personally chosen VUC schedule for the same date;
 this preference does not join a comparison or infer a group-to-platoon mapping.
@@ -423,6 +429,6 @@ Where selected VUC sources share the same compact platoon name, navigation, mana
 
 The VUC page puts its calendar before results and the compact document download. Day and Week use page scrolling vertically and keep horizontal scrolling for tracks. Rendered time scales start at 09:00 by default and end after the latest known event; actual earlier or later times remain visible. Week's unknown date retains a 09:00–18:00 scale without implying empty coverage. Day without a rendered lesson or meaningful enabled overlay uses the compact unknown-data notice instead.
 
-A selected lecturer or room uses a full categorical fill in every view, preserving the diagonal kind pattern and readable text. Other resource cards remain neutral. Hover colors transition over 150ms unless reduced motion is requested. Amber presence brackets reserve a gutter clear of card borders and their hover/focus outlines. Date controls center their label; header action targets stay at least 44px while their gaps remain compact. The footer source link has no extra separator.
+Lecturer and room cards use a tinted surface and a diagonal kind pattern. A lecturer card keeps the cap icon with the name, including on shared lessons. Other resource cards remain neutral. Hover colors transition over 150ms unless reduced motion is requested. Amber presence brackets reserve a gutter clear of card borders and their hover/focus outlines. Date controls center their label; header action targets stay at least 44px while their gaps remain compact. The footer source link has no extra separator.
 
 Vim shortcuts are enabled by default and can be disabled persistently in Display settings. Physical keys work with Russian layouts: h/l change day, Shift+h/l move seven days, j/k scroll, gg/Shift+g reach the calendar edges, t selects today, / opens schedule search, 1/2/3 select Day/Week/List and ? opens help. These commands ignore editable fields, composition and visible dialogs/popovers; existing scoped Arrow/Home/End/Page commands remain available.

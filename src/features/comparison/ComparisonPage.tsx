@@ -27,15 +27,18 @@ import ComparisonSummary from './ui/ComparisonSummary.tsx';
 import Icon from '../../shared/ui/Icon.tsx';
 import DisplaySettings from './ui/DisplaySettings.tsx';
 import type { CalendarLayers } from '../schedule/ui/ComparisonHighlights.tsx';
+import PersonalWeek from '../schedule/ui/PersonalWeek.tsx';
 import DayAgenda from '../schedule/ui/DayAgenda.tsx';
 import type { ScheduleKind, Selection } from '../../lib/types.ts';
 import {
+  isGroup,
   supportsPersonalView,
   scheduleKey,
   selectionKind,
 } from '../../lib/schedule-ref.ts';
 import HelpDialog from '../../app/ui/HelpDialog.tsx';
 import VucSources from '../resources/VucSources.tsx';
+import VucDayNav from '../resources/VucDayNav.tsx';
 import VucCatalogue from '../resources/VucCatalogue.tsx';
 import { nearestVucDate } from '../../lib/vuc-navigation.ts';
 import { savedSpotlights, rememberSpotlights } from '../../lib/spotlights.ts';
@@ -85,20 +88,22 @@ export default function ComparisonPage({
     },
     [manager],
   );
+  const [preferredView, setScheduleView] = useState<ScheduleView>(
+    () => savedScheduleView(vucOnly) ?? (vucOnly ? 'list' : 'week'),
+  );
   const { view, links, source, colors, subgroupCatalog } = useComparison(
     notify,
     vucOnly,
+    preferredView !== 'week',
   );
   const pwa = usePwa();
   const [theme, setTheme] = useState<Appearance>(
     document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
   );
   const [mobile, setMobile] = useState(() => matchMedia(compactQuery).matches);
-  const [scheduleView, setScheduleView] = useState<ScheduleView>(
-    () =>
-      savedScheduleView(vucOnly) ??
-      (!vucOnly ? 'week' : mobile ? 'list' : 'day'),
-  );
+  const canReadPersonal = !vucOnly && view.groups.some(isGroup);
+  const scheduleView =
+    preferredView === 'mine' && !canReadPersonal ? 'week' : preferredView;
   const [dayReveal, setDayReveal] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
   const [personalWeek, setPersonalWeek] = useDisplayFlag(
@@ -231,12 +236,14 @@ export default function ComparisonPage({
         );
         return;
       }
+      if (scheduleView === 'mine' && !isGroup(selection))
+        setScheduleView('week');
       view.addSchedule(
         selection,
         !view.groups.length ? nearestVucDate(selection, view.day) : undefined,
       );
     },
-    [view, notify],
+    [view, notify, scheduleView],
   );
   function fromSearch(action: () => void) {
     searchMutation.current = true;
@@ -362,6 +369,9 @@ export default function ComparisonPage({
     return () => window.removeEventListener('keydown', navigate);
   }, [view, links]);
 
+  const readingMine = scheduleView === 'mine' && !links.opening;
+  const platoonDay =
+    vucOnly && scheduleView !== 'week' && groups.length === 1 && !links.opening;
   const beside =
     !mobile && scheduleView === 'list' && !!mySchedule && groups.length > 2;
   const summary = (
@@ -400,6 +410,7 @@ export default function ComparisonPage({
             viewControl={
               (groups.length > 0 || links.opening) && (
                 <ScheduleViewPicker
+                  personal={canReadPersonal}
                   value={scheduleView}
                   onChange={selectFormat}
                   disabled={links.opening}
@@ -489,82 +500,116 @@ export default function ComparisonPage({
                     onRemove={(key) => fromSearch(() => view.remove(key))}
                     focusScheduleKey={orderFocus}
                   >
-                    <ComparisonToolbar
-                      showAll={lanes.active ? !lanes.compact : undefined}
-                      personalToggle={canFocusWeek}
-                      laneAction={lanes.action}
-                      companionKey={lanes.focus ? companionKey : undefined}
-                      onCompare={
-                        canFocusWeek && groups.length > 2
-                          ? (key) => {
-                              lanes.reset();
-                              setCompanion(
-                                lanes.focus && key === companionKey ? '' : key,
-                              );
-                              setPersonalWeek(true);
-                            }
-                          : undefined
-                      }
-                      onToggleAll={() => {
-                        if (lanes.compact || canFocusWeek) {
-                          lanes.reset();
-                          setPersonalWeek(!lanes.compact);
-                          if (lanes.compact) setCompanion('');
-                        } else {
-                          lanes.collapse(
-                            groups.some(
-                              (g) =>
-                                scheduleKey(g) === personalGroup &&
-                                !hiddenKinds.includes(selectionKind(g)),
-                            )
-                              ? personalGroup
-                              : spotlightIds[0],
-                          );
+                    {readingMine ? (
+                      <PersonalWeek
+                        view={view}
+                        schedules={source.schedules}
+                        colors={colors}
+                        subgroupCatalog={subgroupCatalog}
+                        personalGroup={personalGroup}
+                        onPersonal={togglePersonalGroup}
+                        onToday={selectToday}
+                        onSearch={() => {
+                          setOrderFocus('');
+                          setOrderOpen(true);
+                        }}
+                        search={
+                          <GroupPickerTrigger
+                            buttonRef={addGroupRef}
+                            onClick={() => setOrderFocus('')}
+                          />
                         }
-                      }}
-                      view={view}
-                      schedules={source.schedules}
-                      hiddenKinds={hiddenKinds}
-                      subgroupCatalog={subgroupCatalog}
-                      colors={colors}
-                      opening={links.opening}
-                      personalGroup={personalGroup}
-                      onPersonalGroup={togglePersonalGroup}
-                      onOrder={(id) => {
-                        setOrderFocus(id);
-                        setOrderOpen(true);
-                      }}
-                      onReveal={
-                        scheduleView === 'day'
-                          ? (key) => dayCalendarRef.current?.revealSchedule(key)
-                          : undefined
-                      }
-                      spotlightIds={spotlightIds}
-                      onRemove={view.remove}
-                      onClearSpotlights={() => setSpotlightGroupIds([])}
-                      hasSpotlights={spotlightGroupIds.length > 0}
-                      onSpotlight={(id) =>
-                        setSpotlightGroupIds((current) =>
-                          current.includes(id)
-                            ? current.filter((value) => value !== id)
-                            : [...current, id],
-                        )
-                      }
-                      addGroupRef={addGroupRef}
-                      onGroups={() => setOrderFocus('')}
-                      onToday={selectToday}
-                    />
-                    {groups.length || links.opening ? (
+                      />
+                    ) : (
+                      <ComparisonToolbar
+                        singlePlatoon={platoonDay}
+                        showAll={lanes.active ? !lanes.compact : undefined}
+                        personalToggle={canFocusWeek}
+                        laneAction={lanes.action}
+                        companionKey={lanes.focus ? companionKey : undefined}
+                        onCompare={
+                          canFocusWeek && groups.length > 2
+                            ? (key) => {
+                                lanes.reset();
+                                setCompanion(
+                                  lanes.focus && key === companionKey
+                                    ? ''
+                                    : key,
+                                );
+                                setPersonalWeek(true);
+                              }
+                            : undefined
+                        }
+                        onToggleAll={() => {
+                          if (lanes.compact || canFocusWeek) {
+                            lanes.reset();
+                            setPersonalWeek(!lanes.compact);
+                            if (lanes.compact) setCompanion('');
+                          } else {
+                            lanes.collapse(
+                              groups.some(
+                                (g) =>
+                                  scheduleKey(g) === personalGroup &&
+                                  !hiddenKinds.includes(selectionKind(g)),
+                              )
+                                ? personalGroup
+                                : spotlightIds[0],
+                            );
+                          }
+                        }}
+                        view={view}
+                        schedules={source.schedules}
+                        hiddenKinds={hiddenKinds}
+                        subgroupCatalog={subgroupCatalog}
+                        colors={colors}
+                        opening={links.opening}
+                        personalGroup={personalGroup}
+                        onPersonalGroup={togglePersonalGroup}
+                        onOrder={(id) => {
+                          setOrderFocus(id);
+                          setOrderOpen(true);
+                        }}
+                        onReveal={
+                          scheduleView === 'day'
+                            ? (key) =>
+                                dayCalendarRef.current?.revealSchedule(key)
+                            : undefined
+                        }
+                        spotlightIds={spotlightIds}
+                        onRemove={view.remove}
+                        onClearSpotlights={() => setSpotlightGroupIds([])}
+                        hasSpotlights={spotlightGroupIds.length > 0}
+                        onSpotlight={(id) =>
+                          setSpotlightGroupIds((current) =>
+                            current.includes(id)
+                              ? current.filter((value) => value !== id)
+                              : [...current, id],
+                          )
+                        }
+                        addGroupRef={addGroupRef}
+                        onGroups={() => setOrderFocus('')}
+                        onToday={selectToday}
+                      />
+                    )}
+                    {readingMine ? null : groups.length || links.opening ? (
                       <>
-                        {(mobile || scheduleView !== 'week') && (
-                          <MobileDayNav
-                            vucOnly={vucOnly}
+                        {platoonDay ? (
+                          <VucDayNav
                             view={view}
-                            opening={links.opening}
-                            showWeekControls={mobile}
-                            showDays={scheduleView !== 'week'}
+                            row={source.schedules[0]}
                             onToday={selectToday}
                           />
+                        ) : (
+                          (mobile || scheduleView !== 'week') && (
+                            <MobileDayNav
+                              vucOnly={vucOnly}
+                              view={view}
+                              opening={links.opening}
+                              showWeekControls={mobile}
+                              showDays={scheduleView !== 'week'}
+                              onToday={selectToday}
+                            />
+                          )
                         )}
                         {!mobile && !vucOnly && (
                           <ComparisonStatus
@@ -676,7 +721,7 @@ export default function ComparisonPage({
                             </Button>
                           </div>
                         )}
-                        {!beside && summary}
+                        {!beside && !platoonDay && summary}
                         <VucSources schedules={source.schedules} />
                         {(mobile || vucOnly) && (
                           <ComparisonStatus
@@ -692,7 +737,6 @@ export default function ComparisonPage({
                         onAdd={(selection) => {
                           addSchedule(selection);
                           setOrderFocus('');
-                          setOrderOpen(true);
                         }}
                       />
                     ) : (

@@ -22,6 +22,7 @@ interface Props {
   personalToggle: boolean;
   laneAction: (key: string) => LaneAction | undefined;
   onToggleAll: () => void;
+  singlePlatoon?: boolean;
   view: ComparisonView;
   schedules: GroupSchedule[];
   hiddenKinds?: ScheduleKind[];
@@ -48,6 +49,7 @@ export default function ComparisonToolbar({
   personalToggle,
   laneAction,
   onToggleAll,
+  singlePlatoon,
   view,
   schedules,
   hiddenKinds = [],
@@ -72,7 +74,7 @@ export default function ComparisonToolbar({
   const [weekOpen, setWeekOpen] = useState(false);
   const toggleLabel = showAll
     ? personalToggle
-      ? 'Моя неделя'
+      ? 'Свернуть остальные'
       : 'Свернуть'
     : schedules.length === 2
       ? 'Оба расписания'
@@ -80,7 +82,7 @@ export default function ComparisonToolbar({
   const toggleAction =
     showAll && !personalToggle
       ? 'Свернуть остальные расписания в полоски'
-      : `Показать ${showAll ? 'мою неделю' : toggleLabel.toLowerCase()}`;
+      : `Показать ${showAll ? 'мою группу и полоски' : toggleLabel.toLowerCase()}`;
   function selectDate(value: string) {
     if (value === omskToday()) onToday();
     else view.selectDate(value);
@@ -147,7 +149,10 @@ export default function ComparisonToolbar({
           )}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-[11px] min-[1100px]:shrink-0 max-[1100px]:w-full max-[1100px]:justify-between compact:hidden">
+      <div
+        hidden={singlePlatoon}
+        className="[&[hidden]]:hidden flex flex-wrap items-center gap-[11px] min-[1100px]:shrink-0 max-[1100px]:w-full max-[1100px]:justify-between compact:hidden"
+      >
         <div className="flex items-center gap-px" data-schedule-week>
           <Button
             variant="ghost"

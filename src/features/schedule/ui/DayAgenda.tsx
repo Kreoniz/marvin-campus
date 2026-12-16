@@ -41,7 +41,7 @@ import { isMilitaryPreparation, lessonKind } from '../../../lib/lesson-kind.ts';
 import { personalLessons } from '../../../lib/current-lesson.ts';
 import { useMinuteClock } from '../../../lib/use-minute-clock.ts';
 
-function MilitaryAgenda({ date }: { date: string }) {
+export function MilitaryAgenda({ date }: { date: string }) {
   const [visited, setVisited] = useState(false);
   return (
     <>

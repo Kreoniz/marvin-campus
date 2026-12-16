@@ -75,7 +75,7 @@ test('unknown events, arbitrary text and invalid values cannot enter analytics',
 });
 
 test('mobile view events accept only the supported reading formats', () => {
-  for (const view of ['day', 'week', 'list'])
+  for (const view of ['day', 'week', 'list', 'mine'])
     assert.deepEqual(
       analyticsData('mobile_view_changed', { view, date: '2026-10-19' }),
       { view },

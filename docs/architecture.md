@@ -52,7 +52,7 @@
   deadlines and the same typed persistent worker cache as group and VUC weeks.
 - `internal/vuc` and `scripts/import-vuc.py`: bounded configured document datasets
   and a local importer. The API exposes a typed platoon catalogue and requested
-  weeks with per-platoon covered/unresolved dates and source evidence; it accepts
+  weeks or single dates with per-platoon covered/unresolved dates and source evidence; it accepts
   no public uploads or request-controlled filesystem paths. Optional configured
   originals are hash-verified at startup and served as the unchanged PDF/DOCX bytes
   by canonical VUC ID; availability is independent of date coverage.
@@ -103,8 +103,9 @@
   usable cohort geometry, unless deliberate scrolling cancels them. Repeated
   Today reveals without writing duplicate date history. All calendars use page
   vertical scrolling, horizontal navigation and focus reveal clearing the rail.
-  General calendars default to Week. VUC defaults to List on compact screens
-  and Day on desktop. Day/List keep the seven-day strip.
+  General calendars default to Week. VUC defaults to List on all screens.
+  The personal agenda uses the group snapshots and shared event identity
+  from the general calendar. Selecting a friend only changes the agenda rows.
   On compact general Week, `WeekOverview` draws all dates from the same
   canonical placements as the grid. The selected date mounts immediately.
   IntersectionObserver prepares nearby columns once per week. Date headings
@@ -203,7 +204,10 @@ absence from a week without subgroup-specific lessons does not invalidate it.
 `/vuc` reuses `ComparisonPage` with a VUC-only catalogue and selection boundary.
 Typed URLs retain that page context, while mixed comparisons keep `/compare`.
 Its saved selection uses a separate local key; canonical source IDs and the
-existing configured-document API remain unchanged. `MilitaryPreview` reads
+weekly API remain available. A single platoon in List or Day and military previews use
+`GET /api/vuc/{id}?date=YYYY-MM-DD`. The client separates day and week keys in
+TanStack Query, Cache Storage and presentation state. A valid cached week
+can supply one known day offline. A day never supplies a week. `MilitaryPreview` reads
 same-date VUC data within academic military-preparation details; its remembered
 personal choice is presentation state, independent of comparison participants.
 The shared preview shows the lessons for the selected date inline on the grid

@@ -1,11 +1,14 @@
-export type ScheduleView = 'day' | 'week' | 'list';
+export type ScheduleView = 'day' | 'week' | 'list' | 'mine';
 
 export function savedScheduleView(vucOnly: boolean): ScheduleView | undefined {
   try {
     const value = localStorage.getItem(
       vucOnly ? 'campus-vuc-view' : 'campus-view',
     );
-    return value === 'day' || value === 'week' || value === 'list'
+    return (!vucOnly && value === 'mine') ||
+      value === 'day' ||
+      value === 'week' ||
+      value === 'list'
       ? value
       : undefined;
   } catch {

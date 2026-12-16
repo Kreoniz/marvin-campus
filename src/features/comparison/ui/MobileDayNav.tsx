@@ -17,6 +17,7 @@ interface Props {
   opening: boolean;
   showWeekControls?: boolean;
   showDays?: boolean;
+  counts?: (number | undefined)[];
   onToday: () => void;
 }
 export default function MobileDayNav({
@@ -25,6 +26,7 @@ export default function MobileDayNav({
   opening,
   showWeekControls = true,
   showDays = true,
+  counts,
   onToday,
 }: Props) {
   const [dateOpen, setDateOpen] = useState(false);
@@ -113,7 +115,7 @@ export default function MobileDayNav({
           aria-label="Дни недели"
           inert={opening}
         >
-          {dates.map((date) => (
+          {dates.map((date, index) => (
             <Button
               key={date}
               variant="ghost"
@@ -138,6 +140,24 @@ export default function MobileDayNav({
                   <strong className="text-[15px] leading-[18px]">
                     {Number(date.slice(8))}
                   </strong>
+                  {counts && (
+                    <span
+                      className="flex h-1 items-center gap-0.5"
+                      aria-hidden="true"
+                    >
+                      {counts[index] === undefined
+                        ? '·'
+                        : Array.from(
+                            { length: Math.min(counts[index], 5) },
+                            (_, n) => (
+                              <span
+                                key={n}
+                                className="size-1 rounded-full bg-current"
+                              />
+                            ),
+                          )}
+                    </span>
+                  )}
                 </>
               )}
             </Button>
