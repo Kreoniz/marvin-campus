@@ -12,6 +12,8 @@ import {
   PUBLIC_BODY_LIMIT,
   PUBLIC_DATA_CACHE,
   publicSnapshotDeadline,
+  publicDataTarget,
+  validPublicBody,
 } from './public-cache.js';
 import { snapshotDeadline } from './cache-policy.ts';
 import { handoffPwaResponse } from './pwa.ts';
@@ -493,6 +495,24 @@ test('typed first-uncontrolled-page handoff survives a cold worker/page reopen, 
     assert.equal(state.snapshot?.checkedAt, (await result!.json()).checkedAt);
     assert.equal(state.snapshot?.data.lessons.length, ref.kind ? 0 : 1);
     if (ref.kind === 'vuc') {
+      const restoredDay = await readSavedScheduleState(
+        ref,
+        '2026-10-12',
+        reopened.context.caches,
+        Date.now(),
+        '2026-10-12',
+      );
+      assert.equal(restoredDay.snapshot?.checkedAt, state.snapshot?.checkedAt);
+      assert.deepEqual(restoredDay.snapshot?.data.coveredDates, ['2026-10-12']);
+      assert.deepEqual(restoredDay.snapshot?.data.unresolvedDates, []);
+      const unknownDay = await readSavedScheduleState(
+        ref,
+        '2026-10-12',
+        reopened.context.caches,
+        Date.now(),
+        '2026-10-15',
+      );
+      assert.equal(unknownDay.snapshot, undefined);
       assert.deepEqual(state.snapshot?.data.coveredDates, ['2026-10-12']);
       assert.equal(
         comparisonIssue(
@@ -921,4 +941,24 @@ test('an unacknowledged first-load handoff stops waiting at its explicit timeout
   await Promise.resolve(); // Observe registration completion before advancing its acknowledgement clock.
   t.mock.timers.tick(5000);
   assert.equal(await pending, false);
+});
+
+test('single VUC days never fill a week cache or accept neighbouring dates', () => {
+  const path = 'https://campus.example/api/vuc/document-p101';
+  const date = '2026-10-13';
+  const target = publicDataTarget(new URL(path + '?date=' + date));
+  assert.equal(target?.key, path + '?date=' + date);
+  assert.equal(target?.week, '2026-10-12');
+  const body = typedSnapshot(refs.find((ref) => ref.kind === 'vuc')!);
+  assert.equal(validPublicBody(target, body), false);
+  assert.ok(
+    validPublicBody(target, {
+      ...body,
+      data: { ...body.data, coveredDates: [] },
+    }),
+  );
+  assert.equal(
+    publicDataTarget(new URL(path + '?date=' + date + '&week=2026-10-12')),
+    undefined,
+  );
 });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { vucWeekOptions } from './api.ts';
+import { selectionWeekOptions } from '../../lib/schedule-queries.ts';
 import { useResourceInspector } from './ResourceInspector.tsx';
 import { snapshotChangeAt, usableSnapshot } from '../../lib/cache-policy.ts';
 import { monday, timeLabel } from '../../lib/dates.ts';
@@ -32,9 +32,10 @@ export default function useMilitarySchedule(date: string) {
     militaryId ?? (selected.length === 1 ? selected[0].selection.id : '');
   const ref = available.find((item) => item.id === preferred);
   const result = useQuery({
-    ...vucWeekOptions(
+    ...selectionWeekOptions(
       ref ?? { kind: 'vuc', id: 'unselected', label: 'ВУЦ' },
       monday(date),
+      date,
     ),
     enabled: !!ref,
   });
@@ -56,7 +57,7 @@ export default function useMilitarySchedule(date: string) {
     .sort(
       (a, b) => a.start - b.start || a.end - b.end || a.id.localeCompare(b.id),
     );
-  const covered = data?.coveredDates.includes(date);
+  const covered = data?.coveredDates?.includes(date);
   const unresolved = data?.unresolvedDates?.includes(date);
   const nearest =
     ref &&

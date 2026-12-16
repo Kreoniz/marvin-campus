@@ -23,8 +23,12 @@ func TestVucDisabledIsUnavailableNotEmpty(t *testing.T) {
 }
 
 func TestVucRoutesRetainProvenanceCoverageAndValidateInputs(t *testing.T) {
-	day := schedule.Monday(time.Now().UTC()).Format("2006-01-02")
+	monday := schedule.Monday(time.Now().UTC())
+	day := monday.Format("2006-01-02")
 	data := vuc.Dataset{Version: 1, ImportedAt: time.Now().UTC().Format(time.RFC3339), Schedules: []vuc.Entry{{Ref: vuc.Ref{Kind: "vuc", ID: "daaaaaaaaaaaa-p101", Label: "ВУЦ · взвод 101", Description: "Тестовый документ", FirstDate: day, LastDate: day}, DocumentSHA256: strings.Repeat("a", 64), SourceLabel: "Тестовый документ", SourcePeriod: day, CoveredDates: []string{day}, UnresolvedDates: []string{}, Lessons: []vuc.Lesson{}, Warnings: []string{}, UnparsedCells: []vuc.UnparsedCell{}}}}
+	tomorrow := monday.AddDate(0, 0, 1).Format("2006-01-02")
+	data.Schedules[0].LastDate = tomorrow
+	data.Schedules[0].UnresolvedDates = []string{tomorrow}
 	body, _ := json.Marshal(data)
 	store, err := vuc.Parse(body)
 	if err != nil {
@@ -36,7 +40,12 @@ func TestVucRoutesRetainProvenanceCoverageAndValidateInputs(t *testing.T) {
 	if r.Code != 200 || r.Header().Get("Cache-Control") != "no-store" || !strings.Contains(r.Body.String(), `"stale":true`) || !strings.Contains(r.Body.String(), `"importedAt"`) || !strings.Contains(r.Body.String(), `"coveredDates":["`+day+`"]`) {
 		t.Fatalf("bad local document response: %d %s", r.Code, r.Body.String())
 	}
-	for _, path := range []string{"/api/vuc/bad?week=" + day, "/api/vuc/daaaaaaaaaaaa-p102?week=" + day, "/api/vuc/daaaaaaaaaaaa-p101?week=2026-10-27", "/api/vuc?term=" + strings.Repeat("x", 81)} {
+	r = httptest.NewRecorder()
+	server.ServeHTTP(r, httptest.NewRequest("GET", "/api/vuc/daaaaaaaaaaaa-p101?date="+tomorrow, nil))
+	if r.Code != 200 || !strings.Contains(r.Body.String(), `"coveredDates":[]`) || !strings.Contains(r.Body.String(), `"unresolvedDates":["`+tomorrow+`"]`) {
+		t.Fatalf("date response leaked adjacent coverage or suppressed uncertainty: %d %s", r.Code, r.Body.String())
+	}
+	for _, path := range []string{"/api/vuc/daaaaaaaaaaaa-p101?week=" + day + "&date=" + tomorrow, "/api/vuc/daaaaaaaaaaaa-p101?date=" + day + "&date=" + tomorrow, "/api/vuc/bad?week=" + day, "/api/vuc/daaaaaaaaaaaa-p102?week=" + day, "/api/vuc/daaaaaaaaaaaa-p101?week=2026-10-27", "/api/vuc?term=" + strings.Repeat("x", 81)} {
 		r = httptest.NewRecorder()
 		server.ServeHTTP(r, httptest.NewRequest("GET", path, nil))
 		if r.Code < 400 {

@@ -12,17 +12,18 @@ export default function usePresentationCohort(
   entries: GroupSchedule[],
   week: string,
   enabled: boolean,
+  period = week,
 ) {
   const [clock, setClock] = useState(Date.now);
   const [published, setPublished] = useState<PresentationCohort>();
   const now = Math.max(clock, Date.now());
-  const key = `${enabled}:${week}:${JSON.stringify(entries.map((entry) => scheduleKey(entry.selection)).sort())}`;
+  const key = `${enabled}:${period}:${JSON.stringify(entries.map((entry) => scheduleKey(entry.selection)).sort())}`;
   const { state, wakeAt } = advanceCohort(
     published,
     key,
     entries,
     now,
-    `${enabled}:${week}`,
+    `${enabled}:${period}`,
   );
   useEffect(() => {
     if (state !== published) setPublished(state);

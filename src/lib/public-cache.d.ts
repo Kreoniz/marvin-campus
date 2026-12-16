@@ -5,6 +5,7 @@ export interface PublicDataTarget {
   kind: 'group' | 'lecturer' | 'auditorium' | 'vuc' | 'catalogue' | 'share';
   id?: number | string;
   week?: string;
+  date?: string;
   key: string;
 }
 export function publicDataTarget(url: URL): PublicDataTarget | undefined;

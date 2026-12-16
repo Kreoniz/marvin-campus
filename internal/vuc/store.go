@@ -258,12 +258,23 @@ func (s *Store) Search(term string) []Ref {
 	return result
 }
 
+func (s *Store) Day(id, date string) (Week, bool) {
+	if _, err := time.Parse("2006-01-02", date); err != nil {
+		return Week{}, false
+	}
+	return s.period(id, date, date)
+}
+
 func (s *Store) Week(id, start string) (Week, bool) {
 	from, err := time.Parse("2006-01-02", start)
 	if err != nil {
 		return Week{}, false
 	}
 	last := from.AddDate(0, 0, 6).Format("2006-01-02")
+	return s.period(id, start, last)
+}
+
+func (s *Store) period(id, start, last string) (Week, bool) {
 	inside := func(day string) bool { return day >= start && day <= last }
 	for _, entry := range s.data.Schedules {
 		if entry.ID != id {

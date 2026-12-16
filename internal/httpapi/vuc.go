@@ -48,13 +48,20 @@ func (s *Server) vucSearch(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) vucWeek(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	start, err := time.ParseInLocation("2006-01-02", r.URL.Query().Get("week"), s.Location)
-	if !vuc.IDPattern.MatchString(id) || err != nil || !start.Equal(schedule.Monday(start)) {
-		fail(w, 400, "Выберите взвод ВУЦ и неделю с понедельника: YYYY-MM-DD.")
+	query := r.URL.Query()
+	single := query.Has("date")
+	param := "week"
+	if single {
+		param = "date"
+	}
+	start, err := time.ParseInLocation("2006-01-02", query.Get(param), s.Location)
+	if !vuc.IDPattern.MatchString(id) || err != nil || len(query["date"])+len(query["week"]) != 1 || (!single && !start.Equal(schedule.Monday(start))) {
+		fail(w, 400, "Выберите взвод ВУЦ и укажите дату или понедельник недели.")
 		return
 	}
 	now := time.Now().In(s.Location)
-	if start.Before(schedule.Monday(now).AddDate(-2, 0, 0)) || start.After(schedule.Monday(now).AddDate(2, 0, 0)) {
+	monday := schedule.Monday(start)
+	if monday.Before(schedule.Monday(now).AddDate(-2, 0, 0)) || monday.After(schedule.Monday(now).AddDate(2, 0, 0)) {
 		fail(w, 400, "Выберите неделю в пределах двух лет от сегодняшней даты.")
 		return
 	}
@@ -62,7 +69,11 @@ func (s *Server) vucWeek(w http.ResponseWriter, r *http.Request) {
 		fail(w, 503, "Документы ВУЦ ещё не импортированы на этом сервере.")
 		return
 	}
-	data, found := s.VUC.Week(id, start.Format("2006-01-02"))
+	load := s.VUC.Week
+	if single {
+		load = s.VUC.Day
+	}
+	data, found := load(id, query.Get(param))
 	if !found {
 		fail(w, 404, "Такого взвода нет в импортированных документах.")
 		return

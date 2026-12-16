@@ -46,6 +46,17 @@ export function publicDataTarget(url) {
   )
     return { kind: 'share', key: url.origin + url.pathname };
   else return;
+  if (vuc && url.searchParams.has('date')) {
+    const date = url.searchParams.get('date');
+    if (!validDate(date) || url.searchParams.size !== 1) return;
+    return {
+      kind,
+      id,
+      date,
+      week: mondayOf(date),
+      key: `${url.origin}${url.pathname}?date=${date}`,
+    };
+  }
   const week = url.searchParams.get('week');
   if (
     (typeof id === 'number' && id > 10000000) ||
@@ -228,12 +239,18 @@ export function validPublicBody(target, body) {
   )
     return false;
   if (target.kind !== 'vuc') return true;
+  const included = (date) =>
+    target.date ? date === target.date : inWeek(date, target.week);
   return (
+    (!target.date ||
+      (data.lessons.every((l) => included(l.date)) &&
+        (!data.unparsedCells ||
+          data.unparsedCells.every((c) => included(c.date))))) &&
     Array.isArray(data.coveredDates) &&
-    data.coveredDates.every((date) => inWeek(date, target.week)) &&
+    data.coveredDates.every(included) &&
     (data.unresolvedDates === undefined ||
       (Array.isArray(data.unresolvedDates) &&
-        data.unresolvedDates.every((date) => inWeek(date, target.week)))) &&
+        data.unresolvedDates.every(included))) &&
     (data.originalAvailable === undefined ||
       typeof data.originalAvailable === 'boolean')
   );

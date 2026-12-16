@@ -10,17 +10,23 @@ import { isGroup } from './schedule-ref.ts';
 import { loadResourceWeek, loadVucWeek } from '../features/resources/api.ts';
 import type { ScheduleData, Selection, Snapshot } from './types.ts';
 
-function mayRecheck({ state }: { state: { error: unknown } }) {
+function mayRecheck({ state }: { state: { error: Error | null } }) {
   return !(
     state.error instanceof RequestError && state.error.retryAt > Date.now()
   );
 }
 
-export function selectionWeekOptions(selection: Selection, week: string) {
+export function selectionWeekOptions(
+  selection: Selection,
+  week: string,
+  date?: string,
+) {
   const queryKey = isGroup(selection)
     ? groupQueryKey(selection.id, week)
     : selection.kind === 'vuc'
-      ? (['vuc-week', selection.id, week] as const)
+      ? date
+        ? (['vuc-day', selection.id, date] as const)
+        : (['vuc-week', selection.id, week] as const)
       : (['resource-week', selection.kind, selection.id, week] as const);
   return queryOptions({
     queryKey,
@@ -28,7 +34,7 @@ export function selectionWeekOptions(selection: Selection, week: string) {
       isGroup(selection)
         ? loadWeek(selection.id, week, signal)
         : selection.kind === 'vuc'
-          ? loadVucWeek(selection, week, signal)
+          ? loadVucWeek(selection, week, signal, date)
           : loadResourceWeek(selection, week, signal),
     staleTime: (query) =>
       snapshotStaleTime(query.state.data, week, query.state.dataUpdatedAt),

@@ -4,6 +4,7 @@ import {
   useQueries,
   useQueryClient,
 } from '@tanstack/react-query';
+import { nearestVucDate } from '../../../lib/vuc-navigation.ts';
 import { readShare } from '../../../lib/api.ts';
 import { track } from '../../../lib/analytics.ts';
 import {
@@ -159,7 +160,13 @@ function savedColors(): GroupColors {
   }
 }
 
-function useSchedules(selection: Selection[], week: string, enabled: boolean) {
+function useSchedules(
+  selection: Selection[],
+  week: string,
+  enabled: boolean,
+  date?: string,
+) {
+  const period = date ? 'date:' + date : week;
   const [now, setNow] = useState(Date.now);
   const latestSelection = useRef(selection);
   latestSelection.current = selection;
@@ -173,13 +180,14 @@ function useSchedules(selection: Selection[], week: string, enabled: boolean) {
       selectionWeekOptions(
         selection.find((ref) => scheduleKey(ref) === key)!,
         week,
+        date,
       ),
     ),
   });
   const [saved, setSaved] = useState<{
-    week: string;
+    period: string;
     entries: Record<string, Awaited<ReturnType<typeof readSavedScheduleState>>>;
-  }>({ week: '', entries: {} });
+  }>({ period: '', entries: {} });
   useEffect(() => {
     let cancelled = false;
     const revisions = new Map<string, number>();
@@ -188,25 +196,29 @@ function useSchedules(selection: Selection[], week: string, enabled: boolean) {
         const ref = latestSelection.current.find(
           (selection) => scheduleKey(selection) === key,
         );
-        if (!ref || (path && savedSchedulePath(ref, week) !== path)) continue;
+        if (!ref || (path && savedSchedulePath(ref, week, date) !== path))
+          continue;
         const revision = (revisions.get(key) ?? 0) + 1;
         revisions.set(key, revision);
-        void readSavedScheduleState(ref, week).then((entry) => {
-          if (cancelled || revisions.get(key) !== revision) return;
-          setSaved((previous) => {
-            const entries = previous.week === week ? previous.entries : {};
-            const old = entries[key];
-            if (
-              old?.offline.status === entry.offline.status &&
-              old.offline.checkedAt === entry.offline.checkedAt &&
-              old.offline.usableUntil === entry.offline.usableUntil &&
-              old.snapshot?.stale === entry.snapshot?.stale &&
-              old.snapshot?.warning === entry.snapshot?.warning
-            )
-              return previous;
-            return { week, entries: { ...entries, [key]: entry } };
-          });
-        });
+        void readSavedScheduleState(ref, week, undefined, undefined, date).then(
+          (entry) => {
+            if (cancelled || revisions.get(key) !== revision) return;
+            setSaved((previous) => {
+              const entries =
+                previous.period === period ? previous.entries : {};
+              const old = entries[key];
+              if (
+                old?.offline.status === entry.offline.status &&
+                old.offline.checkedAt === entry.offline.checkedAt &&
+                old.offline.usableUntil === entry.offline.usableUntil &&
+                old.snapshot?.stale === entry.snapshot?.stale &&
+                old.snapshot?.warning === entry.snapshot?.warning
+              )
+                return previous;
+              return { period, entries: { ...entries, [key]: entry } };
+            });
+          },
+        );
       }
     }
     const revisit = () => read();
@@ -222,11 +234,11 @@ function useSchedules(selection: Selection[], week: string, enabled: boolean) {
       window.removeEventListener('online', revisit);
       window.removeEventListener('campus-public-cache-change', cacheChanged);
     };
-  }, [ids, week]);
+  }, [ids, week, period, date]);
   const availableSchedules: GroupSchedule[] = selection.map((ref) => {
     const key = scheduleKey(ref),
       query = queries[ids.indexOf(key)];
-    const local = saved.week === week ? saved.entries[key] : undefined;
+    const local = saved.period === period ? saved.entries[key] : undefined;
     const observed = Math.max(now, Date.now(), query?.dataUpdatedAt ?? 0);
     const snapshot = preferredSnapshot(
       query?.data,
@@ -270,7 +282,7 @@ function useSchedules(selection: Selection[], week: string, enabled: boolean) {
   const changeAt = nextSnapshotChangeAt(
     ids.flatMap((key, index) => [
       queries[index]?.data,
-      saved.week === week ? saved.entries[key]?.snapshot : undefined,
+      saved.period === period ? saved.entries[key]?.snapshot : undefined,
     ]),
     week,
     now,
@@ -294,13 +306,16 @@ function useSchedules(selection: Selection[], week: string, enabled: boolean) {
       window.removeEventListener('campus-public-cache-change', updateClock);
     };
   }, []);
-  const rows = usePresentationCohort(availableSchedules, week, enabled).map(
-    (entry, index) => ({
-      ...entry,
-      // Storage truth is current state, independent of calendar publication delay.
-      offline: availableSchedules[index].offline,
-    }),
-  );
+  const rows = usePresentationCohort(
+    availableSchedules,
+    week,
+    enabled,
+    period,
+  ).map((entry, index) => ({
+    ...entry,
+    // Storage truth is current state, independent of calendar publication delay.
+    offline: availableSchedules[index].offline,
+  }));
   // The cohort follows selection order. Preserve references across day changes,
   // query notifications and toolbar updates when no calendar input changed.
   const previous = useRef<GroupSchedule[]>([]);
@@ -329,7 +344,11 @@ function rememberSelection(selection: Selection[], vucOnly: boolean) {
   } catch {}
 }
 
-export function useComparison(notify: Notify, vucOnly = false) {
+export function useComparison(
+  notify: Notify,
+  vucOnly = false,
+  singleDate = false,
+) {
   const client = useQueryClient();
   const [state, setState] = useState(initialView);
   const stateRef = useRef(state);
@@ -694,6 +713,13 @@ export function useComparison(notify: Notify, vucOnly = false) {
         if (signal.aborted) return;
         if (vucOnly && !url.searchParams.has('s')) {
           value = restoreSelection(value, true);
+          if (
+            value.groups.length === 1 &&
+            !['d', 'day', 'week'].some((k) => url.searchParams.has(k))
+          ) {
+            const date = nearestVucDate(value.groups[0], value.day);
+            if (date) value = { ...value, day: date, week: monday(date) };
+          }
         }
         if (
           (url.pathname === '/compare' ||
@@ -767,6 +793,7 @@ export function useComparison(notify: Notify, vucOnly = false) {
     state.groups,
     state.week,
     !linkState.opening && !linkState.error,
+    vucOnly && singleDate && state.groups.length === 1 ? state.day : undefined,
   );
   const busy = linkState.opening || source.pending;
   const fetching = linkState.opening || source.fetching;

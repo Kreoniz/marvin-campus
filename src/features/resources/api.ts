@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { RequestError } from '../../lib/api.ts';
-import { CACHE_RETENTION, snapshotStaleTime } from '../../lib/cache-policy.ts';
+import { CACHE_RETENTION } from '../../lib/cache-policy.ts';
 import { cachePwaResponse } from '../../lib/pwa.ts';
 import {
   publicDataTarget,
@@ -153,12 +153,10 @@ export async function loadVucWeek(
   resource: VucRef,
   week: string,
   signal?: AbortSignal,
+  date?: string,
 ) {
-  const body = await load<Snapshot<VucWeek>>(
-    `/api/vuc/${encodeURIComponent(resource.id)}?week=${week}`,
-    signal,
-  );
-  const path = savedSchedulePath(resource, week);
+  const path = savedSchedulePath(resource, week, date);
+  const body = await load<Snapshot<VucWeek>>(path, signal);
   if (
     !validPublicBody(
       publicDataTarget(new URL(path, 'https://campus.example')),
@@ -168,15 +166,4 @@ export async function loadVucWeek(
     throw new Error('Сервер вернул некорректное расписание ВУЦ.');
   void cachePwaResponse(path, body);
   return body;
-}
-export function vucWeekOptions(resource: VucRef, week: string) {
-  return queryOptions({
-    queryKey: ['vuc-week', resource.id, week] as const,
-    queryFn: ({ signal }) => loadVucWeek(resource, week, signal),
-    staleTime: (query) =>
-      snapshotStaleTime(query.state.data, week, query.state.dataUpdatedAt),
-    gcTime: CACHE_RETENTION,
-    retry: false,
-    networkMode: 'always',
-  });
 }
