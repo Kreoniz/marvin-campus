@@ -33,7 +33,7 @@ export default function ScheduleViewPicker({
           <label
             key={item.value}
             title={item.label}
-            className={`relative flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-u-control px-2.5 text-sm font-medium has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-u-ink compact:px-2 compact:text-[13px] max-[359px]:px-1 ${item.value === 'mine' ? 'ml-2 before:absolute before:-left-1 before:h-4 before:w-px before:bg-u-line' : ''} ${disabled ? 'cursor-default opacity-50' : ''} ${value === item.value ? 'font-bold text-u-selection-ink forced-colors:text-[Highlight]' : 'text-u-muted hover:text-u-ink'}`}
+            className={`relative flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-u-control px-2.5 text-sm font-medium has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-u-ink compact:px-2 compact:text-[13px] max-[359px]:px-1 ${disabled ? 'cursor-default opacity-50' : ''} ${value === item.value ? 'font-bold text-u-selection-ink forced-colors:text-[Highlight]' : 'text-u-muted hover:text-u-ink'}`}
           >
             <input
               className="peer sr-only"
@@ -45,7 +45,7 @@ export default function ScheduleViewPicker({
               disabled={disabled}
               onChange={() => onChange(item.value)}
             />
-            <span className="absolute inset-x-0 inset-y-1.5 rounded-u-control peer-checked:bg-u-selection peer-checked:forced-colors:border-2" />
+            <span className="absolute inset-x-1.5 bottom-0 h-0.5 origin-center scale-x-0 bg-current peer-checked:scale-x-100 motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out peer-checked:forced-colors:bg-[Highlight]" />
             <span className="relative whitespace-nowrap">
               {item.short}
               {item.value === 'mine' && (

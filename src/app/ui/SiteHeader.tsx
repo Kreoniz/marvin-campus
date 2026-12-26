@@ -10,7 +10,7 @@ export default function SiteHeader({
   settingsControl: ReactNode;
 }) {
   return (
-    <header className="site-header mb-2 flex items-center gap-3 compact:sticky compact:top-0 compact:z-20 compact:-mx-3 compact:-mt-1 compact:mb-0 compact:min-h-11 compact:flex-nowrap compact:gap-0 compact:border-b-0 compact:bg-[var(--u-canvas)] compact:px-1 compact:py-0">
+    <header className="site-header mb-2 flex items-center gap-3 compact:sticky compact:top-0 compact:z-20 compact:-mx-3 compact:-mt-1 compact:mb-0 compact:min-h-11 compact:flex-nowrap compact:gap-0 compact:border-b compact:border-u-line-soft compact:bg-[var(--u-canvas)] compact:px-1 compact:py-0">
       <a
         className="brand flex items-center gap-2 no-underline compact:gap-1 compact:min-h-11 compact:min-w-9 compact:justify-center"
         href="/"

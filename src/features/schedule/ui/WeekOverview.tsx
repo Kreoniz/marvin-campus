@@ -46,7 +46,7 @@ function WeekOverview({
         {!disabled && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 w-1/7 rounded-u-control border border-u-selection-border bg-u-selection motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out forced-colors:border-[Highlight]"
+            className="pointer-events-none absolute inset-y-0 left-0 w-1/7 rounded-[5px] bg-u-selection motion-safe:transition-transform motion-safe:duration-[160ms] motion-safe:ease-out forced-colors:border forced-colors:border-[Highlight]"
             style={{
               transform: `translateX(${columns.findIndex((column) => column.date === day) * 100}%)`,
             }}
@@ -95,13 +95,16 @@ function WeekOverview({
               onClick={() => onDay(date)}
             >
               <span
-                className={`h-6 leading-6 capitalize ${!selected && date === today ? 'font-bold underline underline-offset-2' : ''} ${empty && !selected ? 'text-u-muted' : ''}`}
+                className={`pt-1 text-[11px] leading-[14px] capitalize ${!selected && date === today ? 'font-bold underline underline-offset-2' : ''} ${empty && !selected ? 'text-u-muted' : ''}`}
               >
-                {formatDay(date, { weekday: 'short' })} {Number(date.slice(8))}
+                {formatDay(date, { weekday: 'short' })}
+                <strong className="block text-base leading-[18px] font-semibold tabular-nums">
+                  {Number(date.slice(8))}
+                </strong>
               </span>
               <span
                 aria-hidden="true"
-                className="relative block mx-0.5 h-6 overflow-hidden rounded-xs bg-u-well/55"
+                className="relative mx-0.5 mt-1 block h-4 overflow-hidden rounded-xs"
               >
                 {count ? (
                   <svg

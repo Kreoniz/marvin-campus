@@ -1,9 +1,10 @@
+let theme;
 try {
-  const theme = localStorage.getItem('campus-theme');
-  document.documentElement.dataset.theme =
-    theme === 'light' || theme === 'dark'
-      ? theme
-      : matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light';
+  theme = localStorage.getItem('campus-theme');
 } catch {}
+document.documentElement.dataset.theme =
+  theme === 'light' || theme === 'dark'
+    ? theme
+    : matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light';

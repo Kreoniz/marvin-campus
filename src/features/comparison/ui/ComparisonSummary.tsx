@@ -92,7 +92,7 @@ export default function ComparisonSummary({
     ));
   return (
     <Card.Root
-      className={`compact-summary rounded-none border-0 bg-transparent px-3 py-2 text-u-ink ${beside ? 'min-[960px]:border-l min-[960px]:border-u-line-soft' : ''}`}
+      className={`compact-summary rounded-none border-0 bg-u-well px-3 py-2 text-u-ink ${beside ? 'min-[960px]:border-l min-[960px]:border-u-line-soft' : ''}`}
       role="complementary"
       aria-label="Результат сравнения"
       aria-busy={pending}

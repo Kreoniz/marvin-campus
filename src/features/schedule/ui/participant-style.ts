@@ -6,5 +6,5 @@ export function participantClasses(saved: boolean, dimmed: boolean): string {
     return dimmed
       ? `${transition} saved-participant bg-[color-mix(in_srgb,var(--chip)_90%,var(--u-well))] text-u-ink`
       : `${transition} saved-participant bg-[color-mix(in_srgb,var(--chip)_25%,var(--u-well))] text-u-ink`;
-  return `${transition} ${dimmed ? 'bg-(--chip) text-u-ink' : 'bg-(--chip) text-[#142016]'}`;
+  return `${transition} bg-(--chip) ${dimmed ? 'text-u-ink' : 'text-(--u-category-ink)'}`;
 }

@@ -321,6 +321,7 @@ export default function SourceDayCalendar({
             scale={scale}
             ticks={ticks}
             minute={minute}
+            nextStart={personal?.next?.start}
           />
           <div
             data-lesson-region

@@ -386,7 +386,7 @@ function Calendar({
                     <button
                       type="button"
                       key={date}
-                      className={`day-heading border-0 border-r border-b border-(--u-line-soft) text-left text-sm font-bold capitalize compact:text-[13px] ${!placeholder && day === date ? 'selected bg-(--u-selection) text-(--u-selection-ink) shadow-[inset_0_-2px_var(--u-selection-border)]' : 'bg-transparent'}`}
+                      className={`day-heading border-0 border-r border-b border-(--u-line-soft) text-left text-sm font-bold capitalize compact:text-[13px] ${!placeholder && day === date ? 'selected bg-u-selection text-u-selection-ink' : 'bg-transparent'}`}
                       data-schedule-day={date}
                       tabIndex={overview ? -1 : undefined}
                       disabled={placeholder}
@@ -503,12 +503,11 @@ function Calendar({
                                 }
                                 title={hint}
                                 aria-label={hint}
-                                className="absolute inset-y-0 flex min-w-0 items-center justify-center gap-1 border-0 border-b-2 p-0 text-[11px] font-semibold text-u-ink enabled:cursor-pointer enabled:hover:brightness-110 focus-visible:outline-2 focus-visible:-outline-offset-2"
+                                className="absolute inset-y-0 flex min-w-0 items-center justify-center gap-1 border-0 border-b border-u-line-soft bg-transparent p-0 text-xs font-semibold enabled:cursor-pointer enabled:hover:bg-u-hover focus-visible:outline-2 focus-visible:-outline-offset-2"
                                 style={{
                                   left,
                                   width,
-                                  borderColor: color,
-                                  backgroundColor: `color-mix(in srgb,${color} 12%,var(--u-surface))`,
+                                  color,
                                 }}
                               >
                                 {width >= 44 && !isGroup(member) && (
@@ -560,6 +559,7 @@ function Calendar({
                 scale={scale}
                 ticks={ticks}
                 minute={clock ? minute : undefined}
+                nextStart={clock ? personal?.next?.start : undefined}
               />
               {layout.map((column, index) => {
                 const active =
@@ -573,7 +573,7 @@ function Calendar({
                     key={column.date}
                     data-calendar-date={column.date}
                     style={{ scrollSnapAlign: overview ? 'start' : undefined }}
-                    className={`day-column relative border-r border-(--u-line-soft) bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_calc(var(--hour-height)-1px),var(--u-line-soft)_calc(var(--hour-height)-1px),var(--u-line-soft)_var(--hour-height))] ${!placeholder && column.date === day ? 'chosen bg-u-raised shadow-[inset_1px_0_var(--u-selection-border),inset_-1px_0_var(--u-selection-border)]' : ''}`}
+                    className={`day-column relative border-r border-(--u-line-soft) bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_calc(var(--hour-height)-1px),var(--time-guide)_calc(var(--hour-height)-1px),var(--time-guide)_var(--hour-height))] ${!placeholder && column.date === day ? 'chosen bg-u-canvas' : ''}`}
                   >
                     {loading && !hasSnapshot ? (
                       <div

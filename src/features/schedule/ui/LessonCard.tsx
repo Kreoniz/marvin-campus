@@ -267,14 +267,14 @@ export default function LessonCard({
         ? 'border-[color-mix(in_srgb,var(--u-muted)_70%,var(--u-well))]'
         : shared
           ? 'border-u-line'
-          : 'border-[#405637]'
+          : 'border-u-ink'
       : allSaved
         ? shared
           ? 'border-[color-mix(in_srgb,var(--u-line)_55%,var(--u-line-soft))]'
           : 'border-(--u-line-soft)'
         : shared
           ? 'border-u-line'
-          : 'border-[color-mix(in_srgb,var(--chip)_65%,#384333)]';
+          : 'border-[color-mix(in_srgb,var(--chip)_65%,var(--u-ink))]';
   const memberDimmed = (group: Selection, inCard: boolean) =>
     inCard &&
     spotlightIds.length > 0 &&
@@ -453,15 +453,19 @@ export default function LessonCard({
                       ? 'color-mix(in srgb,var(--chip) 80%,var(--u-well))'
                       : allSaved
                         ? 'var(--u-well)'
-                        : 'color-mix(in srgb,var(--chip) 78%,white)',
+                        : 'color-mix(in srgb,var(--chip) 78%,var(--u-ink))',
                   }
                 : {}),
             } as CSSProperties
           }
-          data-upcoming={!saved && timing === 'Далее' ? '' : undefined}
+          data-upcoming={
+            !saved && timing === 'Далее' && !remote && lesson.room.trim()
+              ? ''
+              : undefined
+          }
           data-group-card={groupCard ? '' : undefined}
           data-resource-kind={lecturer ? 'lecturer' : resourceKind}
-          className={`lesson-card relative flex size-full cursor-pointer flex-col items-stretch justify-start gap-0.5 overflow-hidden rounded-(--u-radius) ${compact ? 'p-1' : 'p-[5px]'} [@container(height<36px)]:px-[3px] [@container(height<36px)]:py-0 text-left text-[11px] leading-[1.2] motion-safe:transition-[background-color,border-color,color,--lesson-stripe-base,--lesson-stripe-accent] motion-safe:duration-300 motion-safe:ease-out hover:shadow-[0_0_0_1px_var(--u-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--u-ink) ${(resourceSurface || lecturer) && !block.parallel ? `resource-card resource-${lecturer ? 'lecturer' : resourceKind} bg-u-surface text-u-ink` : `${background} ${dimmed || shared || allSaved ? 'text-u-ink' : 'text-[#142016]'}`} ${border} ${remote ? 'remote-lesson border-2 border-dashed' : 'border'} ${shared ? 'shared-card' : ''} ${block.parallel ? 'parallel-card' : ''} ${allSaved ? 'saved-card' : ''}`}
+          className={`lesson-card relative flex size-full cursor-pointer flex-col items-stretch justify-start gap-0.5 overflow-hidden rounded-[4px] ${compact ? 'p-1' : 'p-[5px]'} [@container(height<36px)]:px-[3px] [@container(height<36px)]:py-0 text-left text-[11px] leading-[1.2] motion-safe:transition-[background-color,border-color,color,--lesson-stripe-base,--lesson-stripe-accent] motion-safe:duration-300 motion-safe:ease-out hover:shadow-[0_0_0_1px_var(--u-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--u-ink) ${(resourceSurface || lecturer) && !block.parallel ? `resource-card resource-${lecturer ? 'lecturer' : resourceKind} bg-u-surface text-u-ink` : `${background} ${dimmed || shared || allSaved ? 'text-u-ink' : 'text-(--u-category-ink)'}`} ${border} ${remote ? 'remote-lesson border-2 border-dashed' : 'border'} ${shared ? 'shared-card' : ''} ${block.parallel ? 'parallel-card' : ''} ${allSaved ? 'saved-card' : ''}`}
           onClick={() => {
             setHovering(false);
             track('lesson_opened', { remote: lesson.remote });
@@ -689,7 +693,7 @@ export default function LessonCard({
                   {badges.map((kind) => (
                     <Badge
                       key={kind.label}
-                      className={`kind-badge min-h-0 rounded-[3px] border px-0.5 py-px text-[9px] leading-none font-semibold ${dimmed || resourceSurface || allSaved || shared ? 'border-u-line bg-u-surface text-u-ink' : 'border-[#14201640] bg-[#f7f5ebc9] text-[#142016]'}`}
+                      className={`kind-badge min-h-0 rounded-[3px] border px-0.5 py-px text-[9px] leading-none font-semibold ${dimmed || resourceSurface || allSaved || shared ? 'border-u-line bg-u-surface text-u-ink' : 'border-current/40 bg-u-surface text-u-ink'}`}
                       data-kind={kind.tone}
                       title={kind.title}
                     >

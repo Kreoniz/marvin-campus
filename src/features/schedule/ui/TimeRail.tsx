@@ -7,6 +7,7 @@ interface Props {
   height: number;
   ticks: number[];
   minute?: number;
+  nextStart?: number;
   dayView?: boolean;
 }
 
@@ -17,6 +18,7 @@ export default function TimeRail({
   height,
   ticks,
   minute,
+  nextStart,
   dayView = false,
 }: Props) {
   const offset = (time: number) => (time - start) * scale;
@@ -31,7 +33,7 @@ export default function TimeRail({
       {ticks.map((tick) => (
         <time
           key={tick}
-          className="absolute right-1 leading-3 font-bold"
+          className={`absolute right-1 leading-3 font-bold ${tick === nextStart ? 'text-u-accent-text' : ''}`}
           style={{ top: offset(tick) }}
         >
           {timeLabel(tick)}

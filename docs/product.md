@@ -205,7 +205,9 @@ In the general ordered Week, the grid pins dates and lane labels during page
 scrolling. Matching group codes can be omitted from single-group cards.
 The common time axis prioritizes the live clock, starts on the selected day,
 then frequently shared start times. Cards keep their own time where needed.
-The next personal room has a directional cue in Week and Day. On wide screens
+In Week and Day, a mint tag marks the next known personal room on fresh
+lessons. It includes an arrow when space permits. The corresponding start
+time is accented when visible on today's time axis. On wide screens
 a newly revealed off-screen date is centred when space allows.
 A regular lecturer lesson shows the first selected visible lecturer on its
 own line with the attending group or source audience below. Extra selected
@@ -392,9 +394,9 @@ controlled by the previous worker closes or when a user explicitly applies a rea
 update from the menu. Schedule refresh continues within
 an open session. One previous complete shell supplies hashed JS/CSS to windows
 left open by the update button.
-The installation icons use a dark background and a bold character outline;
-the manifest launch background is also dark. The saved or system page theme
-still controls the opened application.
+The installation icons use a dark background and a bold character outline.
+The manifest uses the dark Mint canvas for launch. The browser toolbar follows
+the app's light or dark canvas, including a saved preference or a system change.
 
 Keyboard day selectors support Left/Right and Home/End. Page Up/Page Down change
 weeks while preserving the selected weekday; week controls also support

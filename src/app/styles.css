@@ -34,14 +34,7 @@
       opacity: 1;
     }
   }
-  --color-campus-presence: light-dark(
-    oklch(92.1% 0.104 93),
-    oklch(81.8% 0.109 92)
-  );
-  --color-campus-presence-border: light-dark(
-    oklch(58.1% 0.121 78),
-    oklch(81.8% 0.109 92)
-  );
+  --color-campus-presence-border: light-dark(#895412, #f1cb7f);
 }
 
 @theme inline {
@@ -68,38 +61,78 @@
   }
 }
 
-/* Keep the timetable neutral so source colours and the time indicator stand out. */
+/* Use one continuous canvas for the document, sticky controls and time grid. */
+:root {
+  --campus-canvas: #fcfefd;
+  background-color: var(--campus-canvas);
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --campus-canvas: #101817;
+  color-scheme: dark;
+}
+.u-theme {
+  --u-canvas: var(--campus-canvas);
+  --u-surface: var(--u-canvas);
+  --u-accent-text: var(--u-accent);
+  --u-focus: var(--u-accent);
+  --u-category-ink: var(--u-accent-ink);
+  --u-category-1: light-dark(#175d94, #91cbff);
+  --u-category-2: light-dark(#a0392b, #ffa18c);
+  --u-category-3: light-dark(#536918, #c1d988);
+  --u-category-4: light-dark(#754499, #c9a1f2);
+  --u-category-5: light-dark(#006660, #73d4c9);
+  --u-category-6: light-dark(#875301, #f7ce75);
+  --u-category-7: light-dark(#963765, #f2a5ce);
+  --u-category-8: light-dark(#5747a4, #b5adff);
+  --u-category-9: light-dark(#4c6c30, #aed795);
+  --u-category-10: light-dark(#2c5d6e, #87c8d7);
+  --u-category-11: light-dark(#93500d, #f3bd81);
+  --u-category-12: light-dark(#a02c56, #ff98b5);
+  --lesson-tint: 11%;
+  --shared-surface: light-dark(#eaf1ee, #24312e);
+  --time-guide: light-dark(#e6eeea, #263430);
+}
 .u-theme[data-appearance='dark'] {
-  --u-canvas: #101515;
-  --u-surface: #171d1e;
-  --u-well: #111617;
-  --u-surface-raised: #1d2425;
-  --u-surface-hover: #263031;
-  --u-ink: #f1f5f4;
-  --u-muted: #aab9ba;
-  --u-line: #526163;
-  --u-line-soft: #2b3536;
-  --u-selection: #16392f;
-  --u-selection-ink: #90ecc2;
-  --u-selection-border: #59ce9e;
+  --u-well: #182422;
+  --u-surface-raised: #182422;
+  --u-surface-hover: #22312e;
+  --u-ink: #f0f7f4;
+  --u-muted: #b2c5bd;
+  --u-line: #728980;
+  --u-line-soft: #2d3b38;
+  --u-accent: #83f3bd;
+  --u-accent-ink: #0c2d23;
+  --u-accent-hover: #65e4aa;
+  --u-accent-pressed: #48cf95;
+  --u-accent-soft: #1e4034;
+  --u-accent-border: #59ce9e;
+  --lesson-tint: 14%;
 }
 .u-theme[data-appearance='light'] {
-  --u-canvas: #f1f5f5;
-  --u-surface: #fff;
-  --u-surface-hover: #e8eeee;
-  --u-line-soft: #dce5e5;
-  --u-muted: #526061;
-  --u-well: #f3f6f7;
-  --u-surface-raised: #f6f9fa;
-  --u-selection: #ddf5eb;
-  --u-selection-ink: #096044;
-  --u-selection-border: #138258;
+  --u-well: #f1f6f3;
+  --u-surface-raised: #f1f6f3;
+  --u-surface-hover: #e5f1eb;
+  --u-ink: #152521;
+  --u-muted: #485c56;
+  --u-line: #73867e;
+  --u-line-soft: #dce7e2;
+  --u-accent: #006a4e;
+  --u-accent-ink: #fff;
+  --u-accent-hover: #005e45;
+  --u-accent-pressed: #004d38;
+  --u-accent-soft: #d1f4e3;
+  --u-accent-border: #138258;
 }
 
 /* Resource kind is also explicit text/icon. These sparse diagonal glyphs are decorative;
    parallel-event stripes, remote dashes and saved clocks keep separate meanings. */
 .resource-card {
-  --resource-surface: color-mix(in srgb, var(--chip) 12%, var(--u-surface));
+  --resource-surface: color-mix(
+    in srgb,
+    var(--chip) var(--lesson-tint),
+    var(--u-surface)
+  );
   --resource-motif: color-mix(in srgb, var(--chip) 75%, var(--u-ink));
   position: relative;
   isolation: isolate;
@@ -123,7 +156,7 @@
   z-index: 0;
   pointer-events: none;
   background: var(--resource-motif);
-  opacity: 0.16;
+  opacity: 0.09;
   mask-size: 64px 64px;
   mask-repeat: repeat;
 }
@@ -266,12 +299,19 @@
   gap: 2px;
   justify-content: center;
   color: var(--u-ink);
-  background: color-mix(in srgb, var(--chip) 12%, var(--u-surface));
-  border-color: color-mix(in srgb, var(--chip) 30%, var(--u-line-soft));
+  background: color-mix(
+    in srgb,
+    var(--chip) var(--lesson-tint),
+    var(--u-surface)
+  );
+  border-color: transparent;
   box-shadow: inset 3px 0 var(--chip);
 }
+.lesson-card[data-group-card].remote-lesson {
+  border-color: var(--u-ink);
+}
 .lesson-position[data-spotlight] .lesson-card[data-group-card] {
-  color: #142016;
+  color: var(--u-category-ink);
   background: var(--chip);
 }
 .lesson-position[data-dimmed] .lesson-card[data-group-card],
@@ -385,14 +425,30 @@
 }
 /* The time rail already marks now. One directional cue points to the
    next room, including a confirmed shared event, without a second timestamp. */
-.lesson-position:not([data-dimmed], [data-spotlight])
-  .lesson-card[data-upcoming]:not(.saved-card, .parallel-card) {
-  border-color: var(--u-selection-border);
+.lesson-position:not([data-dimmed])
+  .lesson-card[data-upcoming]:not(.parallel-card)
+  .card-room:not(:empty) {
+  background: var(--u-accent);
+  color: var(--u-accent-ink);
+  border-radius: 3px;
+  padding-inline: 4px;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  flex: 0 1 auto;
 }
 @container (width >= 120px) {
   .lesson-card[data-upcoming] .card-room:not(:empty)::before {
     content: '→ ';
   }
+}
+.lesson-card.shared-card:not(
+    .resource-card,
+    .parallel-card,
+    .saved-card,
+    .remote-lesson
+  ) {
+  background-color: var(--shared-surface);
+  border-color: var(--u-line-soft);
 }
 .lesson-card.shared-card {
   padding-block: 1px;
@@ -410,6 +466,11 @@
   padding-block: 0;
   line-height: 12px;
   border-right: 1px solid color-mix(in srgb, var(--u-surface) 45%, transparent);
+}
+.shared-sectors
+  .participant-sector:not(.saved-participant, [data-spotlight], [data-dimmed]) {
+  background: transparent;
+  color: var(--chip);
 }
 .shared-sectors .more-participants[data-spotlight] {
   background: var(--u-selection);
@@ -463,11 +524,11 @@
   outline-color: var(--u-category-ink);
 }
 .group-spotlight:hover {
-  background: color-mix(in srgb, var(--chip) 80%, white);
+  background: color-mix(in srgb, var(--chip) 80%, var(--u-ink));
   color: var(--u-category-ink);
 }
 .resource-chip .group-spotlight[aria-pressed='true']:hover {
-  background: color-mix(in srgb, var(--chip) 60%, white);
+  background: color-mix(in srgb, var(--chip) 60%, var(--u-ink));
 }
 .group-selection-scroll > .u-scrollbar[data-orientation='horizontal'] {
   height: 6px;
@@ -574,12 +635,6 @@
   scrollbar-width: thin;
   scrollbar-color: light-dark(#7b857c, #a4ad9f) transparent;
 }
-:root[data-theme='dark'] {
-  color-scheme: dark;
-}
-:root[data-theme='light'] {
-  color-scheme: light;
-}
 .u-theme,
 .u-theme * {
   scrollbar-width: thin;
@@ -680,15 +735,14 @@
   user-select: none;
 }
 .group-chip:not(.resource-card, [data-spotlight]) {
-  background: color-mix(in srgb, var(--chip) 15%, var(--u-surface));
-  box-shadow: inset 3px 0 var(--chip);
+  background: color-mix(in srgb, var(--chip) 7%, var(--u-surface));
 }
 .group-chip:not(.resource-card, [data-spotlight]) strong {
-  color: light-dark(var(--u-ink), var(--chip));
+  color: var(--chip);
 }
 .group-chip[data-spotlight] {
   color: var(--u-category-ink);
-  background-color: color-mix(in srgb, var(--chip) 70%, white);
+  background-color: var(--chip);
   box-shadow: inset 0 0 0 2px var(--u-category-ink);
 }
 .group-chip.resource-chip[data-spotlight] {

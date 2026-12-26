@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { Alert } from 'unlikely-ui/alert';
 import { Button } from 'unlikely-ui/button';
@@ -299,10 +306,17 @@ export default function ComparisonPage({
     onToday: selectToday,
   });
 
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    const bar = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
+    if (bar) bar.content = getComputedStyle(root).backgroundColor;
+  }, [theme]);
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
-    document.documentElement.dataset.theme = next;
     try {
       localStorage.setItem('campus-theme', next);
     } catch {}
@@ -318,11 +332,10 @@ export default function ComparisonPage({
     const resize = () => setMobile(size.matches);
     const applyTheme = () => {
       try {
-        if (localStorage.getItem('campus-theme')) return;
+        const saved = localStorage.getItem('campus-theme');
+        if (saved === 'light' || saved === 'dark') return;
       } catch {}
-      const next = preference.matches ? 'dark' : 'light';
-      document.documentElement.dataset.theme = next;
-      setTheme(next);
+      setTheme(preference.matches ? 'dark' : 'light');
     };
     size.addEventListener('change', resize);
     preference.addEventListener('change', applyTheme);
@@ -415,7 +428,7 @@ export default function ComparisonPage({
       appearance={theme}
       lang="ru"
       className="campus-theme min-h-svh bg-u-canvas text-u-ink"
-      tokens={{ '--u-accent': '#87f19d', '--u-font': 'var(--font-sans)' }}
+      tokens={{ '--u-font': 'var(--font-sans)' }}
     >
       <ResourceProvider onAdd={addSchedule} schedules={selectedRows}>
         <a

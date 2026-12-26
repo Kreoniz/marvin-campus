@@ -7,8 +7,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#2d312c",
-  "theme_color": "#2d312c",
+  "background_color": "#101817",
+  "theme_color": "#101817",
   "icons": [
     {
       "src": "/icons/icon-mint-v1-192.png",
