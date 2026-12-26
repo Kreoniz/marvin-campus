@@ -1,6 +1,6 @@
 import type { Group, Snapshot, Week } from './types.ts';
 import type { ViewState } from './url.ts';
-import { cachePwaResponse } from './pwa.ts';
+import { firstLoadCache } from './pwa.ts';
 import { publicDataTarget, validPublicBody } from './public-cache.js';
 
 export class RequestError extends Error {
@@ -17,6 +17,7 @@ export class RequestError extends Error {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const cache = firstLoadCache();
   const response = await fetch(path, options);
   let body: { error?: string };
   try {
@@ -32,8 +33,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const target = publicDataTarget(new URL(path, 'https://campus.example'));
   if (target?.week && !validPublicBody(target, body))
     throw new Error('Сервер вернул некорректное расписание группы.');
-  if (!options.method || options.method === 'GET')
-    void cachePwaResponse(path, body);
+  if (!options.method || options.method === 'GET') void cache?.(path, body);
   return body as T;
 }
 

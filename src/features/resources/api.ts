@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { RequestError } from '../../lib/api.ts';
 import { CACHE_RETENTION } from '../../lib/cache-policy.ts';
-import { cachePwaResponse } from '../../lib/pwa.ts';
+import { firstLoadCache } from '../../lib/pwa.ts';
 import {
   publicDataTarget,
   readPublicResponse,
@@ -21,6 +21,7 @@ import type {
 } from '../../lib/types.ts';
 
 async function load<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const cache = firstLoadCache();
   let response: Response;
   try {
     response = await fetch(path, { signal });
@@ -59,6 +60,7 @@ async function load<T>(path: string, signal?: AbortSignal): Promise<T> {
       body.error || 'Не удалось получить расписание.',
       response,
     );
+  void cache?.(path, body);
   return body as T;
 }
 function searchOptions<T>(
@@ -84,7 +86,6 @@ function searchOptions<T>(
           )
         )
           throw new Error('Сервер вернул некорректный каталог ВУЦ.');
-        void cachePwaResponse(path, body);
       }
       return body;
     },
@@ -146,7 +147,6 @@ export async function loadResourceWeek(
     )
   )
     throw new Error('Сервер вернул расписание другого объекта.');
-  void cachePwaResponse(path, body);
   return body;
 }
 export async function loadVucWeek(
@@ -164,6 +164,5 @@ export async function loadVucWeek(
     )
   )
     throw new Error('Сервер вернул некорректное расписание ВУЦ.');
-  void cachePwaResponse(path, body);
   return body;
 }

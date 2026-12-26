@@ -130,17 +130,15 @@ export function initPwa() {
     .catch(() => {});
 }
 
-// First-load data can arrive before the service worker takes control.
-export function cachePwaResponse(
-  path: string,
-  body: unknown,
-): Promise<boolean> {
-  if (
-    !import.meta.env?.PROD ||
-    typeof navigator === 'undefined' ||
-    !('serviceWorker' in navigator)
-  )
-    return Promise.resolve(false);
+// Capture ownership before fetch. A first visit can gain a controller while
+// awaiting the response. A controlled GET is already saved by the fetch event.
+export function firstLoadCache() {
+  const workers = globalThis.navigator?.serviceWorker;
+  if (import.meta.env?.PROD && workers && !workers.controller)
+    return cachePwaResponse;
+}
+
+function cachePwaResponse(path: string, body: unknown): Promise<boolean> {
   const target = publicDataTarget(new URL(path, location.origin));
   if (
     !target ||

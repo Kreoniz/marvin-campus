@@ -162,8 +162,10 @@
   in the worker after the network response can be delivered.
   `public-cache.js` supplies shared validation, payload bounds and effective
   deadlines to foreground readers and the standalone worker; `pwa-build.ts`
-  inlines it into the worker and includes it in the build hash. First-page
-  handoff waits for an acknowledgement, while availability is read from storage.
+  inlines it into the worker and includes it in the build hash. Controlled GETs
+  have one writer, the worker's fetch handler. A request begun before the page
+  has a controller keeps the message handoff even if one arrives in flight.
+  Offline availability is read from storage after the write.
   The existing shared store bounds responses to 100 entries and 2 MiB each,
   including the public VUC catalogue. The browser activates a prepared shell
   when the last controlled old window closes. The menu can also activate a
