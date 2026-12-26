@@ -23,8 +23,8 @@ export default function DisplaySettings({
   onFoldFriends,
   orderedLanes,
   onOrderedLanes,
-  allDays,
-  onAllDays,
+  expandedWeek,
+  onExpandedWeek,
   vimHotkeys,
   onVimHotkeys,
   layers,
@@ -42,8 +42,8 @@ export default function DisplaySettings({
   onFoldFriends: (enabled: boolean) => void;
   orderedLanes: boolean;
   onOrderedLanes: (enabled: boolean) => void;
-  allDays?: boolean;
-  onAllDays: (enabled: boolean) => void;
+  expandedWeek?: boolean;
+  onExpandedWeek: (enabled: boolean) => void;
   vimHotkeys: boolean;
   onVimHotkeys: (enabled: boolean) => void;
   layers: CalendarLayers;
@@ -135,31 +135,35 @@ export default function DisplaySettings({
             )
           ) : (
             <>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-u-selection-ink"
-                  checked={orderedLanes}
-                  onChange={(event) => onOrderedLanes(event.target.checked)}
-                  aria-describedby="ordered-lanes-note"
-                />
-                Дорожки расписаний
-              </label>
-              <p
-                id="ordered-lanes-note"
-                className="m-0 mb-3 text-xs text-u-muted"
-              >
-                В порядке выбора. Выключите для компактного вида.
-              </p>
-              {allDays !== undefined && orderedLanes && (
+              {expandedWeek !== false && (
+                <>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-u-selection-ink"
+                      checked={orderedLanes}
+                      onChange={(event) => onOrderedLanes(event.target.checked)}
+                      aria-describedby="ordered-lanes-note"
+                    />
+                    Дорожки расписаний
+                  </label>
+                  <p
+                    id="ordered-lanes-note"
+                    className="m-0 mb-3 text-xs text-u-muted"
+                  >
+                    В порядке выбора. Выключите для компактного вида.
+                  </p>
+                </>
+              )}
+              {expandedWeek !== undefined && (
                 <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
                   <input
                     type="checkbox"
                     className="size-4 accent-u-selection-ink"
-                    checked={allDays}
-                    onChange={(event) => onAllDays(event.target.checked)}
+                    checked={expandedWeek}
+                    onChange={(event) => onExpandedWeek(event.target.checked)}
                   />
-                  Все дни на одной шкале
+                  Подробная неделя с прокруткой
                 </label>
               )}
             </>

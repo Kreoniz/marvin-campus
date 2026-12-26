@@ -7,6 +7,7 @@ import {
   boardCells,
   changeColumns,
   reorderColumns,
+  weekRanges,
   shownColumns,
 } from './week-board.ts';
 import { scheduleKey } from '../../../lib/schedule-ref.ts';
@@ -89,6 +90,29 @@ test('moving rendered columns preserves hidden positions and releases a displace
   });
   assert.equal(reorderColumns(rows, order, 0, 0, pinned), undefined);
   assert.equal(reorderColumns([a, b], order, 0, 2, pinned), undefined);
+});
+
+test('seven-day ranges stack equal intervals without merging events or losing hidden members', () => {
+  const blocks = lessonBlocks(
+    [
+      schedule(a, [event('joint')]),
+      schedule(teacher, [event('joint'), event('overlap', 580, 650)]),
+      schedule(b, [event('other')]),
+      schedule(room, [event('hidden', 700, 740)]),
+    ],
+    date,
+  );
+  const ranges = weekRanges(blocks, [b, teacher, a], 480, 0.8);
+  assert.equal(ranges.length, 2);
+  assert.notEqual(ranges[0].column, ranges[1].column);
+  assert.deepEqual(
+    ranges[0].events.map((e) => e.members),
+    [[b], [teacher, a]],
+  );
+  const folded = weekRanges(blocks, [a], 480, 0.8);
+  assert.equal(folded.length, 1);
+  assert.deepEqual(folded[0].events[0].members, [a]);
+  assert.equal(folded[0].events[0].block.members.length, 2);
 });
 
 test('column spans stop at frozen boundaries and reserve shared lessons for every collision', () => {

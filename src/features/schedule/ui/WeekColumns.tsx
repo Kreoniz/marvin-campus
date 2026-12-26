@@ -216,6 +216,7 @@ export function WeekColumns({
               key={key}
               className="column-entry"
               data-sort-key={key}
+              data-motion={'row:' + key}
               data-active={active || undefined}
               style={
                 { '--source': chipColor(colors[key] ?? 0) } as CSSProperties

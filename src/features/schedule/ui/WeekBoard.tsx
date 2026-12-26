@@ -8,6 +8,7 @@ import {
 } from 'react';
 import {
   addDays,
+  formatDay,
   omskMinute,
   omskToday,
   timeLabel,
@@ -47,6 +48,7 @@ import {
 } from '../model/week-board.ts';
 import { useColumnOrder, type MoveColumn } from '../model/use-column-order.ts';
 import { useBoardMotion } from '../model/use-board-motion.ts';
+import SevenDays from './SevenDays.tsx';
 import WeekOverview from './WeekOverview.tsx';
 import TimeRail from './TimeRail.tsx';
 import LessonCard from './LessonCard.tsx';
@@ -68,6 +70,7 @@ interface Props {
   week: string;
   day: string;
   onDay: (day: string) => void;
+  openDay?: (date: string) => void;
   dayReveal: number;
   layers: CalendarLayers;
   hiddenKinds: ScheduleKind[];
@@ -89,6 +92,7 @@ export default function WeekBoard({
   week,
   day,
   onDay,
+  openDay,
   dayReveal,
   layers,
   hiddenKinds,
@@ -137,7 +141,8 @@ export default function WeekBoard({
   const { visible, pinned } = shown;
   const pin = pinned && scheduleKey(pinned);
   const many = rows.length > 1;
-  const wide = width >= 950 && many;
+  const weekly = !!openDay;
+  const wide = !weekly && width >= 950 && many;
   const docked = wide && (panel ?? rows.length >= 3);
   const side = docked ? Math.min(446, Math.round(width * 0.3125)) : 0;
   const { start, end, days } = useMemo(() => {
@@ -164,8 +169,8 @@ export default function WeekBoard({
   const selected = days.find((d) => d.date === day) ?? days[0];
   const blocks = selected.blocks;
   const layout = useMemo(
-    () => boardLayout(blocks, visible, start, scale),
-    [blocks, visible, start],
+    () => boardLayout(weekly ? [] : blocks, visible, start, scale),
+    [blocks, visible, start, weekly],
   );
   const ids = useMemo(() => presentationKeys(blocks), [blocks]);
   const space = Math.max(1, width - side);
@@ -183,10 +188,14 @@ export default function WeekBoard({
     );
   }
   const capacity = fittingColumns(dense);
-  const pitch = Math.max(76 + gap, available / capacity);
+  const pitch = weekly
+    ? Math.min(163, Math.max(116, available / Math.max(1, visible.length)))
+    : Math.max(76 + gap, available / capacity);
   const last = Math.max(0, layout.slots - capacity);
   const frozen =
-    pin && last && layout.lanes[0].span < capacity ? layout.lanes[0].span : 0;
+    !weekly && pin && last && layout.lanes[0].span < capacity
+      ? layout.lanes[0].span
+      : 0;
   const cells = useMemo(() => boardCells(layout, frozen), [layout, frozen]);
   const height = Math.max(
     (end - start) * scale,
@@ -237,12 +246,26 @@ export default function WeekBoard({
     }
   }, [wide, sheet]);
   useLayoutEffect(() => {
+    if (heads.current) heads.current.scrollLeft = 0;
+  }, [weekly]);
+  useLayoutEffect(() => {
     if (scroll.current) scroll.current.scrollLeft = 0;
     setOffset(0);
-  }, [day, dayReveal]);
+  }, [day, dayReveal, weekly]);
   useLayoutEffect(() => {
     const scroller = scroll.current;
-    if (!scroller) return;
+    if (!scroller) {
+      if (weekly && reveal.current !== null) {
+        const target = heads.current?.querySelector<HTMLElement>(
+          '[data-sort-key="' + reveal.current + '"]',
+        );
+        if (target)
+          target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        else if (heads.current) heads.current.scrollLeft = 0;
+        reveal.current = null;
+      }
+      return;
+    }
     const target = reveal.current;
     reveal.current = null;
     const slot = layout.lanes.find((l) => l.key === target)?.slot;
@@ -261,8 +284,8 @@ export default function WeekBoard({
     scroller.scrollLeft = Math.min(first, last) * pitch;
     if (heads.current) heads.current.scrollLeft = scroller.scrollLeft;
     setOffset(Math.round(scroller.scrollLeft / pitch));
-  }, [layout, capacity, pitch, last, frozen]);
-  const capture = useBoardMotion(root, day);
+  }, [layout, capacity, pitch, last, frozen, weekly]);
+  const capture = useBoardMotion(root, weekly ? week : day);
   const reorder: MoveColumn = (order, from, to) => {
     const next = reorderColumns(
       schedules.map((row) => row.selection),
@@ -307,17 +330,33 @@ export default function WeekBoard({
     });
   }
   function sync() {
-    const x = scroll.current!.scrollLeft;
+    const x = scroll.current?.scrollLeft;
+    if (x === undefined) return;
     if (heads.current) heads.current.scrollLeft = x;
     setOffset(Math.round(x / pitch));
   }
   function cellView(cell: BoardCell) {
-    const { block, slot, members, top, height: cellHeight, linkedTo } = cell;
-    const owner = members[0],
-      key =
-        ids.get(block.identity)! +
-        (linkedTo ? ':link:' + scheduleKey(owner) : '');
-    const w = pitch * members.length - gap;
+    const { block, slot, members, linkedTo } = cell;
+    const key =
+      ids.get(block.identity)! +
+      (linkedTo ? ':link:' + scheduleKey(members[0]) : '');
+    return renderLesson(
+      cell,
+      slot * pitch,
+      pitch * members.length - gap,
+      key,
+      ticks.includes(block.lesson.start),
+    );
+  }
+  function renderLesson(
+    cell: BoardCell,
+    left: number,
+    w: number,
+    key: string,
+    axis: boolean,
+  ) {
+    const { block, members, top, height: cellHeight, linkedTo } = cell;
+    const owner = members[0];
     const color = (i: number) =>
       chipColor(colors[scheduleKey(members[i])] ?? 0);
     const stripe =
@@ -325,14 +364,13 @@ export default function WeekBoard({
         ? color(0)
         : `linear-gradient(to bottom,${members.map((_, i) => color(i) + ' ' + (100 * i) / members.length + '% ' + (100 * (i + 1)) / members.length + '%').join(',')})`;
     const style = {
-      left: slot * pitch,
+      left,
       top,
       width: w,
       height: cellHeight,
       '--edge-color': stripe,
       '--owner': color(0),
     } as CSSProperties;
-    const axis = ticks.includes(block.lesson.start);
     return (
       <LessonCard
         key={key}
@@ -395,6 +433,7 @@ export default function WeekBoard({
     <div
       ref={root}
       className="week-board"
+      data-weekly={weekly || undefined}
       style={
         {
           '--side': side + 'px',
@@ -411,19 +450,21 @@ export default function WeekBoard({
       <span className="sr-only" role="status">
         {drag.announcement}
       </span>
-      <WeekOverview
-        activity
-        columns={days}
-        sources={tracks}
-        colors={colors}
-        start={start}
-        end={end}
-        day={day}
-        today={today}
-        loading={loading}
-        disabled={false}
-        onDay={onDay}
-      />
+      {!weekly && (
+        <WeekOverview
+          activity
+          columns={days}
+          sources={tracks}
+          colors={colors}
+          start={start}
+          end={end}
+          day={day}
+          today={today}
+          loading={loading}
+          disabled={false}
+          onDay={onDay}
+        />
+      )}
       {rows.length ? (
         <div className="board-layout">
           {docked && (
@@ -519,97 +560,116 @@ export default function WeekBoard({
                 </div>
               </div>
             </div>
-            <div
-              className="board-timetable"
-              data-calendar-date={day}
-              data-lesson-region
-              tabIndex={-1}
-            >
-              <TimeRail
+            {openDay ? (
+              <SevenDays
+                day={day}
+                days={days}
+                today={today}
+                minute={minute}
                 start={start}
                 end={end}
-                scale={scale}
-                height={height}
-                ticks={ticks}
-                minute={clock}
-                nextStart={personal?.next?.start}
-              />
-              <ComparisonHighlights
-                result={result}
+                schedules={schedules}
+                visible={visible}
+                colors={colors}
+                width={width}
                 layers={layers}
-                saved={saved}
-                start={start}
-                scale={scale}
+                spotlightIds={actions.spotlightIds}
+                openDay={openDay}
+                renderLesson={renderLesson}
               />
+            ) : (
               <div
-                ref={scroll}
-                className="board-scroll"
-                onScroll={sync}
-                onTouchStart={(e) => {
-                  swipe.current =
-                    !last && e.touches.length === 1 ? e.touches[0] : null;
-                }}
-                onTouchEnd={(e) => {
-                  const from = swipe.current;
-                  swipe.current = null;
-                  if (!from || last || !e.changedTouches.length) return;
-                  const to = e.changedTouches[0];
-                  const dx = to.clientX - from.clientX,
-                    dy = to.clientY - from.clientY;
-                  if (Math.abs(dx) > Math.max(52, Math.abs(dy) * 1.5))
-                    onDay(addDays(day, dx < 0 ? 1 : -1));
-                }}
-                aria-label="Колонки расписаний"
-                role="region"
-                tabIndex={last ? 0 : -1}
+                className="board-timetable"
+                data-calendar-date={day}
+                data-lesson-region
+                tabIndex={-1}
               >
-                <div className="board-track">
-                  {layout.lanes.map(({ key, empty, slot, span }) => {
-                    const row = byKey.get(key)!;
-                    const issue = dayStatus(row, day);
-                    return (
-                      <div
-                        key={key}
-                        className="board-band"
-                        data-fixed={slot < frozen ? 'true' : undefined}
-                        style={{
-                          left: pitch * slot,
-                          width: pitch * span - gap,
-                        }}
-                      >
-                        {empty && (
-                          <span
-                            className={
-                              issue ? 'text-u-warning' : 'text-u-muted'
-                            }
-                          >
-                            <Icon
-                              name={issue ? 'alert' : 'calendar'}
-                              size={15}
-                            />
-                            {issue || 'Нет пар'}
-                          </span>
-                        )}
+                <TimeRail
+                  start={start}
+                  end={end}
+                  scale={scale}
+                  height={height}
+                  ticks={ticks}
+                  minute={clock}
+                  nextStart={personal?.next?.start}
+                />
+                <ComparisonHighlights
+                  result={result}
+                  layers={layers}
+                  saved={saved}
+                  start={start}
+                  scale={scale}
+                />
+                <div
+                  ref={scroll}
+                  className="board-scroll"
+                  onScroll={sync}
+                  onTouchStart={(e) => {
+                    swipe.current =
+                      !last && e.touches.length === 1 ? e.touches[0] : null;
+                  }}
+                  onTouchEnd={(e) => {
+                    const from = swipe.current;
+                    swipe.current = null;
+                    if (!from || last || !e.changedTouches.length) return;
+                    const to = e.changedTouches[0];
+                    const dx = to.clientX - from.clientX,
+                      dy = to.clientY - from.clientY;
+                    if (Math.abs(dx) > Math.max(52, Math.abs(dy) * 1.5))
+                      onDay(addDays(day, dx < 0 ? 1 : -1));
+                  }}
+                  aria-label="Колонки расписаний"
+                  role="region"
+                  tabIndex={last ? 0 : -1}
+                >
+                  <div className="board-track">
+                    {layout.lanes.map(({ key, empty, slot, span }) => {
+                      const row = byKey.get(key)!;
+                      const issue = dayStatus(row, day);
+                      return (
+                        <div
+                          key={key}
+                          className="board-band"
+                          data-fixed={slot < frozen ? 'true' : undefined}
+                          style={{
+                            left: pitch * slot,
+                            width: pitch * span - gap,
+                          }}
+                        >
+                          {empty && (
+                            <span
+                              className={
+                                issue ? 'text-u-warning' : 'text-u-muted'
+                              }
+                            >
+                              <Icon
+                                name={issue ? 'alert' : 'calendar'}
+                                size={15}
+                              />
+                              {issue || 'Нет пар'}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {Array.from({ length: slots - frozen }, (_, i) => (
+                      <i
+                        aria-hidden="true"
+                        className="board-snap"
+                        style={{ left: (frozen + i) * pitch }}
+                        key={i}
+                      />
+                    ))}
+                    {frozen > 0 && (
+                      <div className="board-frozen">
+                        {cells.filter((c) => c.slot < frozen).map(cellView)}
                       </div>
-                    );
-                  })}
-                  {Array.from({ length: slots - frozen }, (_, i) => (
-                    <i
-                      aria-hidden="true"
-                      className="board-snap"
-                      style={{ left: (frozen + i) * pitch }}
-                      key={i}
-                    />
-                  ))}
-                  {frozen > 0 && (
-                    <div className="board-frozen">
-                      {cells.filter((c) => c.slot < frozen).map(cellView)}
-                    </div>
-                  )}
-                  {cells.filter((c) => c.slot >= frozen).map(cellView)}
+                    )}
+                    {cells.filter((c) => c.slot >= frozen).map(cellView)}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
             <div className="board-tools">
               <button
                 type="button"
@@ -619,7 +679,23 @@ export default function WeekBoard({
                 <Icon name={docked ? 'hidePanel' : 'showPanel'} size={16} />
                 {foldLabel}
               </button>
-              {!!last && (
+              {openDay && (
+                <button
+                  type="button"
+                  className="week-open-day"
+                  onClick={() => openDay(day)}
+                >
+                  <span>
+                    {formatDay(day, {
+                      weekday: 'short',
+                      day: 'numeric',
+                      month: 'short',
+                    })}
+                  </span>
+                  · Открыть день <Icon name="right" size={15} />
+                </button>
+              )}
+              {!weekly && !!last && (
                 <div className="board-pager">
                   <button
                     type="button"
@@ -648,7 +724,7 @@ export default function WeekBoard({
                   </button>
                 </div>
               )}
-              {canZoom && (
+              {!weekly && canZoom && (
                 <button
                   type="button"
                   className="board-zoom"
@@ -746,8 +822,8 @@ export default function WeekBoard({
         className="columns-sheet"
       >
         <p>
-          Цвета под датами совпадают с колонками. Сними галочку, чтобы свернуть
-          колонку и оставить расписание в расчёте.
+          Перетаскивай строки за точки слева. Сними галочку, чтобы скрыть
+          расписание и оставить его в расчёте.
         </p>
         {columns(() => setSheet(undefined))}
       </Sheet>

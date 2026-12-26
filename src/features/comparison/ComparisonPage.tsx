@@ -145,7 +145,10 @@ export default function ComparisonPage({
     'campus-ordered-lanes',
     true,
   );
-  const [allDays, setAllDays] = useDisplayFlag('campus-all-days', false);
+  const [expandedWeek, setExpandedWeek] = useDisplayFlag(
+    'campus-expanded-week',
+    false,
+  );
   const [columns, setColumns] = useState<ColumnChoice>({ folded: [] });
   const [vimHotkeys, toggleVimHotkeys] = useDisplayFlag(
     'campus-vim-hotkeys',
@@ -159,9 +162,9 @@ export default function ComparisonPage({
   const phoneWeek = mobile && !vucOnly && scheduleView === 'week';
   const generalWeek = !vucOnly && scheduleView === 'week';
   const board =
-    generalWeek &&
-    orderedLanes &&
-    !allDays &&
+    !vucOnly &&
+    ((scheduleView === 'day' && orderedLanes) ||
+      (generalWeek && !expandedWeek)) &&
     groups.length > 0 &&
     !links.opening &&
     !links.error;
@@ -493,8 +496,8 @@ export default function ComparisonPage({
                   onFoldFriends={setFoldFriends}
                   orderedLanes={orderedLanes}
                   onOrderedLanes={toggleOrderedLanes}
-                  allDays={generalWeek ? allDays : undefined}
-                  onAllDays={setAllDays}
+                  expandedWeek={generalWeek ? expandedWeek : undefined}
+                  onExpandedWeek={setExpandedWeek}
                   vimHotkeys={vimHotkeys}
                   onVimHotkeys={toggleVimHotkeys}
                   layers={layers}
@@ -704,6 +707,21 @@ export default function ComparisonPage({
                             week={week}
                             day={day}
                             onDay={selectWeekDate}
+                            openDay={
+                              generalWeek
+                                ? (date) => {
+                                    view.selectDay(date);
+                                    selectFormat('day');
+                                    requestAnimationFrame(() =>
+                                      document
+                                        .querySelector<HTMLButtonElement>(
+                                          '[data-schedule-day="' + date + '"]',
+                                        )
+                                        ?.focus(),
+                                    );
+                                  }
+                                : undefined
+                            }
                             dayReveal={dayReveal}
                             mobile={mobile}
                             layers={layers}

@@ -64,12 +64,18 @@ export function useBoardMotion(
         );
         continue;
       }
-      const dx = from.x - to.x;
-      if (Math.abs(dx) < 0.5 && Math.abs(from.width - to.width) < 0.5) continue;
+      const dx = from.x - to.x,
+        dy = from.y - to.y;
+      if (
+        Math.abs(dx) < 0.5 &&
+        Math.abs(dy) < 0.5 &&
+        Math.abs(from.width - to.width) < 0.5
+      )
+        continue;
       animations.current.push(
         node.animate(
           [
-            { translate: `${dx}px 0`, width: from.width + 'px' },
+            { translate: `${dx}px ${dy}px`, width: from.width + 'px' },
             { translate: '0 0', width: to.width + 'px' },
           ],
           { duration: 210, easing: curve },

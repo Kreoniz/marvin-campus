@@ -75,8 +75,15 @@
   vertical presentation lanes against semantic and painted bounds. Calendar
   display bounds are independent of domain intervals; VUC defaults to 09:00
   while preserving real earlier events. Presence gutters clear external card outlines.
-  `WeekBoard` renders the default general ordered Week. `week-board.ts`
-  projects folded and pinned keys onto the selection. It calls `verticalLayout`
+  `WeekBoard` shares schedule headings, visibility and ordering between
+  the default general Week and Day. In Week, `SevenDays` fixes seven equal
+  columns to one time axis. `weekRanges` groups exact intervals before
+  `verticalLayout` resolves partial overlaps. Each event keeps its identity.
+  Narrow layouts show per-schedule time strips and open Day on tap.
+  `useColumnOrder` handles pointer and keyboard gestures. `reorderColumns`
+  maps the visible order into the full selection for one history change.
+  In Day, `week-board.ts` projects folded and pinned keys onto the selection.
+  It calls `verticalLayout`
   for each visible participant before spanning adjacent slots. Gaps and
   the frozen column boundary split spans into a full card and linked
   segments sharing the original block. The day overview follows the visible
@@ -85,10 +92,11 @@
   `useBoardMotion` measures keyed entries around explicit changes. It skips
   motion on data refreshes and respects reduced motion. The mobile roster
   and lesson details share a dismissible `Sheet` with focus restoration.
-  `campus-all-days` selects the multi-day calendar and `campus-four-across`
-  stores the density preference. Neither flag is part of a shared URL.
+  `campus-expanded-week` selects the detailed, scrolling Week and
+  `campus-four-across` stores the Day density preference. Neither flag is
+  part of a shared URL.
 
-  Day and the multi-day Week use `source-layout` projections based on
+  Compact Day and the detailed Week use `source-layout` projections based on
   `verticalLayout`'s semantic/painted-bound collision allocator. Canonical blocks render once.
   Their first selected visible member owns presentation; hidden kinds promote
   the next visible member. By default, active owned blocks get stable source

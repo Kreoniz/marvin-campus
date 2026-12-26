@@ -764,7 +764,7 @@
 }
 .column-entry {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: 40px minmax(0, 1fr);
   box-shadow: inset 0 1px var(--u-line-soft);
 }
 .column-entry[data-active] {
@@ -788,7 +788,7 @@
 }
 .column-pick {
   display: grid;
-  grid-template-columns: calc(var(--names) - 29px) 1fr var(--check);
+  grid-template-columns: calc(var(--names) - 26px) 1fr var(--check);
   align-items: center;
   min-height: 44px;
   text-align: left;
@@ -1171,7 +1171,8 @@
     padding-right: 3px;
   }
   .board-heading [data-grip] {
-    display: none;
+    top: 24px;
+    right: 3px;
   }
 }
 .column-name {
@@ -1187,18 +1188,9 @@
   touch-action: none;
   display: grid;
   place-items: center;
-  min-width: 23px;
+  min-width: 26px;
   align-self: stretch;
   color: var(--u-muted);
-}
-.column-pin {
-  min-width: 32px;
-}
-.column-entry {
-  grid-template-columns: 34px minmax(0, 1fr);
-}
-.column-pick {
-  grid-template-columns: calc(var(--names) - 22px) 1fr var(--check);
 }
 [data-sorting] [data-sort-key] {
   pointer-events: none;
@@ -1212,7 +1204,6 @@
 }
 [data-sort-key][data-moving] {
   z-index: 10;
-  opacity: 0.82;
   background: var(--u-surface-raised);
   box-shadow:
     0 3px 14px #0002,
@@ -1242,4 +1233,285 @@
 .column-entry[data-drop='after']::after {
   top: auto;
   bottom: 0;
+}
+
+/* The Week legend scrolls independently. Dates always share the available
+   width and a single time axis, even with thirty selected schedules. */
+.week-board[data-weekly] .board-head {
+  position: relative;
+  top: 0;
+  border-bottom: 1px solid var(--u-line-soft);
+}
+.week-board[data-weekly] .board-head-window {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.week-board[data-weekly] .board-heading {
+  border: 0;
+  padding-left: 10px;
+}
+.week-board[data-weekly] .board-heading strong:not(:has(svg))::before {
+  content: '';
+  background: currentColor;
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  margin-right: 3px;
+}
+.week-board[data-weekly] .board-heading small {
+  padding-left: 13px;
+}
+.week-board[data-weekly] .board-label {
+  border-right: 1px solid var(--u-line-soft);
+}
+.week-board[data-weekly] .board-heading:has([data-grip]) {
+  touch-action: auto;
+  padding-right: 23px;
+  padding-left: 6px;
+}
+.week-board[data-weekly] .board-heading [data-grip] {
+  top: 0;
+  touch-action: none;
+  width: 24px;
+  justify-items: center;
+  right: 0;
+}
+.week-board[data-weekly] .board-head-track {
+  min-width: 100%;
+}
+.seven-days {
+  position: relative;
+}
+.seven-dates,
+.seven-columns {
+  margin-left: var(--axis);
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  position: relative;
+}
+.seven-dates {
+  position: sticky;
+  top: var(--head-offset);
+  z-index: 6;
+  background: var(--u-canvas);
+  box-shadow: calc(-1 * var(--axis)) 0 var(--u-canvas);
+}
+.seven-dates button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-width: 0;
+  gap: 8px;
+  height: 56px;
+  border-left: 1px solid var(--u-line-soft);
+  color: var(--u-muted);
+  font-weight: 500;
+  text-transform: capitalize;
+  line-height: 1.2;
+}
+.seven-dates strong {
+  font-size: 18px;
+  color: var(--u-ink);
+  font-weight: 650;
+}
+.seven-dates button:hover,
+.seven-open:hover {
+  background: color-mix(in srgb, var(--u-muted) 6%, transparent);
+}
+.seven-dates button[aria-current]:not([aria-pressed='true']) strong {
+  color: var(--u-accent-text);
+  text-decoration: underline;
+}
+.seven-dates button[aria-pressed='true'],
+.seven-dates button[aria-pressed='true'] strong {
+  color: var(--u-selection-ink);
+}
+.seven-dates::before,
+.seven-columns::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: calc(100% / 7);
+  transform: translateX(calc(var(--selected-day)*100%));
+  background: var(--u-selection);
+  pointer-events: none;
+}
+.seven-columns::before {
+  opacity: 0.28;
+}
+.seven-dates b,
+.seven-dates svg {
+  position: absolute;
+  right: 4px;
+  top: 5px;
+  font-size: 12px;
+}
+.seven-time {
+  border-top: 1px solid var(--u-line-soft);
+  box-sizing: content-box;
+}
+.seven-columns {
+  height: 100%;
+}
+.seven-column.board-track {
+  width: auto;
+  min-width: 0;
+  border-left: 1px solid var(--u-line-soft);
+}
+.seven-column .seven-open {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: var(--u-muted);
+  font-size: 12px;
+}
+.seven-open > span:first-child:not(.seven-bars) {
+  position: absolute;
+  inset: 15px 0 auto;
+}
+.seven-time .seven-column .presence-highlight {
+  left: 0;
+  width: 4px;
+}
+.seven-time .seven-column .free-highlight {
+  left: 4px;
+}
+.seven-time .free-highlight span {
+  display: none;
+}
+.seven-more {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--u-line-soft);
+  background: var(--u-well);
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--u-ink);
+  border-radius: 3px;
+}
+.seven-more:hover {
+  background: var(--u-surface-hover);
+}
+.seven-more > span {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+.seven-more i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.seven-more svg {
+  margin-left: auto;
+}
+.seven-more:has(svg) {
+  justify-content: start;
+  padding-inline: 7px;
+}
+.seven-column .lesson-position[data-motion] .lesson-card:hover {
+  box-shadow: inset 0 0 0 1px var(--owner);
+}
+.week-board .week-open-day {
+  color: var(--u-accent-text);
+}
+.week-open-day span::first-letter {
+  text-transform: uppercase;
+}
+@container (height < 35px) {
+  .seven-column .board-subject {
+    white-space: nowrap;
+    display: block;
+    text-overflow: ellipsis;
+    min-width: 0;
+    font-size: 11.5px;
+  }
+  .seven-column .board-subject > span {
+    display: inline;
+  }
+  .seven-column .board-meta > .board-peers {
+    display: none;
+  }
+  .seven-column .board-meta {
+    flex-shrink: 0;
+  }
+  .seven-column .board-meta .card-room {
+    font-size: 11px;
+  }
+}
+.seven-days[data-small] .seven-dates button {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+}
+.seven-days[data-small] .seven-time .time-rail {
+  font-size: 10px;
+}
+.seven-days[data-small] .seven-dates b,
+.seven-days[data-small] .seven-dates svg {
+  right: 1px;
+  top: 3px;
+}
+.seven-bars {
+  display: flex;
+  position: absolute;
+  inset: 0 2px 0 4px;
+  gap: 1px;
+  pointer-events: none;
+}
+.seven-bars > span {
+  flex: 1;
+  position: relative;
+}
+.seven-bars i {
+  position: absolute;
+  inset-inline: 0;
+  background: currentColor;
+  border-radius: 3px;
+}
+.seven-bars:has(> span:nth-child(9)) {
+  gap: 0;
+}
+.seven-bars:has(> span:nth-child(9)) i {
+  border-radius: 0;
+}
+.seven-bars > span[data-muted] {
+  opacity: 0.3;
+}
+.seven-bars i[data-remote] {
+  background: none;
+  border: 1px dashed currentColor;
+}
+.seven-bars i[data-saved] {
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seven-dates::before,
+  .seven-columns::before {
+    transition: transform 165ms ease-out;
+  }
+  .seven-dates button,
+  .seven-dates strong {
+    transition: color 165ms ease-out;
+  }
+}
+@media (forced-colors: active) {
+  .seven-dates button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+  .seven-bars i {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
 }

@@ -123,7 +123,15 @@ The compact layout also covers short landscape viewports up to 1000 pixels wide.
 Its header stays at the viewport edge on an opaque theme-colored surface,
 providing a solid boundary for native mobile scroll-edge effects. Day source
 status sticks below it when present; keyboard scrolling reserves room for the app header.
-The general ordered Week opens one date with schedules side by side.
+The default general Week fits Monday through Sunday across the viewport.
+All dates share one time axis. On wide screens, select a lesson for details.
+Events in the same interval can share its space. A +N button opens Day
+when more lessons coincide than fit. On phones, each date shows parallel
+strips in the order and colors of the visible schedules. Tap a strip or
+date to open Day. Keyboard users can move between dates with the arrows
+and press Enter. Unavailable data remains marked even alongside known lessons.
+
+The general ordered Day opens one date with schedules side by side.
 Each date has one horizontal timeline per on-screen schedule. Rows match the
 column order and colors, with morning on the left. A shared event marks
 each participant. A plus count means only other schedules have lessons.
@@ -131,7 +139,14 @@ Ellipses indicate loading, a question mark indicates missing data and a
 dash means a known empty date. The overview keeps a single keyboard tab
 stop with arrow navigation. Tapping the selected date reveals its first column.
 
-Open “Колонки” to search, filter, pin or fold schedules. The overview docks
+Week and Day share the same order and folding state. Drag headings or rows
+in “Колонки” by the dotted handles. Alt with Left or Right moves a heading,
+and Alt with Up or Down moves a row. Dropping across the pinned first
+position releases the pin. Only entries in the dragged strip or filtered
+list change places. Escape cancels the gesture. A completed reorder updates
+the comparison and its URL once.
+
+Open “Колонки” to search, filter, pin or fold schedules. In Day the overview docks
 beside larger comparisons on wide screens and opens in a sheet on phones.
 The personal group starts pinned if available. Pinning brings a schedule
 to the left and holds it there when another column fits beside it. At least
@@ -140,14 +155,14 @@ shortcut under the grid to restore the most recently folded schedule or
 show all. Pinning and folding are local to the page. Links and calculations
 still use the complete selection and normal eligibility rules.
 
-A phone fits up to three columns by default. “Плотнее” tries four when
+In Day a phone fits up to three columns by default. “Плотнее” tries four when
 space permits. Wide screens fit up to six or twelve, depending on density.
 Horizontal scrolling reveals more columns. A swipe changes the date within
-the week when all columns fit. Density and “Все дни на одной шкале” are
+the week when all columns fit. Density and “Подробная неделя с прокруткой” are
 device preferences. The latter restores the multi-day calendar, where a
 settled swipe on a phone selects the leading date. VUC keeps its calendar.
 
-The mobile calendar follows the date controls immediately. Its brief result, partial count, freshness and a deduplicated VUC document download follow the timetable. The full included/excluded roster and calculation qualifications live in a closed-by-default disclosure. Desktop result cards also show only the result and a short partial count by default; they grow naturally when details are expanded, without an internal scrollbar. Day and Week use page scrolling vertically. Week and overlap lanes can still scroll horizontally. Only the day selector shows the date
+The mobile calendar follows the date controls immediately. Its brief result, partial count, freshness and a deduplicated VUC document download follow the timetable. The full included/excluded roster and calculation qualifications live in a closed-by-default disclosure. Desktop result cards also show only the result and a short partial count by default; they grow naturally when details are expanded, without an internal scrollbar. Day and Week use page scrolling vertically. The detailed Week and overflow lanes can scroll horizontally. Only the day selector shows the date
 in mobile day view. A single selected group shows its timetable without a repeated
 invitation to add another group.
 When Day has no rendered lesson and no enabled meaningful comparison overlay,
@@ -215,7 +230,7 @@ The strip respects reduced motion. These overrides last
 until the selection changes or the page closes. Calculations and links keep
 every selected schedule.
 
-The ordered Week keeps column headings visible during page scrolling. Matching group codes can be omitted from single-group cards.
+The default Week keeps date headings visible during page scrolling. Matching group codes can be omitted from single-group cards.
 The common time axis prioritizes the live clock, starts on the selected day,
 then frequently shared start times. Cards keep their own time where needed.
 In Week and Day, a mint tag marks the next known personal room on fresh
@@ -237,7 +252,7 @@ layout. A shared card can span adjacent members. Overlaps within one group,
 parallel bundles, long lessons and military preparation retain the ordinary
 scrollable layout. The time scale stays constant across the week.
 
-Otherwise Day and multi-day Week default to stable schedule lanes in current selection order for
+Outside the board, Day and the detailed Week can use stable schedule lanes in selection order for
 that date. Only sources owning visible canonical cards reserve a band; shared-only
 aliases, hidden sources and sources without owned cards reserve none. Known cards
 remain visible when their source has incomplete coverage. Actual or minimum
@@ -268,7 +283,7 @@ names and a remainder for dense membership. Horizontal rows keep one fitting
 row regardless of duration. Full membership remains in details; saved collapsed
 members retain their clock marker. Spotlight uses fill without decorative checks.
 
-In Day, each selected schedule's existing menu offers «Показать на шкале».
+In the compact Day view, each selected schedule's menu offers «Показать на шкале».
 After the menu closes, this reveals and focuses its first owned occurrence, or an existing
 shared card actually containing it when it has no owned occurrence. This can
 skip an owner's earlier solo lesson. Hidden-kind choices explain the hidden
@@ -313,7 +328,7 @@ freshness; live-source checks are reported separately in mixed comparisons.
 When import time is unknown, details label checkedAt as server response time.
 Displayed, machine-readable and tooltip timestamps describe the same event.
 
-In the default Week, changing the date slides the date marker and fades
+In the default Day, changing the date slides the date marker and fades
 the timetable into place. Pinning, folding, restoring and changing density
 move the affected columns. Phone sheets slide in and can be dismissed by
 pulling the handle, pressing Escape or using the close button.

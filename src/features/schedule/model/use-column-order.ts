@@ -66,7 +66,7 @@ export function useColumnOrder(
     const item = itemAt(root, e.target);
     if (!item) return;
     if (
-      vertical &&
+      (vertical || root.closest('[data-weekly]')) &&
       e.pointerType === 'touch' &&
       !(e.target as Element).closest('[data-grip]')
     )
@@ -126,11 +126,12 @@ export function useColumnOrder(
       cancelAnimationFrame(frame);
       if (!active) return;
       if (root.hasPointerCapture(id)) root.releasePointerCapture(id);
+      // Capture the dragged position before removing its preview transform.
+      if (apply && items.every((el) => root.contains(el))) commit(item!, to);
       delete node.dataset.moving;
       node.style.removeProperty('transform');
       delete items[to].dataset.drop;
       delete root.dataset.sorting;
-      if (apply && items.every((el) => root.contains(el))) commit(item!, to);
     }
     function update(event: globalThis.PointerEvent) {
       if (event.pointerId !== id) return;

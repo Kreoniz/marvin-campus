@@ -151,3 +151,37 @@ export function boardCells(
   }
   return result.sort((a, b) => a.top - b.top || a.slot - b.slot);
 }
+
+// Preserve canonical events and their individual details. Equal intervals
+// can share a rectangle, while partial overlaps still need separate lanes.
+export function weekRanges(
+  blocks: LessonBlock[],
+  visible: Selection[],
+  start: number,
+  scale: number,
+) {
+  const ranges = new Map<string, Pick<BoardCell, 'block' | 'members'>[]>();
+  const rangeKey = (block: LessonBlock) =>
+    block.lesson.start + '-' + block.lesson.end;
+  const keys = visible.map(scheduleKey);
+  for (const block of blocks) {
+    const members = visible.filter((_, i) => block.memberLessons[keys[i]]);
+    if (!members.length) continue;
+    const key = rangeKey(block);
+    const events = ranges.get(key) ?? [];
+    events.push({ block, members });
+    ranges.set(key, events);
+  }
+  const first = [...ranges.values()].map((events) => {
+    events.sort(
+      (a, b) => visible.indexOf(a.members[0]) - visible.indexOf(b.members[0]),
+    );
+    return events[0].block;
+  });
+  return verticalLayout(first, start, scale, visible).map(
+    ({ block, ...placement }) => ({
+      ...placement,
+      events: ranges.get(rangeKey(block))!,
+    }),
+  );
+}
