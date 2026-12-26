@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { Alert } from 'unlikely-ui/alert';
+import { Input } from 'unlikely-ui/input';
 import { Button } from 'unlikely-ui/button';
 import { Card } from 'unlikely-ui/card';
 import { Theme, type Appearance } from 'unlikely-ui/theme';
@@ -63,6 +64,7 @@ import ScheduleViewPicker, {
   type ScheduleView,
 } from './ui/ScheduleViewPicker.tsx';
 import CurrentLesson from './ui/CurrentLesson.tsx';
+import PlanBar from './ui/PlanBar.tsx';
 import {
   rememberScheduleView,
   savedScheduleView,
@@ -99,7 +101,7 @@ export default function ComparisonPage({
   const [personalFriend, setPersonalFriend] = useState('');
   const [columns, choose] = useState<ColumnChoice>({ folded: [] });
   const [released, setReleased] = useState<string>();
-  const [minimum] = useState(0);
+  const [minimum, setMinimum] = useState(0);
   const [query, setQuery] = useState('');
   function setColumns(next: ColumnChoice) {
     setReleased(undefined);
@@ -453,6 +455,43 @@ export default function ComparisonPage({
     vucOnly && scheduleView !== 'week' && groups.length === 1 && !links.opening;
   const beside =
     !mobile && scheduleView === 'list' && !!mySchedule && groups.length > 2;
+  const plan =
+    groups.length &&
+    !vucOnly &&
+    !links.opening &&
+    !links.error &&
+    source.schedules.length ? (
+      <PlanBar
+        rows={source.schedules}
+        groups={groups}
+        day={day}
+        minimum={minimum}
+        setMinimum={setMinimum}
+        personal={personalGroup}
+        focus={
+          board
+            ? generalWeek && mobile
+              ? Math.min(3, shown.visible.length)
+              : shown.visible.length
+            : undefined
+        }
+        openDay={(date, key) => {
+          if (key && !shown.visible.some((row) => scheduleKey(row) === key)) {
+            setColumns({
+              ...columns,
+              folded: columns.folded.filter((k) => k !== key),
+            });
+            const target = groups.find((g) => scheduleKey(g) === key);
+            if (target)
+              setHiddenKinds((prev) =>
+                prev.filter((kind) => kind !== selectionKind(target)),
+              );
+          }
+          openDay(date, key);
+        }}
+        add={() => manageSchedules('')}
+      />
+    ) : null;
   const summary = (
     <ComparisonSummary
       schedules={source.schedules}
@@ -569,6 +608,22 @@ export default function ComparisonPage({
             }
           />
           <main>
+            {links.manual && (
+              <div className="manual-share flex flex-wrap items-center gap-2 border-t border-[var(--u-line-soft)] px-4 py-3 text-xs">
+                <label htmlFor="share-link">Ссылка на сравнение</label>
+                <Input
+                  id="share-link"
+                  className="min-w-0 flex-[1_1_220px]"
+                  readOnly
+                  value={links.manual}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+                <Button variant="secondary" onClick={links.copyManual}>
+                  Копировать
+                </Button>
+              </div>
+            )}
+
             {temporary && !links.opening && !links.error && (
               <div className="pin-return" role="status">
                 Открыто по ссылке <a href="/">К своему</a>
@@ -660,6 +715,7 @@ export default function ComparisonPage({
                     onRemove={(key) => fromSearch(() => view.remove(key))}
                     focusScheduleKey={orderFocus}
                   >
+                    {!board && plan}
                     {readingMine ? (
                       <PersonalWeek
                         view={view}
@@ -756,20 +812,18 @@ export default function ComparisonPage({
                             schedules={source.schedules}
                             day={day}
                             fetching={links.opening || source.fetching}
-                            links={links}
                           />
                         )}
-                        {!board &&
-                          scheduleView !== 'list' &&
-                          (!phoneWeek || groups[0]?.kind === 'vuc') && (
-                            <CurrentLesson
-                              schedules={source.schedules}
-                              day={day}
-                            />
-                          )}
+                        {vucOnly && scheduleView !== 'list' && (
+                          <CurrentLesson
+                            schedules={source.schedules}
+                            day={day}
+                          />
+                        )}
                         {board ? (
                           <WeekBoard
                             minimum={minimum}
+                            plan={plan}
                             schedules={source.schedules}
                             colors={colors}
                             subgroupCatalog={subgroupCatalog}
@@ -904,7 +958,6 @@ export default function ComparisonPage({
                             schedules={source.schedules}
                             day={day}
                             fetching={links.opening || source.fetching}
-                            links={links}
                           />
                         )}
                       </>

@@ -73,6 +73,7 @@ interface Props {
   openDay?: (date: string, key?: string) => void;
   dayReveal: number;
   layers: CalendarLayers;
+  plan: ReactNode;
   minimum: number;
   hiddenKinds: ScheduleKind[];
   actions: HeadingActions;
@@ -97,6 +98,7 @@ export default function WeekBoard({
   openDay,
   dayReveal,
   layers,
+  plan,
   minimum,
   hiddenKinds,
   actions,
@@ -423,6 +425,7 @@ export default function WeekBoard({
         minute={clock}
         change={change}
         move={reorder}
+        manage={() => actions.onManage('')}
         done={exit}
       />
     );
@@ -608,6 +611,7 @@ export default function WeekBoard({
                 </div>
               </div>
             </div>
+            {plan}
             {openDay ? (
               <SevenDays
                 day={day}

@@ -1,3 +1,4 @@
+import { plannerWeek } from '../features/comparison/model/planner-week.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { QueryClient } from '@tanstack/react-query';
@@ -125,4 +126,31 @@ test('unified search never accepts another kind or malformed ref from a category
   body = snapshot([{ kind: 'vuc', id: '../bad', label: 'X' }]);
   await assert.rejects(client.fetchQuery(vucSearchOptions('90')));
   client.clear();
+});
+
+test('semester search reuses a fresh group and honours Retry-After without replacing a missing teacher with an empty week', async (t) => {
+  const now = Date.parse('2026-10-30T00:01:00Z');
+  t.mock.timers.enable({ apis: ['Date'], now });
+  const group = { id: 901, label: 'ТСТ-901' };
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  client.setQueryData(selectionWeekOptions(group, week).queryKey, {
+    ...snapshot({}),
+    data: { groupId: 901, lessons: [event], subgroups: [] },
+  });
+  const calls: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (path: unknown) => {
+    calls.push(String(path));
+    return Response.json(
+      { error: 'Пауза' },
+      { status: 429, headers: { 'Retry-After': '12' } },
+    );
+  });
+  const result = await plannerWeek(client, [group, teacher], week);
+  assert.equal(result.retryAt, now + 12000);
+  assert.deepEqual(result.rows[0].snapshot?.data.lessons, [event]);
+  assert.equal(result.rows[1].snapshot, undefined);
+  await plannerWeek(client, [group, teacher], week);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /lecturer/);
 });

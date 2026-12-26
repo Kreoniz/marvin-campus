@@ -3,6 +3,7 @@
 @import 'unlikely-ui/styles.css';
 @import 'unlikely-ui/tailwind.css';
 @import './week-board.css';
+@import './planner.css';
 
 @font-face {
   font-family: Onest;

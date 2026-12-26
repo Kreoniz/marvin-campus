@@ -1,5 +1,3 @@
-import { Button } from 'unlikely-ui/button';
-import { Input } from 'unlikely-ui/input';
 import { Popover } from 'unlikely-ui/popover';
 import type { GroupSchedule } from '../../../lib/types.ts';
 import {
@@ -11,7 +9,6 @@ import { personalLessons } from '../../../lib/current-lesson.ts';
 import { useMinuteClock } from '../../../lib/use-minute-clock.ts';
 import { timeLabel } from '../../../lib/dates.ts';
 import { scheduleLabels } from '../../../lib/selection-labels.ts';
-import type { ComparisonLinks } from '../model/use-comparison.ts';
 import IconButton from '../../../shared/ui/IconButton.tsx';
 import Icon from '../../../shared/ui/Icon.tsx';
 import VucScheduleNotes from '../../resources/VucScheduleNotes.tsx';
@@ -35,13 +32,11 @@ export default function ComparisonStatus({
   schedules,
   day,
   fetching,
-  links,
 }: {
   personalGroup?: string;
   schedules: GroupSchedule[];
   day?: string;
   fetching: boolean;
-  links: ComparisonLinks;
 }) {
   const label = scheduleLabels(schedules);
   const now = useMinuteClock();
@@ -300,21 +295,6 @@ export default function ComparisonStatus({
           </Popover.Root>
         </div>
       </div>
-      {links.manual && (
-        <div className="manual-share flex flex-wrap items-center gap-2 border-t border-[var(--u-line-soft)] px-4 py-3 text-xs">
-          <label htmlFor="share-link">Ссылка на сравнение</label>
-          <Input
-            id="share-link"
-            className="min-w-0 flex-[1_1_220px]"
-            readOnly
-            value={links.manual}
-            onFocus={(event) => event.currentTarget.select()}
-          />
-          <Button variant="secondary" onClick={links.copyManual}>
-            Копировать
-          </Button>
-        </div>
-      )}
     </>
   );
 }

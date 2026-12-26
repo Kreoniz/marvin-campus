@@ -1,0 +1,432 @@
+.plan-bar {
+  container: answers / inline-size;
+  background: color-mix(in oklch, var(--u-selection) 28%, var(--u-canvas));
+  border-bottom: 1px solid var(--u-line-soft);
+  font-size: 13px;
+  color: var(--u-ink);
+  font-variant-numeric: tabular-nums;
+}
+.plan-line,
+.plan-rooms,
+.share-time,
+.planner-period,
+.planner-head,
+.planner-result-head,
+.planner-progress,
+.planner-add,
+.planner-result-head button {
+  display: flex;
+  align-items: center;
+}
+.plan-line {
+  padding: 7px 16px;
+  gap: 12px;
+  min-height: 60px;
+  flex-wrap: wrap;
+}
+.plan-line button,
+.plan-line select,
+.planner-dialog button,
+.plan-issues button {
+  cursor: pointer;
+}
+.plan-rooms {
+  gap: 20px;
+  min-width: 0;
+  flex: 1;
+}
+.plan-room {
+  min-width: 0;
+  flex: 0 1 350px;
+  display: grid;
+  gap: 1px;
+}
+.plan-room + .plan-room {
+  padding-left: 20px;
+  border-left: 1px solid var(--u-line);
+}
+.plan-room strong,
+.plan-gap strong,
+.gap-result {
+  font-size: 16px;
+  line-height: 1.26;
+  letter-spacing: -0.24px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.plan-room span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--u-muted);
+  font-size: 12px;
+}
+.plan-room:first-child strong,
+.gap-result,
+.share-time,
+.open-planner,
+.planner-add,
+.planner-result-head button,
+.plan-issues button {
+  color: var(--u-selection-ink);
+}
+.plan-gap {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: start;
+  gap: 1px;
+  min-height: 44px;
+}
+.plan-gap small,
+.plan-note,
+.plan-scope,
+.plan-issues,
+.planner-tip,
+.planner-head .planner-add,
+.planner-dialog label,
+.planner-progress,
+.planner-period,
+.planner-missing {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--u-muted);
+}
+.plan-gap button {
+  text-align: left;
+}
+.plan-line select,
+.open-planner,
+.planner-fields input,
+.planner-fields select {
+  background: var(--u-surface);
+  border: 1px solid var(--u-line);
+  border-radius: var(--u-radius);
+  min-width: 0;
+  color: var(--u-ink);
+  padding: 0 10px;
+  min-height: 40px;
+  font-size: 13px;
+}
+.plan-scope {
+  margin-left: auto;
+}
+.open-planner {
+  color: var(--u-selection-ink);
+  font-weight: 600;
+  background: var(--u-selection);
+  border-color: transparent;
+  padding-inline: 15px;
+}
+.plan-bar button:hover,
+.planner-dialog button:not(.u-button):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.share-time {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.plan-note,
+.plan-issues {
+  padding: 0 16px 7px;
+}
+.plan-issues {
+  color: var(--u-warning);
+  display: flex;
+  gap: 4px 14px;
+  flex-wrap: wrap;
+  max-height: 9rem;
+  overflow: auto;
+}
+.plan-issues button {
+  margin-left: 7px;
+  padding: 8px 0;
+}
+.manual-time {
+  flex: 1 0 100%;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--u-line);
+  border-radius: 8px;
+  background: var(--u-canvas);
+  font-size: 13px;
+}
+@container answers (width < 790px) {
+  .plan-line {
+    padding: 6px 10px;
+    gap: 2px 6px;
+  }
+  .plan-room strong,
+  .plan-gap strong,
+  .gap-result {
+    font-size: 14px;
+  }
+  .plan-rooms {
+    gap: 8px;
+    flex-basis: 100%;
+  }
+  .plan-room {
+    flex: 1;
+  }
+  .plan-room + .plan-room {
+    padding-left: 10px;
+  }
+  .plan-note,
+  .plan-issues {
+    padding-inline: 10px;
+  }
+  .plan-gap {
+    flex: 1;
+    min-width: 126px;
+  }
+  .plan-line select {
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  .share-time .short {
+    display: none;
+  }
+  .open-planner {
+    padding-inline: 9px;
+  }
+}
+@container answers (width < 640px) {
+  .plan-gap {
+    flex-basis: calc(100% - 166px);
+  }
+  .plan-scope {
+    margin-left: 0;
+    margin-right: auto;
+  }
+  .open-planner {
+    background: transparent;
+    min-height: 36px;
+    color: var(--u-selection-ink);
+    padding: 0;
+    font-size: 12px;
+  }
+  .plan-line:has(.plan-scope) {
+    padding-bottom: 0;
+  }
+  .plan-gap small,
+  .plan-scope {
+    font-size: 11px;
+  }
+}
+.u-dialog.planner-dialog {
+  inline-size: min(610px, calc(100vw - 24px));
+  max-height: min(840px, calc(100dvh - 24px));
+  overflow: auto;
+  padding: 0 22px 18px;
+  font-size: 14px;
+  overscroll-behavior: contain;
+}
+.planner-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--u-surface-raised);
+  gap: 10px;
+  min-height: 62px;
+  padding-top: 4px;
+}
+.planner-head h2 {
+  flex: 1;
+  font-size: 21px;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.planner-head button {
+  min-height: 44px;
+}
+.planner-head button:last-child {
+  width: 44px;
+  display: grid;
+  place-items: center;
+  margin-right: -10px;
+}
+.planner-head .planner-add {
+  color: var(--u-selection-ink);
+  font-size: 13px;
+}
+.planner-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.planner-fields label {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.planner-fields input,
+.planner-fields select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.planner-fields select {
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.planner-fields input[type='date'] {
+  -webkit-appearance: none;
+}
+.planner-period {
+  gap: 4px;
+  margin: 6px 0 10px;
+}
+.planner-period button {
+  border-radius: 8px;
+  padding: 0 11px;
+  min-height: 38px;
+  color: var(--u-ink);
+  font-weight: 550;
+  font-size: 13px;
+}
+.planner-period button[aria-pressed='true'] {
+  color: var(--u-selection-ink);
+  background: var(--u-selection);
+}
+.planner-period span {
+  margin-left: auto;
+  text-align: right;
+}
+.planner-dialog p {
+  margin: 0;
+  line-height: 1.42;
+  white-space: pre-line;
+}
+.planner-progress {
+  gap: 12px;
+  justify-content: space-between;
+  margin: 9px 0 0;
+}
+.planner-progress button {
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.planner-progress progress {
+  display: block;
+  accent-color: var(--u-accent);
+  margin-top: 5px;
+  height: 7px;
+  width: 100%;
+}
+.planner-missing summary {
+  cursor: pointer;
+  padding: 9px 0;
+  color: var(--u-warning);
+}
+.planner-results {
+  border-top: 1px solid var(--u-line-soft);
+  margin-top: 12px;
+}
+.planner-results article {
+  border-bottom: 1px solid var(--u-line-soft);
+  padding-bottom: 11px;
+}
+.planner-result-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.planner-result-head button:first-child {
+  min-height: 44px;
+  gap: 4px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.planner-results p {
+  font-size: 13px;
+  color: var(--u-muted);
+  margin-top: 2px;
+}
+.planner-results .planner-tip {
+  margin-top: 12px;
+}
+@media (max-width: 540px) {
+  .u-dialog.planner-dialog {
+    padding: 0 13px max(16px, env(safe-area-inset-bottom));
+  }
+  .planner-head {
+    gap: 6px;
+    min-height: 52px;
+  }
+  .planner-head h2 {
+    font-size: 17px;
+  }
+  .planner-head .planner-add {
+    font-size: 12px;
+  }
+  .planner-fields {
+    gap: 6px;
+  }
+  .planner-fields input,
+  .planner-fields select {
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  .planner-period button {
+    padding-inline: 8px;
+  }
+  .planner-period span {
+    font-size: 11px;
+  }
+  .planner-dialog .share-time .short {
+    display: none;
+  }
+  .planner-progress button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 365px) {
+  .planner-head .planner-add {
+    max-width: 80px;
+    text-align: right;
+    line-height: 1.17;
+  }
+  .planner-fields input[type='date'] {
+    letter-spacing: -0.5px;
+    font-size: 11px;
+    padding: 2px;
+  }
+  .planner-progress button {
+    font-size: 12px;
+    max-width: 134px;
+    white-space: normal;
+  }
+}
+
+.plan-line:empty {
+  display: none;
+}
+.plan-note:first-of-type,
+.plan-issues {
+  padding-top: 6px;
+}
+.planner-results .earlier-results {
+  color: var(--u-muted);
+  margin-top: 8px;
+  font-size: 12px;
+}
+.planner-progress progress {
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: var(--u-line-soft);
+}
+.planner-progress progress::-webkit-progress-bar {
+  background: var(--u-line-soft);
+}
+.planner-progress progress::-webkit-progress-value {
+  background: var(--u-accent);
+}

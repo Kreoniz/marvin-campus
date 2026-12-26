@@ -55,6 +55,7 @@ export function WeekColumns({
   minute,
   change,
   move,
+  manage,
   done,
 }: {
   rows: GroupSchedule[];
@@ -68,6 +69,7 @@ export function WeekColumns({
   minute?: number;
   change: (action: ColumnChange) => void;
   move: MoveColumn;
+  manage: () => void;
   done?: () => void;
 }) {
   const order = useColumnOrder(move, true);
@@ -284,6 +286,17 @@ export function WeekColumns({
         })}
       </div>
       <div className="column-bulk">
+        <button
+          type="button"
+          aria-label="Добавить или убрать расписания"
+          title="Добавить или убрать расписания"
+          onClick={() => {
+            done?.();
+            manage();
+          }}
+        >
+          <Icon name="plus" size={16} />
+        </button>
         {first && (
           <button
             type="button"
