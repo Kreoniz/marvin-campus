@@ -28,6 +28,8 @@ import ComparisonToolbar from './ui/ComparisonToolbar.tsx';
 import ComparisonStatus from './ui/ComparisonStatus.tsx';
 import MobileDayNav from './ui/MobileDayNav.tsx';
 import Calendar from '../schedule/ui/Calendar.tsx';
+import WeekBoard from '../schedule/ui/WeekBoard.tsx';
+import type { ColumnChoice } from '../schedule/model/week-board.ts';
 import SourceDayCalendar, {
   type SourceDayCalendarHandle,
 } from '../schedule/ui/SourceDayCalendar.tsx';
@@ -143,6 +145,8 @@ export default function ComparisonPage({
     'campus-ordered-lanes',
     true,
   );
+  const [allDays, setAllDays] = useDisplayFlag('campus-all-days', false);
+  const [columns, setColumns] = useState<ColumnChoice>({ folded: [] });
   const [vimHotkeys, toggleVimHotkeys] = useDisplayFlag(
     'campus-vim-hotkeys',
     true,
@@ -153,6 +157,25 @@ export default function ComparisonPage({
     mode = view.mode;
   const busy = links.opening || source.pending;
   const phoneWeek = mobile && !vucOnly && scheduleView === 'week';
+  const generalWeek = !vucOnly && scheduleView === 'week';
+  const board =
+    generalWeek &&
+    orderedLanes &&
+    !allDays &&
+    groups.length > 0 &&
+    !links.opening &&
+    !links.error;
+  function manageSchedules(key: string) {
+    setOrderFocus(key);
+    setOrderOpen(true);
+  }
+  function spotlight(id: string) {
+    setSpotlightGroupIds((current) =>
+      current.includes(id)
+        ? current.filter((value) => value !== id)
+        : [...current, id],
+    );
+  }
   const listResult =
     scheduleView === 'list' &&
     !links.opening &&
@@ -420,10 +443,23 @@ export default function ComparisonPage({
         >
           Перейти к расписанию
         </a>
-        <div className="app-shell mx-auto max-w-[1440px] px-6 pt-2 compact:px-3 compact:pt-1">
+        <div
+          className="app-shell mx-auto max-w-[1440px] px-6 pt-2 compact:px-3 compact:pt-1"
+          data-board={board || undefined}
+        >
           <HelpDialog hideTrigger open={helpOpen} onOpenChange={setHelpOpen} />
           <SiteHeader
             vucOnly={vucOnly}
+            dates={
+              board && (
+                <MobileDayNav
+                  view={view}
+                  opening={false}
+                  showDays={false}
+                  onToday={selectToday}
+                />
+              )
+            }
             viewControl={
               (groups.length > 0 || links.opening) && (
                 <ScheduleViewPicker
@@ -435,24 +471,40 @@ export default function ComparisonPage({
               )
             }
             settingsControl={
-              <DisplaySettings
-                theme={theme}
-                onToggleTheme={toggleTheme}
-                onHelp={() => setHelpOpen(true)}
-                list={scheduleView === 'list'}
-                foldFriends={vucOnly ? undefined : foldFriends}
-                onFoldFriends={setFoldFriends}
-                orderedLanes={orderedLanes}
-                onOrderedLanes={toggleOrderedLanes}
-                vimHotkeys={vimHotkeys}
-                onVimHotkeys={toggleVimHotkeys}
-                layers={layers}
-                onLayers={setLayers}
-                hiddenKinds={hiddenKinds}
-                onHiddenKinds={setHiddenKinds}
-                spotlightLabel={spotlightLabel}
-                onClearSpotlight={() => setSpotlightGroupIds([])}
-              />
+              <>
+                {board && (
+                  <button
+                    className="add-group board-find"
+                    type="button"
+                    ref={addGroupRef}
+                    onClick={() => manageSchedules('')}
+                    aria-label="Расписания"
+                    title="Найти или изменить расписания"
+                  >
+                    <Icon name="search" size={19} />
+                  </button>
+                )}
+                <DisplaySettings
+                  theme={theme}
+                  onToggleTheme={toggleTheme}
+                  onHelp={() => setHelpOpen(true)}
+                  list={scheduleView === 'list'}
+                  foldFriends={vucOnly ? undefined : foldFriends}
+                  onFoldFriends={setFoldFriends}
+                  orderedLanes={orderedLanes}
+                  onOrderedLanes={toggleOrderedLanes}
+                  allDays={generalWeek ? allDays : undefined}
+                  onAllDays={setAllDays}
+                  vimHotkeys={vimHotkeys}
+                  onVimHotkeys={toggleVimHotkeys}
+                  layers={layers}
+                  onLayers={setLayers}
+                  hiddenKinds={hiddenKinds}
+                  onHiddenKinds={setHiddenKinds}
+                  spotlightLabel={spotlightLabel}
+                  onClearSpotlight={() => setSpotlightGroupIds([])}
+                />
+              </>
             }
           />
           <main>
@@ -538,7 +590,9 @@ export default function ComparisonPage({
                           />
                         }
                       />
-                    ) : groups.length || links.opening || vucOnly ? (
+                    ) : board ? null : groups.length ||
+                      links.opening ||
+                      vucOnly ? (
                       <ComparisonToolbar
                         singlePlatoon={platoonDay}
                         showAll={lanes.active ? !lanes.compact : undefined}
@@ -583,10 +637,7 @@ export default function ComparisonPage({
                         opening={links.opening}
                         personalGroup={personalGroup}
                         onPersonalGroup={togglePersonalGroup}
-                        onOrder={(id) => {
-                          setOrderFocus(id);
-                          setOrderOpen(true);
-                        }}
+                        onOrder={manageSchedules}
                         onReveal={
                           scheduleView === 'day'
                             ? (key) =>
@@ -597,13 +648,7 @@ export default function ComparisonPage({
                         onRemove={view.remove}
                         onClearSpotlights={() => setSpotlightGroupIds([])}
                         hasSpotlights={spotlightGroupIds.length > 0}
-                        onSpotlight={(id) =>
-                          setSpotlightGroupIds((current) =>
-                            current.includes(id)
-                              ? current.filter((value) => value !== id)
-                              : [...current, id],
-                          )
-                        }
+                        onSpotlight={spotlight}
                         addGroupRef={addGroupRef}
                         onGroups={() => setOrderFocus('')}
                         onToday={selectToday}
@@ -611,7 +656,7 @@ export default function ComparisonPage({
                     ) : null}
                     {readingMine ? null : groups.length || links.opening ? (
                       <>
-                        {platoonDay ? (
+                        {board ? null : platoonDay ? (
                           <VucDayNav
                             view={view}
                             row={source.schedules[0]}
@@ -629,7 +674,7 @@ export default function ComparisonPage({
                             />
                           )
                         )}
-                        {!mobile && !vucOnly && (
+                        {!board && !mobile && !vucOnly && (
                           <ComparisonStatus
                             personalGroup={
                               scheduleView === 'week' &&
@@ -643,14 +688,49 @@ export default function ComparisonPage({
                             links={links}
                           />
                         )}
-                        {scheduleView !== 'list' &&
+                        {!board &&
+                          scheduleView !== 'list' &&
                           (!phoneWeek || groups[0]?.kind === 'vuc') && (
                             <CurrentLesson
                               schedules={source.schedules}
                               day={day}
                             />
                           )}
-                        {scheduleView === 'list' ? (
+                        {board ? (
+                          <WeekBoard
+                            schedules={source.schedules}
+                            colors={colors}
+                            subgroupCatalog={subgroupCatalog}
+                            week={week}
+                            day={day}
+                            onDay={selectWeekDate}
+                            dayReveal={dayReveal}
+                            mobile={mobile}
+                            layers={layers}
+                            hiddenKinds={hiddenKinds}
+                            loading={busy}
+                            mode={mode}
+                            summary={summary}
+                            choice={columns}
+                            onChoice={setColumns}
+                            actions={{
+                              personal: personalGroup,
+                              spotlightIds,
+                              onSpotlight: spotlight,
+                              onManage: manageSchedules,
+                              onPersonal: togglePersonalGroup,
+                              onRemove: (key) => {
+                                view.remove(key);
+                                requestAnimationFrame(() =>
+                                  addGroupRef.current?.focus({
+                                    preventScroll: true,
+                                  }),
+                                );
+                              },
+                              onSubgroup: view.subgroup,
+                            }}
+                          />
+                        ) : scheduleView === 'list' ? (
                           <div
                             className={
                               beside
@@ -742,9 +822,9 @@ export default function ComparisonPage({
                             </Button>
                           </div>
                         )}
-                        {!beside && !platoonDay && summary}
+                        {!board && !beside && !platoonDay && summary}
                         <VucSources schedules={source.schedules} />
-                        {(mobile || vucOnly) && (
+                        {(board || mobile || vucOnly) && (
                           <ComparisonStatus
                             schedules={source.schedules}
                             day={day}

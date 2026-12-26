@@ -2,6 +2,7 @@
 @import 'tailwindcss';
 @import 'unlikely-ui/styles.css';
 @import 'unlikely-ui/tailwind.css';
+@import './week-board.css';
 
 @font-face {
   font-family: Onest;

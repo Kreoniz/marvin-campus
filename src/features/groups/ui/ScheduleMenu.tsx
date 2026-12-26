@@ -10,7 +10,15 @@ import { Button } from 'unlikely-ui/button';
 import { Popover } from 'unlikely-ui/popover';
 import Icon from '../../../shared/ui/Icon.tsx';
 
+export interface ColumnActions {
+  pinned: boolean;
+  pin: () => void;
+  fold?: () => void;
+  only?: () => void;
+}
+
 interface Props {
+  column?: ColumnActions;
   label: string;
   trigger: ReactElement;
   children?: ReactNode;
@@ -32,6 +40,7 @@ interface Props {
 }
 
 export default function ScheduleMenu({
+  column,
   label,
   trigger,
   children,
@@ -81,6 +90,42 @@ export default function ScheduleMenu({
         <Popover.Title className="px-2 py-1 text-sm wrap-anywhere">
           {label}
         </Popover.Title>
+        {column && (
+          <div className="column-actions">
+            {column.fold && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  column.fold?.();
+                }}
+              >
+                <Icon name="fold" size={17} /> Свернуть колонку
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                column.pin();
+              }}
+            >
+              <Icon name={column.pinned ? 'undock' : 'dock'} size={17} />
+              {column.pinned ? 'Открепить' : 'Закрепить слева'}
+            </button>
+            {column.only && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  column.only?.();
+                }}
+              >
+                <Icon name="focus" size={17} /> Оставить только это
+              </button>
+            )}
+          </div>
+        )}
         {status && (
           <p className="mx-2 my-1 text-xs leading-relaxed text-u-muted">
             {status}

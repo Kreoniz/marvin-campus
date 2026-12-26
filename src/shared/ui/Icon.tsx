@@ -24,6 +24,11 @@ import {
   EyeOff,
   Eye,
   FoldHorizontal,
+  Columns3,
+  PanelLeftOpen,
+  PanelLeftClose,
+  Pin,
+  PinOff,
   UnfoldHorizontal,
   Ellipsis,
   Info,
@@ -42,6 +47,11 @@ import {
 
 const icons: Record<string, LucideIcon> = {
   pin: MapPin,
+  columns: Columns3,
+  dock: Pin,
+  undock: PinOff,
+  showPanel: PanelLeftOpen,
+  hidePanel: PanelLeftClose,
   visible: Eye,
   fold: FoldHorizontal,
   expand: UnfoldHorizontal,

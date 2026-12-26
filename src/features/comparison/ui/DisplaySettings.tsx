@@ -23,6 +23,8 @@ export default function DisplaySettings({
   onFoldFriends,
   orderedLanes,
   onOrderedLanes,
+  allDays,
+  onAllDays,
   vimHotkeys,
   onVimHotkeys,
   layers,
@@ -40,6 +42,8 @@ export default function DisplaySettings({
   onFoldFriends: (enabled: boolean) => void;
   orderedLanes: boolean;
   onOrderedLanes: (enabled: boolean) => void;
+  allDays?: boolean;
+  onAllDays: (enabled: boolean) => void;
   vimHotkeys: boolean;
   onVimHotkeys: (enabled: boolean) => void;
   layers: CalendarLayers;
@@ -147,6 +151,17 @@ export default function DisplaySettings({
               >
                 В порядке выбора. Выключите для компактного вида.
               </p>
+              {allDays !== undefined && orderedLanes && (
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-u-selection-ink"
+                    checked={allDays}
+                    onChange={(event) => onAllDays(event.target.checked)}
+                  />
+                  Все дни на одной шкале
+                </label>
+              )}
             </>
           )}
           <fieldset

@@ -123,16 +123,30 @@ The compact layout also covers short landscape viewports up to 1000 pixels wide.
 Its header stays at the viewport edge on an opaque theme-colored surface,
 providing a solid boundary for native mobile scroll-edge effects. Day source
 status sticks below it when present; keyboard scrolling reserves room for the app header.
-On compact screens the general Week includes a seven-day overview. Each
-date shows the selected timetables' occupied times in source order on the
-same clock as the grid. A shared event marks all participating tracks and
-opens as one card in the grid. Ellipses indicate loading, a question mark
-indicates missing data and a dash indicates a known empty date. Tapping a
-date reveals its first column, even when it is already selected. A settled
-horizontal swipe keeps the reached column, selects the leading date and
-updates the comparison, link and history. The overview keeps a single
-keyboard tab stop with arrow navigation. Desktop and VUC Week use aligned
-headings alone. Day and List retain the seven-day selector.
+The general ordered Week opens one date with schedules side by side.
+Each date has one horizontal timeline per on-screen schedule. Rows match the
+column order and colors, with morning on the left. A shared event marks
+each participant. A plus count means only other schedules have lessons.
+Ellipses indicate loading, a question mark indicates missing data and a
+dash means a known empty date. The overview keeps a single keyboard tab
+stop with arrow navigation. Tapping the selected date reveals its first column.
+
+Open “Колонки” to search, filter, pin or fold schedules. The overview docks
+beside larger comparisons on wide screens and opens in a sheet on phones.
+The personal group starts pinned if available. Pinning brings a schedule
+to the left and holds it there when another column fits beside it. At least
+one column remains open. The header menu offers the same actions, with a
+shortcut under the grid to restore the most recently folded schedule or
+show all. Pinning and folding are local to the page. Links and calculations
+still use the complete selection and normal eligibility rules.
+
+A phone fits up to three columns by default. “Плотнее” tries four when
+space permits. Wide screens fit up to six or twelve, depending on density.
+Horizontal scrolling reveals more columns. A swipe changes the date within
+the week when all columns fit. Density and “Все дни на одной шкале” are
+device preferences. The latter restores the multi-day calendar, where a
+settled swipe on a phone selects the leading date. VUC keeps its calendar.
+
 The mobile calendar follows the date controls immediately. Its brief result, partial count, freshness and a deduplicated VUC document download follow the timetable. The full included/excluded roster and calculation qualifications live in a closed-by-default disclosure. Desktop result cards also show only the result and a short partial count by default; they grow naturally when details are expanded, without an internal scrollbar. Day and Week use page scrolling vertically. Week and overlap lanes can still scroll horizontally. Only the day selector shows the date
 in mobile day view. A single selected group shows its timetable without a repeated
 invitation to add another group.
@@ -182,7 +196,7 @@ Lecturer chips match group width and may truncate a long surname. The full label
 retain their stripe meaning and omit the decorative resource motif. Remote dashes,
 saved clocks and individual spotlight markers remain independent.
 
-Week opens with full cards by default. With two to five groups, ordered
+The optional multi-day Week opens with full cards by default. With two to five groups, ordered
 lanes and a chosen personal group, even with active spotlights, “Свернуть остальные” switches to
 one rail per other group in selection order. Pressing a rail opens lesson
 details in place, keeping the date and scroll position. “Оба расписания” or
@@ -192,7 +206,7 @@ groups use rails. “Свернуть до полосы” closes the second col
 local to the open page and does not change order, links or comparison inputs. The personal week and List folding
 preferences persist separately on this device and never enter shared links.
 
-In ordered Week without a platoon, tap a lane header to fold that schedule
+In the multi-day ordered Week without a platoon, tap a lane header to fold that schedule
 into rails or tap its number to expand. The toolbar can keep the personal,
 highlighted or first schedule open while folding the rest. The eye button or
 schedule menu hides one lane at a time, keeping at least one expanded.
@@ -201,19 +215,18 @@ The strip respects reduced motion. These overrides last
 until the selection changes or the page closes. Calculations and links keep
 every selected schedule.
 
-In the general ordered Week, the grid pins dates and lane labels during page
-scrolling. Matching group codes can be omitted from single-group cards.
+The ordered Week keeps column headings visible during page scrolling. Matching group codes can be omitted from single-group cards.
 The common time axis prioritizes the live clock, starts on the selected day,
 then frequently shared start times. Cards keep their own time where needed.
 In Week and Day, a mint tag marks the next known personal room on fresh
 lessons. It includes an arrow when space permits. The corresponding start
-time is accented when visible on today's time axis. On wide screens
+time is accented when visible on today's time axis. In the multi-day view on wide screens
 a newly revealed off-screen date is centred when space allows.
 A regular lecturer lesson shows the first selected visible lecturer on its
 own line with the attending group or source audience below. Extra selected
 members are counted and remain available in details.
 
-The general phone Week gives a single timetable two adjacent dates when
+The multi-day phone Week gives a single timetable two adjacent dates when
 possible. Ordered lanes fit up to three columns across by default. When four
 fit at a minimum of 80 px per card, “По 4 в ряд” below the grid switches
 to four. “По 3 в ряд” restores the larger cards. This device preference
@@ -224,7 +237,7 @@ layout. A shared card can span adjacent members. Overlaps within one group,
 parallel bundles, long lessons and military preparation retain the ordinary
 scrollable layout. The time scale stays constant across the week.
 
-Otherwise Day and Week default to stable schedule lanes in current selection order for
+Otherwise Day and multi-day Week default to stable schedule lanes in current selection order for
 that date. Only sources owning visible canonical cards reserve a band; shared-only
 aliases, hidden sources and sources without owned cards reserve none. Known cards
 remain visible when their source has incomplete coverage. Actual or minimum
@@ -300,8 +313,11 @@ freshness; live-source checks are reported separately in mixed comparisons.
 When import time is unknown, details label checkedAt as server response time.
 Displayed, machine-readable and tooltip timestamps describe the same event.
 
-The general phone Week animates the selected date and slides to a nearby
-date. Distant jumps land directly with a short fade. Neighbouring lessons
+In the default Week, changing the date slides the date marker and fades
+the timetable into place. Pinning, folding, restoring and changing density
+move the affected columns. Phone sheets slide in and can be dismissed by
+pulling the handle, pressing Escape or using the close button.
+The multi-day phone Week animates the selected date and slides to a nearby date. Distant jumps land directly with a short fade. Neighbouring lessons
 are readable as soon as they enter the viewport. Other views fade in mounted
 live-source lesson entries over 180 ms without moving their geometry.
 Available VUC document cards remain static; an unknown lesson kind has no question-mark badge.
@@ -334,7 +350,7 @@ Viewing a temporary link does not prune highlights belonging to the saved worksp
 Spotlight and Day/Week/List are saved local preferences; neither enters comparison
 URLs or changes the presence/free calculation.
 
-Each Week date has its own minimum width derived from its retained rendered
+Each multi-day Week date has its own minimum width derived from its retained rendered
 lanes in the chosen presentation mode. Empty dates retain a column; unknown, failed, expired
 or uncovered sources remain explicitly named in the day's unavailable status
 and calculation details. Known lessons remain visible even when their source is

@@ -75,7 +75,20 @@
   vertical presentation lanes against semantic and painted bounds. Calendar
   display bounds are independent of domain intervals; VUC defaults to 09:00
   while preserving real earlier events. Presence gutters clear external card outlines.
-  Rendering in both Day and Week uses `source-layout` projections based on
+  `WeekBoard` renders the default general ordered Week. `week-board.ts`
+  projects folded and pinned keys onto the selection. It calls `verticalLayout`
+  for each visible participant before spanning adjacent slots. Gaps and
+  the frozen column boundary split spans into a full card and linked
+  segments sharing the original block. The day overview follows the visible
+  columns. The roster and comparison still receive the full selection,
+  subject to display filters and calculation eligibility respectively.
+  `useBoardMotion` measures keyed entries around explicit changes. It skips
+  motion on data refreshes and respects reduced motion. The mobile roster
+  and lesson details share a dismissible `Sheet` with focus restoration.
+  `campus-all-days` selects the multi-day calendar and `campus-four-across`
+  stores the density preference. Neither flag is part of a shared URL.
+
+  Day and the multi-day Week use `source-layout` projections based on
   `verticalLayout`'s semantic/painted-bound collision allocator. Canonical blocks render once.
   Their first selected visible member owns presentation; hidden kinds promote
   the next visible member. By default, active owned blocks get stable source
@@ -108,7 +121,7 @@
   General calendars default to Week. VUC defaults to List on all screens.
   The personal agenda uses the group snapshots and shared event identity
   from the general calendar. Selecting a friend only changes the agenda rows.
-  On compact general Week, `WeekOverview` draws all dates from the same
+  In compact multi-day Week, `WeekOverview` draws all dates from the same
   canonical placements as the grid. The selected date mounts immediately.
   IntersectionObserver prepares nearby columns once per week. Date headings
   and scroll geometry remain present at every offset. Native scroll snapping
@@ -149,6 +162,7 @@
   URL modes remain compatible and never filter the calculation inputs.
   Shared events retain full participant data; vertical lanes separate distinct events conflicting in time
   or painted bounds.
+
 - `src/shared/ui`: small shared icon controls. Components import unlikely-ui
   through its public subpaths and style app layout with Tailwind utilities.
   The theme's `--u-font` uses the same local Onest as the initial document.

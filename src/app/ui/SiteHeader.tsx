@@ -4,10 +4,12 @@ export default function SiteHeader({
   vucOnly = false,
   viewControl,
   settingsControl,
+  dates,
 }: {
   vucOnly?: boolean;
   viewControl?: ReactNode;
   settingsControl: ReactNode;
+  dates?: ReactNode;
 }) {
   return (
     <header className="site-header mb-2 flex items-center gap-3 compact:sticky compact:top-0 compact:z-20 compact:-mx-3 compact:-mt-1 compact:mb-0 compact:min-h-11 compact:flex-nowrap compact:gap-0 compact:border-b compact:border-u-line-soft compact:bg-[var(--u-canvas)] compact:px-1 compact:py-0">
@@ -54,6 +56,7 @@ export default function SiteHeader({
       <div className="header-actions flex shrink-0 items-center gap-0">
         {settingsControl}
       </div>
+      {dates}
     </header>
   );
 }

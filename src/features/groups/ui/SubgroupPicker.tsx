@@ -1,12 +1,14 @@
 import type { LaneAction } from '../../comparison/model/use-week-lanes.ts';
 import { RadioGroup } from 'unlikely-ui/radio-group';
-import type { KeyboardEventHandler } from 'react';
+import type { KeyboardEventHandler, ReactElement } from 'react';
 import type { Subgroup } from '../../../lib/types.ts';
 import { publicSubgroup } from '../../../lib/subgroups.ts';
 import Icon from '../../../shared/ui/Icon.tsx';
-import ScheduleMenu from './ScheduleMenu.tsx';
+import ScheduleMenu, { type ColumnActions } from './ScheduleMenu.tsx';
 
 interface Props {
+  trigger?: ReactElement;
+  column?: ColumnActions;
   groupKey: string;
   label: string;
   subgroups: Subgroup[];
@@ -33,6 +35,8 @@ interface Props {
 }
 
 export default function SubgroupPicker({
+  trigger,
+  column,
   groupKey,
   label,
   subgroups,
@@ -82,6 +86,7 @@ export default function SubgroupPicker({
   const caption = number ? `Подгр. ${number}` : value ? 'Подгр.' : 'Все';
   return (
     <ScheduleMenu
+      column={column}
       lane={lane}
       label={label}
       personal={personal}
@@ -98,28 +103,32 @@ export default function SubgroupPicker({
       color={color}
       status={status}
       trigger={
-        <button
-          type="button"
-          className="subgroup-trigger relative flex h-11 min-h-11 min-w-16 flex-1 cursor-pointer items-center rounded-[inherit] border-0 bg-transparent px-2 text-inherit focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
-          aria-label={`Подгруппа ${label}: ${currentLabel}${personal ? ' · Моя группа' : ''}`}
-          data-drag-id={groupKey}
-          aria-describedby={describedBy}
-          onKeyDown={onKeyDown}
-          title={currentLabel}
-        >
-          <span className="flex w-full min-w-0 flex-col items-center gap-0.5 leading-[1.2]">
-            <strong className="max-w-full truncate text-[13px]">{label}</strong>
-            <span className="subgroup-caption inline-flex shrink-0 items-center gap-0.5 text-[11px] whitespace-nowrap">
-              {personal ? `Моя · ${number ?? caption}` : caption}
-              <Icon name="down" size={10} />
-              {cardsHidden && (
-                <span title="Карточки скрыты">
-                  <Icon name="hidden" size={11} />
-                </span>
-              )}
+        trigger ?? (
+          <button
+            type="button"
+            className="subgroup-trigger relative flex h-11 min-h-11 min-w-16 flex-1 cursor-pointer items-center rounded-[inherit] border-0 bg-transparent px-2 text-inherit focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
+            aria-label={`Подгруппа ${label}: ${currentLabel}${personal ? ' · Моя группа' : ''}`}
+            data-drag-id={groupKey}
+            aria-describedby={describedBy}
+            onKeyDown={onKeyDown}
+            title={currentLabel}
+          >
+            <span className="flex w-full min-w-0 flex-col items-center gap-0.5 leading-[1.2]">
+              <strong className="max-w-full truncate text-[13px]">
+                {label}
+              </strong>
+              <span className="subgroup-caption inline-flex shrink-0 items-center gap-0.5 text-[11px] whitespace-nowrap">
+                {personal ? `Моя · ${number ?? caption}` : caption}
+                <Icon name="down" size={10} />
+                {cardsHidden && (
+                  <span title="Карточки скрыты">
+                    <Icon name="hidden" size={11} />
+                  </span>
+                )}
+              </span>
             </span>
-          </span>
-        </button>
+          </button>
+        )
       }
     >
       <RadioGroup.Root

@@ -6,13 +6,59 @@ import type { WeekItem } from '../model/week-layout.ts';
 
 interface OverviewDay {
   date: string;
-  events: { occurrences: WeekItem[] };
+  events: { occurrences: Pick<WeekItem, 'block'>[] };
   empty: boolean;
   unavailable: GroupSchedule[];
   saved: boolean;
 }
 
+// Keep the same morning-to-evening axis and source order as the column list.
+function Activity({
+  events,
+  sources,
+  colors,
+  start,
+  end,
+}: {
+  events: OverviewDay['events'];
+  sources: string[];
+  colors: GroupColors;
+  start: number;
+  end: number;
+}) {
+  const tracks = sources.map((key) =>
+    events.occurrences.filter(({ block }) => !!block.memberLessons[key]),
+  );
+  if (!tracks.some((track) => track.length))
+    return <span className="day-elsewhere">+{events.occurrences.length}</span>;
+  return (
+    <span className="day-activity">
+      {tracks.map((track, i) => (
+        <span
+          key={sources[i]}
+          style={{ color: chipColor(colors[sources[i]] ?? 0) }}
+        >
+          {track.map(({ block }) => (
+            <i
+              key={block.identity}
+              style={{
+                left:
+                  ((block.lesson.start - start) / (end - start)) * 100 + '%',
+                width:
+                  ((block.lesson.end - block.lesson.start) / (end - start)) *
+                    100 +
+                  '%',
+              }}
+            />
+          ))}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function WeekOverview({
+  activity = false,
   columns,
   sources,
   colors,
@@ -24,6 +70,7 @@ function WeekOverview({
   disabled,
   onDay,
 }: {
+  activity?: boolean;
   columns: OverviewDay[];
   sources: string[];
   colors: GroupColors;
@@ -37,7 +84,7 @@ function WeekOverview({
 }) {
   return (
     <nav
-      className="week-overview flex px-1 pb-1"
+      className={`week-overview flex px-1 pb-1 ${activity ? 'board-days' : ''}`}
       data-schedule-days
       aria-label="Обзор недели"
       inert={disabled}
@@ -79,13 +126,21 @@ function WeekOverview({
             <button
               type="button"
               key={date}
+              title={
+                activity
+                  ? label +
+                    ' · Линии по цветам колонок, слева направо по времени'
+                  : undefined
+              }
               data-schedule-day={date}
               tabIndex={selected ? 0 : -1}
               aria-pressed={selected}
               aria-current={date === today ? 'date' : undefined}
               aria-label={[
                 label,
-                count ? `Занятий на шкале: ${count}` : '',
+                count
+                  ? `${activity ? 'Занятий за день' : 'Занятий на шкале'}: ${count}`
+                  : '',
                 status,
                 saved ? 'Сохранённые данные' : '',
               ]
@@ -106,7 +161,15 @@ function WeekOverview({
                 aria-hidden="true"
                 className="relative mx-0.5 mt-1 block h-4 overflow-hidden rounded-xs"
               >
-                {count ? (
+                {count && activity ? (
+                  <Activity
+                    events={events}
+                    start={start}
+                    end={end}
+                    sources={sources}
+                    colors={colors}
+                  />
+                ) : count ? (
                   <svg
                     viewBox={`0 0 100 ${end - start}`}
                     preserveAspectRatio="none"
