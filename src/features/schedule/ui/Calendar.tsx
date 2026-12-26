@@ -40,11 +40,16 @@ import { dayContent } from '../../../lib/day-content.ts';
 import { useResourceInspector } from '../../resources/ResourceInspector.tsx';
 import { chipColor, type GroupColors } from '../../../lib/colors.ts';
 import { lessonBlocks, presentationKeys } from '../../../lib/lesson-layout.ts';
-import { weekLayout, type WeekItem } from '../model/week-layout.ts';
+import {
+  fourLaneWidth,
+  weekLayout,
+  type WeekItem,
+} from '../model/week-layout.ts';
 import TimeRail from './TimeRail.tsx';
 import { axisLabels } from '../model/vertical-layout.ts';
 import { personalLessons } from '../../../lib/current-lesson.ts';
 import { useMinuteClock } from '../../../lib/use-minute-clock.ts';
+import { useDisplayFlag } from '../../../lib/use-display-flag.ts';
 import { calendarBounds } from '../model/calendar-bounds.ts';
 import useCalendarNavigation from '../model/use-calendar-navigation.ts';
 import LessonCard from './LessonCard.tsx';
@@ -187,6 +192,10 @@ function Calendar({
     (focusedGroup && !companionKey && schedules.length === 2) ||
     available >= 704;
   const phoneWidth = overview ? available / (twoDates ? 2 : 1) : undefined;
+  const [fourAcross, setFourAcross] = useDisplayFlag(
+    'campus-four-across',
+    false,
+  );
   // Minute ticks update personal labels independently of the week's positions.
   const { start, end, calendarHeight, layout, sources } = useMemo(() => {
     const dates = Array.from({ length: 7 }, (_, i) => addDays(week, i));
@@ -232,6 +241,7 @@ function Calendar({
           phoneWidth,
           companionKey,
           foldedKeys,
+          fourAcross ? 4 : 3,
         ),
       };
     });
@@ -250,6 +260,7 @@ function Calendar({
     orderedLanes,
     focusedGroup,
     phoneWidth,
+    fourAcross,
     companionKey,
     foldedKeys,
     hiddenWeek,
@@ -289,6 +300,15 @@ function Calendar({
     [tickKey],
   );
   const saved = layout.find((column) => column.date === day)?.saved;
+  const showLayers =
+    (layers.presence || layers.free) &&
+    layout.some(({ scope }) => scope.included.length >= 2);
+  const canResize =
+    phoneWidth !== undefined &&
+    phoneWidth >= fourLaneWidth &&
+    !focusedGroup &&
+    !foldedKeys.length &&
+    layout.some(({ events }) => events.lanes.length >= 4);
   const minima = layout.map((column) =>
     Math.max(column.events.width, phoneWidth ?? (compact ? available / 2 : 0)),
   );
@@ -652,10 +672,10 @@ function Calendar({
           <ScrollArea.Scrollbar orientation="horizontal" className="z-[6]" />
         )}
       </Root>
-      {(layers.presence || layers.free) &&
-        layout.some(({ scope }) => scope.included.length >= 2) && (
-          <p className="calendar-hint m-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-(--u-line-soft) px-3 py-2 text-[11px] leading-4 text-u-muted">
-            {(['presence', 'free'] as const).map(
+      {(showLayers || canResize) && (
+        <p className="calendar-hint m-0 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 border-t border-(--u-line-soft) px-3 text-[11px] leading-4 text-u-muted">
+          {showLayers &&
+            (['presence', 'free'] as const).map(
               (layer) =>
                 layers[layer] && (
                   <span
@@ -672,8 +692,18 @@ function Calendar({
                   </span>
                 ),
             )}
-          </p>
-        )}
+          {canResize && (
+            <button
+              type="button"
+              disabled={placeholder}
+              onClick={() => setFourAcross(!fourAcross)}
+              className="ml-auto min-h-11 cursor-pointer rounded-u-control px-2 text-xs font-semibold text-u-accent-text hover:bg-u-hover focus-visible:outline-2"
+            >
+              {fourAcross ? 'По 3 в ряд' : 'По 4 в ряд'}
+            </button>
+          )}
+        </p>
+      )}
     </>
   );
 }

@@ -214,8 +214,11 @@ own line with the attending group or source audience below. Extra selected
 members are counted and remain available in details.
 
 The general phone Week gives a single timetable two adjacent dates when
-possible. For two to five groups the default ordered view fits equal lanes
-to the available width with a 128 px minimum per group. Pending schedules
+possible. Ordered lanes fit up to three columns across by default. When four
+fit at a minimum of 80 px per card, “По 4 в ряд” below the grid switches
+to four. “По 3 в ряд” restores the larger cards. This device preference
+also applies to mixed source bands. Additional columns scroll horizontally.
+For two to five groups the default ordered view uses equal lanes. Pending schedules
 keep their place, so loading a missing group cannot move the others in this
 layout. A shared card can span adjacent members. Overlaps within one group,
 parallel bundles, long lessons and military preparation retain the ordinary
@@ -228,7 +231,7 @@ remain visible when their source has incomplete coverage. Actual or minimum
 painted-height overlaps within a band get internal sublanes. Adjacent cards and
 bands have six-pixel gaps and nine-pixel rail/presence/focus clearance, without
 kind-transition gaps or source headers. Colors, member labels and kind icons
-identify schedules. Width follows retained rendered lanes: 160 pixels for up to
+identify schedules. Outside the phone Week layout, width follows retained rendered lanes: 160 pixels for up to
 three, 144 for four to six, 128 for seven to twelve, and 112 above twelve.
 Cards do not stretch into spare viewport space.
 

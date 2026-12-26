@@ -12,6 +12,7 @@ import { Button } from 'unlikely-ui/button';
 import { Card } from 'unlikely-ui/card';
 import { Theme, type Appearance } from 'unlikely-ui/theme';
 import { Toast } from 'unlikely-ui/toast';
+import { useDisplayFlag } from '../../lib/use-display-flag.ts';
 import { useWeekLanes } from './model/use-week-lanes.ts';
 import { useComparison, type Notify } from './model/use-comparison.ts';
 import { initAnalytics, track } from '../../lib/analytics.ts';
@@ -62,24 +63,6 @@ import {
 const compactQuery =
   '(max-width: 700px), (max-width: 1000px) and (max-height: 500px)';
 const personalGroupKey = 'campus-personal-group';
-
-function useDisplayFlag(key: string, fallback: boolean) {
-  const [enabled, setEnabled] = useState(() => {
-    try {
-      const value = localStorage.getItem(key);
-      return value === 'on' || (value !== 'off' && fallback);
-    } catch {
-      return fallback;
-    }
-  });
-  function update(value: boolean) {
-    setEnabled(value);
-    try {
-      localStorage.setItem(key, value ? 'on' : 'off');
-    } catch {}
-  }
-  return [enabled, update] as const;
-}
 
 export default function ComparisonPage({
   vucOnly = false,

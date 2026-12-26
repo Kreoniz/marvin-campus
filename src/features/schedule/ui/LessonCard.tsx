@@ -164,6 +164,9 @@ export default function LessonCard({
       ? surfaceMembers.find((m) => m.kind === 'lecturer')
       : undefined;
   const group = lecturer ? surfaceMembers.find(isGroup) : undefined;
+  const lecturerAudience = group ? groupLabel(group) : audience;
+  const repeatsHeading =
+    headed && group && lecturerAudience === sourceLabel(primaryMember);
   const extra = surfaceMembers.length - (group ? 2 : 1);
   const needsSectors = shared && !lecturer;
   const memberMetrics = needsSectors
@@ -459,7 +462,11 @@ export default function LessonCard({
             } as CSSProperties
           }
           data-upcoming={
-            !saved && timing === 'Далее' && !remote && lesson.room.trim()
+            !saved &&
+            timing === 'Далее' &&
+            !remote &&
+            lesson.room.trim() &&
+            !(shared && !lecturer && resourceKind === 'auditorium')
               ? ''
               : undefined
           }
@@ -497,18 +504,20 @@ export default function LessonCard({
                 {extra > 0 && <span className="shrink-0">+{extra}</span>}
                 {saved && <Icon name="clock" size={11} />}
               </span>
-              <span className="relative flex min-w-0 items-center gap-1 text-[11px] leading-[14px] [@container(height<50px)]:hidden">
+              <span className="relative flex min-w-0 items-center gap-1 text-[11px] leading-[14px] [@container(height<50px)]:hidden [@container(width<110px)]:gap-0.5 [@container(width<110px)]:text-[10px]">
                 <span
-                  className="min-w-0 flex-1 truncate font-semibold"
+                  className={`min-w-0 flex-1 truncate font-semibold ${repeatsHeading ? '[@container(width<130px)]:hidden' : ''}`}
                   data-member-id={group ? scheduleKey(group) : undefined}
                 >
-                  {group ? groupLabel(group) : audience}
+                  {lecturerAudience}
                 </span>
-                <strong className="card-room max-w-[52%] truncate text-xs">
+                <strong className="card-room ml-auto max-w-[52%] truncate text-xs [@container(width<130px)]:order-last [@container(width<130px)]:max-w-full [@container(width<110px)]:text-[11px]">
                   {place}
                 </strong>
                 {badges[0] && (
-                  <span className="shrink-0 rounded-[3px] border border-current/60 px-0.5 text-[9px]">
+                  <span
+                    className={`shrink-0 rounded-[3px] border border-current/60 px-0.5 text-[9px] ${!repeatsHeading ? '[@container(width<130px)]:hidden' : ''}`}
+                  >
                     {badges[0].label}
                   </span>
                 )}

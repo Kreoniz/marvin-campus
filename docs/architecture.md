@@ -116,6 +116,9 @@
   positions avoid remeasuring every date on each scroll event. With a coarse
   primary pointer, general Week uses native horizontal scrolling. The scroll
   container keeps its identity when the viewport crosses a breakpoint.
+  Ordered phone Week fits three columns by default and four when
+  `campus-four-across` is `on` and the viewport has room. The allocator
+  preserves every collision sublane. Only column width and position change.
   Ordered phone groups reserve equal positions during loading. After
   checking semantic and painted overlaps for every participant, a shared
   card can span adjacent members. Unsupported layouts use ordinary bands.

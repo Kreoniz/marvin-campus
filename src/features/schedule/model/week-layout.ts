@@ -21,6 +21,23 @@ export type WeekItem = SourceOccurrence & { width: number } & (
 type Lane = { member: Selection; left: number; width: number };
 type Layout = { width: number; occurrences: WeekItem[]; lanes: Lane[] };
 
+const phoneGap = 4;
+const minimumCard = 80;
+export const fourLaneWidth = 2 * SOURCE_INSET + 4 * minimumCard + 3 * phoneGap;
+
+// Keep the same pitch beyond the viewport so more sources scroll into view.
+function phoneBands(count: number, available: number, limit: 3 | 4) {
+  const across = Math.min(count, available >= fourLaneWidth ? limit : 3);
+  const pitch = Math.max(
+    (available - 2 * SOURCE_INSET + phoneGap) / across,
+    minimumCard + phoneGap,
+  );
+  return {
+    pitch,
+    width: 2 * SOURCE_INSET + count * pitch - phoneGap,
+  };
+}
+
 export function weekLayout(
   blocks: LessonBlock[],
   selections: Selection[],
@@ -31,6 +48,7 @@ export function weekLayout(
   phoneWidth?: number,
   companionKey?: string,
   foldedKeys: readonly string[] = [],
+  phoneColumns: 3 | 4 = 3,
 ): Layout {
   if (ordered && foldedKeys.length) {
     const folded = new Set(foldedKeys);
@@ -46,19 +64,25 @@ export function weekLayout(
       );
   }
   const normal = sourceLayout(blocks, selections, start, scale, ordered);
+  const bands =
+    ordered && phoneWidth !== undefined && normal.columns >= 3
+      ? phoneBands(normal.columns, phoneWidth, phoneColumns)
+      : undefined;
+  const occurrences = normal.occurrences.map((entry): WeekItem => ({
+    ...entry,
+    display: 'card',
+    left: bands ? SOURCE_INSET + entry.column * bands.pitch : entry.left,
+    width: bands ? bands.pitch - phoneGap : normal.cardWidth,
+  }));
   const lanes = new Map<number, Lane>();
   if (ordered && selections.length > 1) {
-    for (const { member, left } of normal.occurrences)
-      lanes.set(left, { member, left, width: normal.cardWidth });
+    for (const { member, left, width } of occurrences)
+      lanes.set(left, { member, left, width });
   }
   const full: Layout = {
     lanes: [...lanes.values()].sort((a, b) => a.left - b.left),
-    width: normal.width,
-    occurrences: normal.occurrences.map((entry): WeekItem => ({
-      ...entry,
-      display: 'card',
-      width: normal.cardWidth,
-    })),
+    width: bands?.width ?? normal.width,
+    occurrences,
   };
   if (
     phoneWidth !== undefined &&
@@ -171,16 +195,11 @@ export function weekLayout(
     // The conflict check above includes every member, so a shared card may
     // span adjacent participants without covering another lesson.
     const count = selections.length;
-    const gap = 4;
-    const width = Math.max(
-      phoneWidth,
-      2 * SOURCE_INSET + 128 * count + gap * (count - 1),
-    );
-    const pitch = (width - 2 * SOURCE_INSET + gap) / count;
+    const { width, pitch } = phoneBands(count, phoneWidth, phoneColumns);
     full.lanes = selections.map((member, index) => ({
       member,
       left: SOURCE_INSET + index * pitch,
-      width: pitch - gap,
+      width: pitch - phoneGap,
     }));
     for (const item of full.occurrences) {
       const first = selections.indexOf(item.member);
@@ -191,7 +210,7 @@ export function weekLayout(
       )
         end++;
       item.left = SOURCE_INSET + first * pitch;
-      item.width = (end - first) * pitch - gap;
+      item.width = (end - first) * pitch - phoneGap;
     }
     return { ...full, width };
   }

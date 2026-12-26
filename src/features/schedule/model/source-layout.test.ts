@@ -193,6 +193,7 @@ test('phone week preserves readable widths and holds their lanes while another g
   const before = place([rows[2]]);
   const after = place(rows);
   assert.equal(after.occurrences.length, groups.length);
+  assert.ok(after.lanes[2].left + after.lanes[2].width <= width);
   assert.ok(after.width > width);
   const third = after.occurrences.find((item) => item.member === groups[2])!;
   assert.equal(before.occurrences[0].left, third.left);
@@ -214,6 +215,40 @@ test('phone week preserves readable widths and holds their lanes while another g
   assert.equal(overflow.occurrences.length, 5);
   assert.equal(new Set(overflow.occurrences.map((item) => item.left)).size, 5);
   assert.ok(overflow.width > width);
+});
+
+test('four phone lanes fit when requested without merging mixed sources or hiding the fifth', () => {
+  const c: Selection = { id: 3, label: 'Г-В' };
+  const sources = [a, teacher, room, b, c];
+  const rows = sources.map((source, i) => schedule(source, [event(String(i))]));
+  const blocks = lessonBlocks(rows, date);
+  const width = 352;
+  const layout = weekLayout(
+    blocks,
+    sources,
+    480,
+    0.72,
+    true,
+    undefined,
+    width,
+    undefined,
+    [],
+    4,
+  );
+  assert.deepEqual(
+    layout.lanes.map((lane) => lane.member),
+    sources,
+  );
+  assert.equal(layout.occurrences.length, blocks.length);
+  assert.ok(layout.lanes[3].left + layout.lanes[3].width <= width);
+  assert.ok(layout.width > width);
+  for (const [i, item] of layout.occurrences.entries()) {
+    const lane = layout.lanes[i];
+    assert.equal(item.left, lane.left);
+    assert.ok(
+      item.left + item.width <= (layout.lanes[i + 1]?.left ?? layout.width),
+    );
+  }
 });
 
 test('a short shared rail reserves the painted height for each participant', () => {

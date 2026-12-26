@@ -436,7 +436,7 @@
   -webkit-text-stroke: 0;
   flex: 0 1 auto;
 }
-@container (width >= 120px) {
+@container (width >= 100px) {
   .lesson-card[data-upcoming] .card-room:not(:empty)::before {
     content: '→ ';
   }
@@ -476,7 +476,7 @@
   background: var(--u-selection);
   color: var(--u-selection-ink);
 }
-@container (width < 220px) {
+@container (width < 144px) {
   .lesson-position .shared-sectors .member-code-tail {
     display: block;
   }
