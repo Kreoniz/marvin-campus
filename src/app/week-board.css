@@ -1430,6 +1430,25 @@
 .seven-time .free-highlight span {
   display: none;
 }
+.seven-stack {
+  position: absolute;
+  border-radius: 4px;
+  background: var(--u-line-soft);
+}
+.seven-interval {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 5px;
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.seven-interval span + span {
+  font-weight: 500;
+  color: var(--u-muted);
+}
 .seven-more {
   position: absolute;
   display: flex;
@@ -1445,8 +1464,10 @@
   color: var(--u-ink);
   border-radius: 3px;
 }
-.seven-more:hover {
-  background: var(--u-surface-hover);
+.seven-more:is(:hover, [aria-expanded='true']) {
+  background: var(--u-selection);
+  color: var(--u-selection-ink);
+  border-color: var(--u-accent-border);
 }
 .seven-more > span {
   display: flex;
@@ -1730,44 +1751,93 @@
   height: 8px;
   background: inherit;
 }
-.time-sheet button.time-action,
-.time-entry {
-  width: 100%;
+.time-popover,
+.time-sheet {
+  font-variant-numeric: tabular-nums;
+}
+.time-heading,
+.time-action,
+.time-subject {
   display: flex;
-  gap: 3px;
+  justify-content: space-between;
+  gap: 8px;
+}
+.time-heading,
+.time-action {
+  position: sticky;
+  align-items: center;
   min-height: 44px;
-  cursor: pointer;
-  padding: 9px 16px;
-  text-align: left;
+  background: var(--u-surface-raised);
+}
+.time-heading {
+  top: 0;
+  padding: 0 6px 0 14px;
   border-bottom: 1px solid var(--u-line-soft);
 }
-.time-sheet button.time-action {
-  align-items: center;
-  justify-content: space-between;
+.time-heading button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.time-action {
+  bottom: 0;
+  width: 100%;
+  border-top: 1px solid var(--u-line-soft);
+  padding-inline: 14px;
   font-weight: 600;
-  position: sticky;
-  top: 0;
-  background: var(--u-well);
-  color: var(--u-selection-ink);
+  color: var(--u-accent-text);
+  cursor: pointer;
+  font-size: 13px;
+}
+.time-action:hover,
+.time-heading button:hover {
+  background: var(--u-surface-hover);
+}
+.time-entries {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--u-muted);
 }
 .time-entry {
-  flex-direction: column;
+  display: grid;
+  gap: 5px;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
 }
-.time-entry strong span {
-  display: inline-flex;
+.time-entry + .time-entry {
+  border-top: 1px solid var(--u-line-soft);
+}
+.time-members,
+.time-members span {
+  display: flex;
   align-items: center;
   gap: 5px;
-  margin-right: 8px;
 }
-.time-entry strong span::before {
-  content: '';
-  background: currentColor;
+.time-members {
+  flex-wrap: wrap;
+  column-gap: 10px;
+  font-weight: 600;
+}
+.time-members i {
+  flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;
 }
-.time-entry:hover {
-  background: var(--u-surface-hover);
+.time-subject {
+  color: var(--u-ink);
+  font-size: 14px;
+}
+.time-subject b {
+  max-width: 38%;
+  flex: none;
+  text-align: right;
 }
 @media (max-width: 440px) {
   .week-board[data-weekly] .board-heading:has([data-grip]) {

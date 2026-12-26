@@ -1,7 +1,5 @@
 import { remaining } from '../../../lib/planner.ts';
-import { selectionLabel } from '../../../lib/subgroups.ts';
-import Sheet from '../../../shared/ui/Sheet.tsx';
-import { useState, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { chipColor, type GroupColors } from '../../../lib/colors.ts';
 import { formatDay, timeLabel } from '../../../lib/dates.ts';
 import { compareDay } from '../../../lib/domain.ts';
@@ -14,6 +12,7 @@ import type { GroupSchedule, Selection } from '../../../lib/types.ts';
 import { axisLabels } from '../model/vertical-layout.ts';
 import {
   overflowTimes,
+  weekLessonCount,
   weekRanges,
   type BoardCell,
 } from '../model/week-board.ts';
@@ -22,6 +21,7 @@ import ComparisonHighlights, {
   type CalendarLayers,
 } from './ComparisonHighlights.tsx';
 import TimeRail from './TimeRail.tsx';
+import WeekOverflow from './WeekOverflow.tsx';
 
 interface DateColumn {
   date: string;
@@ -81,11 +81,6 @@ export default function SevenDays({
   renderLesson,
 }: Props) {
   const small = width < 780;
-  const [detail, setDetail] = useState<{
-    date: string;
-    start: number;
-    events: ReturnType<typeof weekRanges>[number]['events'];
-  }>();
   const focus = visible.slice(0, 3);
   const crowded = visible.length > 3;
   const scale = small ? 0.72 : 0.8;
@@ -137,12 +132,7 @@ export default function SevenDays({
         {dates.map((d) => {
           const state = status(d, d.ranges.length > 0);
           const count = d.ranges.reduce(
-            (n, r) =>
-              n +
-              r.events.reduce(
-                (sum, e) => sum + (e.block.parallel?.length ?? 1),
-                0,
-              ),
+            (n, r) => n + weekLessonCount(r.events),
             0,
           );
           return (
@@ -310,22 +300,15 @@ export default function SevenDays({
                   crowded &&
                   overflowTimes(ranges, focus, scale).map(
                     ({ start: at, events, count }) => (
-                      <button
+                      <WeekOverflow
                         key={at}
-                        type="button"
-                        className="seven-count"
-                        aria-label={
-                          label(date) +
-                          ' · ' +
-                          timeLabel(at) +
-                          ' · Ещё расписаний: ' +
-                          count
-                        }
+                        date={date}
+                        events={events}
+                        schedules={count}
+                        colors={colors}
                         style={{ top: (at - start) * scale }}
-                        onClick={() => setDetail({ date, start: at, events })}
-                      >
-                        <b>+{count}</b>
-                      </button>
+                        openDay={openDay}
+                      />
                     ),
                   )}
                 {!small &&
@@ -337,17 +320,14 @@ export default function SevenDays({
                       height: rangeHeight,
                       events,
                     }) => {
-                      // A time range may hold several distinct classes. Keep their
-                      // individual targets usable and list the remainder by time.
                       const pitch = (column - 6) / columns;
-                      const left = 5 + lane * pitch,
-                        w = pitch - 3;
-                      if (
-                        events.length === 2 &&
-                        w >= 155 &&
-                        rangeHeight >= 50
-                      ) {
-                        const half = (w - 3) / 2;
+                      const left = 5 + lane * pitch;
+                      const w = pitch - 3;
+                      const first = events[0].block;
+                      const sideBySide =
+                        events.length === 2 && w >= 155 && rangeHeight >= 50;
+                      if ((events.length === 1 && w >= 58) || sideBySide) {
+                        const size = sideBySide ? (w - 3) / 2 : w;
                         return events.map(({ block, members }, i) =>
                           renderLesson(
                             {
@@ -357,74 +337,96 @@ export default function SevenDays({
                               top,
                               height: rangeHeight,
                             },
-                            left + i * (half + 3),
-                            half,
+                            left + i * (size + 3),
+                            size,
                             date + ':' + d.ids.get(block.identity),
                             ticks.includes(block.lesson.start),
                           ),
                         );
                       }
+
+                      // Keep the entire stack inside the original interval. Short
+                      // or narrow collisions still have one complete details target.
+                      const header = 16;
                       const capacity =
-                        w < 58
-                          ? 0
-                          : Math.max(1, Math.floor((rangeHeight + 2) / 22));
+                        w < 82 ? 0 : Math.floor((rangeHeight - header) / 17);
+                      if (capacity < 2)
+                        return (
+                          <WeekOverflow
+                            key={first.identity}
+                            date={date}
+                            events={events}
+                            colors={colors}
+                            openDay={openDay}
+                            style={{ left, top, width: w, height: rangeHeight }}
+                          />
+                        );
                       const shown =
                         events.length <= capacity
                           ? events.length
-                          : Math.max(0, capacity - 1);
+                          : capacity - 1;
                       const more = events.slice(shown);
                       const step =
-                        (rangeHeight + 2) / (shown + Number(more.length > 0));
-                      const first = events[0].block;
-                      return [
-                        ...events.slice(0, shown).map(({ block, members }, i) =>
-                          renderLesson(
-                            {
-                              block,
-                              members,
-                              slot: lane,
-                              top: top + i * step,
-                              height: step - 2,
-                            },
-                            left,
-                            w,
-                            date + ':' + d.ids.get(block.identity),
-                            ticks.includes(block.lesson.start),
-                          ),
-                        ),
-                        more.length > 0 && (
-                          <button
-                            type="button"
-                            className="seven-more"
-                            key={'more:' + first.identity}
-                            aria-label={`Показать занятия. ${label(date)}. ${timeLabel(first.lesson.start)}. Ещё занятий: ${more.length}`}
-                            style={{
-                              left,
-                              top: top + step * shown,
-                              height: step - 2,
-                              width: w,
-                            }}
-                            onClick={() =>
-                              setDetail({
-                                date,
-                                start: first.lesson.start,
-                                events: more,
-                              })
-                            }
+                        (rangeHeight - header) /
+                        (shown + Number(!!more.length));
+                      const interval =
+                        timeLabel(first.lesson.start) +
+                        '–' +
+                        timeLabel(first.lesson.end);
+                      const count = weekLessonCount(events);
+                      return (
+                        <div
+                          key={first.identity}
+                          className="seven-stack"
+                          role="group"
+                          aria-label={
+                            interval + ' · Одновременно занятий: ' + count
+                          }
+                          style={{ left, top, width: w, height: rangeHeight }}
+                        >
+                          <div
+                            className="seven-interval"
+                            aria-hidden="true"
+                            style={{ height: header }}
                           >
-                            <span>
-                              {more.slice(0, 6).map((e) => (
-                                <i
-                                  key={e.block.identity}
-                                  style={{ background: color(e.members[0]) }}
-                                />
-                              ))}
-                            </span>
-                            +{more.length}
-                            {w >= 105 && <Icon name="right" size={13} />}
-                          </button>
-                        ),
-                      ];
+                            <span>{interval}</span>
+                            {w >= 104 && (
+                              <span>
+                                {w >= 162 ? 'Одновременно' : '×' + count}
+                              </span>
+                            )}
+                          </div>
+                          {events.slice(0, shown).map(({ block, members }, i) =>
+                            renderLesson(
+                              {
+                                block,
+                                members,
+                                slot: lane,
+                                top: header + i * step,
+                                height: step - 1,
+                              },
+                              3,
+                              w - 3,
+                              date + ':' + d.ids.get(block.identity),
+                              true,
+                            ),
+                          )}
+                          {more.length > 0 && (
+                            <WeekOverflow
+                              date={date}
+                              events={more}
+                              colors={colors}
+                              openDay={openDay}
+                              style={{
+                                left: 3,
+                                top: header + step * shown,
+                                height: step - 1,
+                                width: w - 3,
+                              }}
+                            />
+                          )}
+                        </div>
+                      );
                     },
                   )}
               </div>
@@ -432,67 +434,6 @@ export default function SevenDays({
           })}
         </div>
       </div>
-      <Sheet
-        title={
-          detail
-            ? formatDay(detail.date, {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'long',
-              }) +
-              ' · ' +
-              timeLabel(detail.start)
-            : ''
-        }
-        className="time-sheet"
-        open={!!detail}
-        onClose={() => setDetail(undefined)}
-      >
-        {detail && (
-          <>
-            <button
-              className="time-action"
-              onClick={() => {
-                setDetail(undefined);
-                openDay(detail.date, scheduleKey(detail.events[0].members[0]));
-              }}
-            >
-              Открыть день <Icon name="right" size={16} />
-            </button>
-            {detail.events.map(({ block, members }) => (
-              <button
-                type="button"
-                className="time-entry"
-                key={block.identity}
-                onClick={() => {
-                  setDetail(undefined);
-                  openDay(detail.date, scheduleKey(members[0]));
-                }}
-              >
-                <strong>
-                  {members.map((m) => (
-                    <span key={scheduleKey(m)} style={{ color: color(m) }}>
-                      {selectionLabel(m)}{' '}
-                    </span>
-                  ))}
-                </strong>
-                {(block.parallel ?? [block.lesson]).map((l, i) => (
-                  <span key={i}>
-                    {timeLabel(l.start)}–{timeLabel(l.end)} · {l.subject} ·{' '}
-                    {l.remote
-                      ? 'Дистанционно'
-                      : l.room || 'Аудитория не указана'}
-                    {l.teacher ? ' · ' + l.teacher : ''}
-                  </span>
-                ))}
-                {!!block.staleMembers.length && (
-                  <small>Сохранённые данные</small>
-                )}
-              </button>
-            ))}
-          </>
-        )}
-      </Sheet>
     </div>
   );
 }

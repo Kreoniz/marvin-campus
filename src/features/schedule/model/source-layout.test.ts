@@ -7,6 +7,7 @@ import {
   boardCells,
   changeColumns,
   reorderColumns,
+  weekLessonCount,
   weekRanges,
   overflowTimes,
   shownColumns,
@@ -98,7 +99,7 @@ test('seven-day ranges stack equal intervals without merging events or losing hi
     [
       schedule(a, [event('joint')]),
       schedule(teacher, [event('joint'), event('overlap', 580, 650)]),
-      schedule(b, [event('other')]),
+      schedule(b, [event('other'), event('parallel')]),
       schedule(room, [event('hidden', 700, 740)]),
     ],
     date,
@@ -110,6 +111,8 @@ test('seven-day ranges stack equal intervals without merging events or losing hi
     ranges[0].events.map((e) => e.members),
     [[b], [teacher, a]],
   );
+  // One shared class and a bundle of two distinct classes.
+  assert.equal(weekLessonCount(ranges[0].events), 3);
   const times = overflowTimes(ranges, [b], 0.72);
   assert.deepEqual(
     times.map((t) => t.count),

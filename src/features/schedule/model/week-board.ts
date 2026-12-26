@@ -152,6 +152,15 @@ export function boardCells(
   return result.sort((a, b) => a.top - b.top || a.slot - b.slot);
 }
 
+export type WeekEvent = Pick<BoardCell, 'block' | 'members'>;
+
+export function weekLessonCount(events: WeekEvent[]) {
+  return events.reduce(
+    (count, { block }) => count + (block.parallel?.length ?? 1),
+    0,
+  );
+}
+
 // Preserve canonical events and their individual details. Equal intervals
 // can share a rectangle, while partial overlaps still need separate lanes.
 export function weekRanges(
@@ -160,7 +169,7 @@ export function weekRanges(
   start: number,
   scale: number,
 ) {
-  const ranges = new Map<string, Pick<BoardCell, 'block' | 'members'>[]>();
+  const ranges = new Map<string, WeekEvent[]>();
   const rangeKey = (block: LessonBlock) =>
     block.lesson.start + '-' + block.lesson.end;
   const keys = visible.map(scheduleKey);
