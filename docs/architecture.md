@@ -86,7 +86,11 @@
   the default general Week and Day. In Week, `SevenDays` fixes seven equal
   columns to one time axis. `weekRanges` groups exact intervals before
   `verticalLayout` resolves partial overlaps. Each event keeps its identity.
-  Narrow layouts show up to three named time strips. `overflowTimes` counts additional schedules and keeps event details for the time sheet.
+  Wide layouts use `weekLessonCount` to include every class in a parallel
+  bundle. Narrow layouts show up to three named time strips, and
+  `overflowTimes` counts additional schedules. `WeekOverflow` uses the same
+  entries in the desktop popover and mobile sheet. Only its explicit Day
+  action changes the view.
   `useColumnOrder` handles pointer and keyboard gestures. `reorderColumns`
   maps the visible order into the full selection for one history change.
   In Day, `week-board.ts` projects folded and pinned keys onto the selection.

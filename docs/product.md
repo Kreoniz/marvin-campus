@@ -76,10 +76,12 @@ List. Elsewhere it opens from the summary. Incomplete comparisons never
 establish a free window for the missing participant.
 With a single eligible schedule, the list can use it without an explicit choice.
 Its summary and freshness retain the same data semantics as the grid.
-Compact 44px chips open a schedule menu containing subgroup selection,
-an independently pressed spotlight action and management. Resource menus retain
-spotlight and management. Active spotlights use a categorical selected fill;
-chips and lesson membership have no decorative spotlight checkmarks.
+Schedule headings and 44px chips open a menu with subgroup selection,
+personal group and spotlight toggles where available. Board headings group
+fold, solo and pin in one row. “Ещё” opens management, removal and any
+available action to clear spotlights. “Назад” returns to the main controls.
+Active spotlights retain their categorical fill on chips and individual lessons.
+Shared cards mark the edge and keep the participant names legible.
 The whole-group option and unresolved selections retain their labels.
 Scope captions never ellipsize;
 the whole-group caption is “Все” and short subgroup numbers retain a separate
@@ -125,17 +127,20 @@ providing a solid boundary for native mobile scroll-edge effects. Day source
 status sticks below it when present; keyboard scrolling reserves room for the app header.
 The default general Week fits Monday through Sunday across the viewport.
 All dates share one time axis. On wide screens, select a lesson for details.
-Events in the same interval can share its space. A +N button lists the
-remaining events at that time. On phones a single schedule shows rooms.
+Simultaneous classes stacked in one interval share a time label. The +N
+count includes each hidden lesson in a parallel bundle and counts a confirmed
+shared lesson once. Hover or keyboard focus previews the list. Click to keep
+it open and press Escape to dismiss. On phones a single schedule shows rooms.
 Up to three named schedules have their own strips. Further visible schedules
 are counted once each at the start of their classes. Close starts share a tap
-target and retain individual times in the list. Selecting a result opens Day
-at the corresponding column. Folding affects display only.
+target and retain individual times in the list. The list stays in Week until
+“Открыть день” opens Day at the first listed schedule. Folding affects display only.
 
 Tap a date to open Day. Keyboard users can move between dates with the arrows
 and press Enter. Back restores the originating Week, scroll and focused date
 even when the two entries have the same date. Only explicit view choices
-change the preferred screen. All views share header controls. VUC retains
+change the preferred screen. Week, Day and List share the same page width.
+All views share header controls. VUC retains
 its separate selections and published document dates.
 
 The general ordered Day opens one date with schedules side by side.
@@ -204,7 +209,12 @@ both results. The existing URL mode remains readable and selects summary order
 for old links; it no longer limits the visible calendar to one layer.
 Sunday defaults to next Monday,
 unless a date was explicitly selected. Group colors remain stable when reordered.
-Ordinary week cards use the group color on their edge and a lighter tint
+On the seven-day board and Day, colored edges mark ownership. Parallel
+classes use translucent stripes, and the foreground follows the card surface
+for subject, room and metadata. The detailed scrolling week and List retain
+their decorative resource patterns.
+
+Ordinary detailed week cards use the group color on their edge and a lighter tint
 behind the time, room and subject. Lecturer and auditorium cards use a
 lightly tinted neutral surface, a categorical inset edge and distinct cap/door glyphs
 repeated diagonally. Text strokes and an opaque outline around the text keep labels and metadata links
