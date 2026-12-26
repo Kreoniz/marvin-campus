@@ -238,8 +238,7 @@
 }
 .lesson-position[data-spotlight] .resource-card,
 .agenda-entry[data-spotlight] .resource-card,
-.group-chip.resource-chip[data-spotlight],
-.schedule-menu-spotlight.resource-card[aria-pressed='true'] {
+.group-chip.resource-chip[data-spotlight] {
   --resource-surface: var(--chip);
   --resource-motif: var(--u-category-ink);
   background-color: var(--resource-surface);
@@ -507,10 +506,6 @@
   position: relative;
   z-index: 1;
 }
-.schedule-menu-spotlight.resource-card > * {
-  position: relative;
-  z-index: 1;
-}
 .calendar-layer-icon {
   display: inline-flex;
   flex-shrink: 0;
@@ -733,17 +728,8 @@
   color: var(--u-category-ink);
   box-shadow: none;
 }
-.schedule-menu-spotlight[aria-pressed='true'] {
-  background: var(--chip, var(--u-selection));
-  color: var(--u-category-ink);
-  box-shadow: none;
-}
 @media (forced-colors: active) {
   .group-chip[data-spotlight] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
-  .schedule-menu-spotlight[aria-pressed='true'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }

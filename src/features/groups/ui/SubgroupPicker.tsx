@@ -131,27 +131,36 @@ export default function SubgroupPicker({
         )
       }
     >
-      <RadioGroup.Root
-        variant="segmented"
-        className="w-full flex-col gap-0 border-0 bg-transparent p-0"
-        aria-label={`Подгруппа ${label}`}
-        value={selected}
-        onValueChange={(next) => {
-          if (next !== 'pending')
-            onChange(next === 'all' ? undefined : Number(next));
-        }}
-      >
-        {items.map((item) => (
-          <RadioGroup.Item
-            key={item.value}
-            value={item.value}
-            disabled={item.value === 'pending'}
-            className="min-h-11 w-full min-w-0 justify-start px-2 text-sm wrap-anywhere"
-          >
-            {item.label}
-          </RadioGroup.Item>
-        ))}
-      </RadioGroup.Root>
+      {items.length > 1 && (
+        <RadioGroup.Root
+          variant="segmented"
+          className="mb-1 flex w-full flex-wrap gap-0.5 border-0 bg-u-canvas p-0.5"
+          aria-label={`Подгруппа ${label}`}
+          value={selected}
+          onValueChange={(next) => {
+            if (next !== 'pending')
+              onChange(next === 'all' ? undefined : Number(next));
+          }}
+        >
+          {items.map((item) => {
+            const n = publicSubgroup(item.label);
+            const short =
+              n && item.label === `${label}/${n}` && item.value !== 'pending';
+            return (
+              <RadioGroup.Item
+                key={item.value}
+                value={item.value}
+                disabled={item.value === 'pending'}
+                aria-label={item.label}
+                title={short ? item.label : undefined}
+                className="min-h-11 min-w-0 flex-[1_1_auto] justify-center px-2 text-[13px] wrap-anywhere whitespace-normal"
+              >
+                {short ? `Подгр. ${n}` : item.label}
+              </RadioGroup.Item>
+            );
+          })}
+        </RadioGroup.Root>
+      )}
     </ScheduleMenu>
   );
 }
