@@ -8,6 +8,7 @@ import {
   changeColumns,
   reorderColumns,
   weekRanges,
+  overflowTimes,
   shownColumns,
 } from './week-board.ts';
 import { scheduleKey } from '../../../lib/schedule-ref.ts';
@@ -109,6 +110,16 @@ test('seven-day ranges stack equal intervals without merging events or losing hi
     ranges[0].events.map((e) => e.members),
     [[b], [teacher, a]],
   );
+  const times = overflowTimes(ranges, [b], 0.72);
+  assert.deepEqual(
+    times.map((t) => t.count),
+    [2],
+  );
+  assert.deepEqual(
+    times[0].events.map((e) => e.members),
+    [[teacher, a], [teacher]],
+  );
+  assert.deepEqual(overflowTimes(ranges, [a, b, teacher], 0.72), []);
   const folded = weekRanges(blocks, [a], 480, 0.8);
   assert.equal(folded.length, 1);
   assert.deepEqual(folded[0].events[0].members, [a]);

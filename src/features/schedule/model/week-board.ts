@@ -185,3 +185,34 @@ export function weekRanges(
     }),
   );
 }
+
+// Tightly spaced starts share a tap target. Count distinct schedules in it,
+// while keeping a shared lesson as a single event and every actual start time.
+export function overflowTimes(
+  ranges: ReturnType<typeof weekRanges>,
+  focus: Selection[],
+  scale: number,
+) {
+  const tracked = new Set(focus.map(scheduleKey));
+  type Events = (typeof ranges)[number]['events'];
+  const times: { start: number; events: Events; keys: Set<string> }[] = [];
+  for (const event of ranges
+    .flatMap((r) => r.events)
+    .sort((a, b) => a.block.lesson.start - b.block.lesson.start)) {
+    const members = event.members.filter((m) => !tracked.has(scheduleKey(m)));
+    if (!members.length) continue;
+    const start = event.block.lesson.start;
+    let slot = times.at(-1);
+    if (!slot || (start - slot.start) * scale >= 40) {
+      slot = { start, events: [], keys: new Set() };
+      times.push(slot);
+    }
+    for (const member of members) slot.keys.add(scheduleKey(member));
+    slot.events.push({ ...event, members });
+  }
+  return times.map(({ start, events, keys }) => ({
+    start,
+    events,
+    count: keys.size,
+  }));
+}

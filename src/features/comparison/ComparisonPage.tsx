@@ -99,6 +99,7 @@ export default function ComparisonPage({
   const [personalFriend, setPersonalFriend] = useState('');
   const [columns, choose] = useState<ColumnChoice>({ folded: [] });
   const [released, setReleased] = useState<string>();
+  const [minimum] = useState(0);
   const [query, setQuery] = useState('');
   function setColumns(next: ColumnChoice) {
     setReleased(undefined);
@@ -156,7 +157,7 @@ export default function ComparisonPage({
   const [orderOpen, setOrderOpen] = useState(false);
   const [layers, setLayers] = useState<CalendarLayers>({
     presence: true,
-    free: false,
+    free: true,
   });
   const [orderFocus, setOrderFocus] = useState('');
   const [hiddenKinds, setHiddenKinds] = useState<ScheduleKind[]>([]);
@@ -768,6 +769,7 @@ export default function ComparisonPage({
                           )}
                         {board ? (
                           <WeekBoard
+                            minimum={minimum}
                             schedules={source.schedules}
                             colors={colors}
                             subgroupCatalog={subgroupCatalog}

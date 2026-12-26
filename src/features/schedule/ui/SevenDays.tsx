@@ -1,4 +1,7 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { remaining } from '../../../lib/planner.ts';
+import { selectionLabel } from '../../../lib/subgroups.ts';
+import Sheet from '../../../shared/ui/Sheet.tsx';
+import { useState, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { chipColor, type GroupColors } from '../../../lib/colors.ts';
 import { formatDay, timeLabel } from '../../../lib/dates.ts';
 import { compareDay } from '../../../lib/domain.ts';
@@ -9,7 +12,11 @@ import {
 import { scheduleKey } from '../../../lib/schedule-ref.ts';
 import type { GroupSchedule, Selection } from '../../../lib/types.ts';
 import { axisLabels } from '../model/vertical-layout.ts';
-import { weekRanges, type BoardCell } from '../model/week-board.ts';
+import {
+  overflowTimes,
+  weekRanges,
+  type BoardCell,
+} from '../model/week-board.ts';
 import Icon from '../../../shared/ui/Icon.tsx';
 import ComparisonHighlights, {
   type CalendarLayers,
@@ -35,8 +42,9 @@ interface Props {
   colors: GroupColors;
   width: number;
   layers: CalendarLayers;
+  minimum: number;
   spotlightIds: string[];
-  openDay: (date: string) => void;
+  openDay: (date: string, key?: string) => void;
   renderLesson: (
     cell: BoardCell,
     left: number,
@@ -67,11 +75,19 @@ export default function SevenDays({
   colors,
   width,
   layers,
+  minimum,
   spotlightIds,
   openDay,
   renderLesson,
 }: Props) {
   const small = width < 780;
+  const [detail, setDetail] = useState<{
+    date: string;
+    start: number;
+    events: ReturnType<typeof weekRanges>[number]['events'];
+  }>();
+  const focus = visible.slice(0, 3);
+  const crowded = visible.length > 3;
   const scale = small ? 0.72 : 0.8;
   const origin = small ? 40 : 54;
   const column = (width - origin) / 7;
@@ -191,7 +207,14 @@ export default function SevenDays({
                 data-active={date === day || undefined}
               >
                 <ComparisonHighlights
-                  result={d.result}
+                  result={{
+                    presence: d.result.presence,
+                    free: d.result.complete
+                      ? d.result.free.filter((r) =>
+                          remaining(r, date === today ? minute : 0, minimum),
+                        )
+                      : [],
+                  }}
                   layers={layers}
                   saved={d.saved}
                   start={start}
@@ -220,8 +243,12 @@ export default function SevenDays({
                     </span>
                   )}
                   {small && ranges.length > 0 && (
-                    <span className="seven-bars" aria-hidden="true">
-                      {visible.map((member) => {
+                    <span
+                      className="seven-bars"
+                      data-crowded={crowded || undefined}
+                      aria-hidden="true"
+                    >
+                      {focus.map((member) => {
                         const key = scheduleKey(member);
                         return (
                           <span
@@ -252,7 +279,19 @@ export default function SevenDays({
                                         2,
                                     ),
                                   }}
-                                />
+                                >
+                                  {visible.length === 1 &&
+                                    block.lesson.end - block.lesson.start >=
+                                      28 && (
+                                      <b>
+                                        {block.parallel?.length
+                                          ? '×' + block.parallel.length
+                                          : block.lesson.remote
+                                            ? 'Онлайн'
+                                            : block.lesson.room || '·'}
+                                      </b>
+                                    )}
+                                </i>
                               ))}
                           </span>
                         );
@@ -260,6 +299,35 @@ export default function SevenDays({
                     </span>
                   )}
                 </button>
+                {clock !== undefined && date === today && (
+                  <span
+                    className="seven-now"
+                    style={{ top: (clock - start) * scale }}
+                    aria-hidden="true"
+                  />
+                )}
+                {small &&
+                  crowded &&
+                  overflowTimes(ranges, focus, scale).map(
+                    ({ start: at, events, count }) => (
+                      <button
+                        key={at}
+                        type="button"
+                        className="seven-count"
+                        aria-label={
+                          label(date) +
+                          ' · ' +
+                          timeLabel(at) +
+                          ' · Ещё расписаний: ' +
+                          count
+                        }
+                        style={{ top: (at - start) * scale }}
+                        onClick={() => setDetail({ date, start: at, events })}
+                      >
+                        <b>+{count}</b>
+                      </button>
+                    ),
+                  )}
                 {!small &&
                   ranges.map(
                     ({
@@ -270,7 +338,7 @@ export default function SevenDays({
                       events,
                     }) => {
                       // A time range may hold several distinct classes. Keep their
-                      // individual targets usable and open Day for the remainder.
+                      // individual targets usable and list the remainder by time.
                       const pitch = (column - 6) / columns;
                       const left = 5 + lane * pitch,
                         w = pitch - 3;
@@ -329,14 +397,20 @@ export default function SevenDays({
                             type="button"
                             className="seven-more"
                             key={'more:' + first.identity}
-                            aria-label={`Открыть день. ${label(date)}. ${timeLabel(first.lesson.start)}. Ещё занятий: ${more.length}`}
+                            aria-label={`Показать занятия. ${label(date)}. ${timeLabel(first.lesson.start)}. Ещё занятий: ${more.length}`}
                             style={{
                               left,
                               top: top + step * shown,
                               height: step - 2,
                               width: w,
                             }}
-                            onClick={() => openDay(date)}
+                            onClick={() =>
+                              setDetail({
+                                date,
+                                start: first.lesson.start,
+                                events: more,
+                              })
+                            }
                           >
                             <span>
                               {more.slice(0, 6).map((e) => (
@@ -358,6 +432,67 @@ export default function SevenDays({
           })}
         </div>
       </div>
+      <Sheet
+        title={
+          detail
+            ? formatDay(detail.date, {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'long',
+              }) +
+              ' · ' +
+              timeLabel(detail.start)
+            : ''
+        }
+        className="time-sheet"
+        open={!!detail}
+        onClose={() => setDetail(undefined)}
+      >
+        {detail && (
+          <>
+            <button
+              className="time-action"
+              onClick={() => {
+                setDetail(undefined);
+                openDay(detail.date, scheduleKey(detail.events[0].members[0]));
+              }}
+            >
+              Открыть день <Icon name="right" size={16} />
+            </button>
+            {detail.events.map(({ block, members }) => (
+              <button
+                type="button"
+                className="time-entry"
+                key={block.identity}
+                onClick={() => {
+                  setDetail(undefined);
+                  openDay(detail.date, scheduleKey(members[0]));
+                }}
+              >
+                <strong>
+                  {members.map((m) => (
+                    <span key={scheduleKey(m)} style={{ color: color(m) }}>
+                      {selectionLabel(m)}{' '}
+                    </span>
+                  ))}
+                </strong>
+                {(block.parallel ?? [block.lesson]).map((l, i) => (
+                  <span key={i}>
+                    {timeLabel(l.start)}–{timeLabel(l.end)} · {l.subject} ·{' '}
+                    {l.remote
+                      ? 'Дистанционно'
+                      : l.room || 'Аудитория не указана'}
+                    {l.teacher ? ' · ' + l.teacher : ''}
+                  </span>
+                ))}
+                {!!block.staleMembers.length && (
+                  <small>Сохранённые данные</small>
+                )}
+              </button>
+            ))}
+          </>
+        )}
+      </Sheet>
     </div>
   );
 }

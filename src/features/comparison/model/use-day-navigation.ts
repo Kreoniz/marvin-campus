@@ -7,6 +7,7 @@ interface Location {
   focus?: string;
   top?: number;
   left?: number;
+  key?: string;
 }
 
 function dayButton(date: string) {
@@ -51,6 +52,19 @@ export function useDayNavigation(
         window.scrollTo({ top: target.top, behavior: 'instant' });
       const strip = document.querySelector<HTMLElement>('.board-head-window');
       if (strip && target.left !== undefined) strip.scrollLeft = target.left;
+      if (target.key) {
+        const label = Array.from(
+          strip?.querySelectorAll<HTMLElement>('[data-sort-key]') ?? [],
+        ).find((el) => el.dataset.sortKey === target.key);
+        const body = document.querySelector<HTMLElement>('.board-scroll');
+        if (label && body) {
+          if (!label.dataset.fixed)
+            body.scrollLeft =
+              label.offsetLeft - body.clientWidth / 2 + label.clientWidth / 2;
+          label.querySelector('button')?.focus({ preventScroll: true });
+          return;
+        }
+      }
       const button = target.focus && dayButton(target.focus);
       if (!button) return;
       button.focus({ preventScroll: true });
@@ -80,7 +94,7 @@ export function useDayNavigation(
       mark({ screen: value });
       show(value);
     },
-    openDay: (date: string) => {
+    openDay: (date: string, key?: string) => {
       view.cancelInitialDate();
       const origin = dayButton(date)?.getBoundingClientRect();
       mark({
@@ -91,7 +105,7 @@ export function useDayNavigation(
       });
       if (view.day === date) links.sync();
       else view.selectDate(date);
-      const target: Location = { screen: 'day', focus: date, top: 0 };
+      const target: Location = { screen: 'day', focus: date, top: 0, key };
       mark(target);
       show('day');
       place(target, origin);

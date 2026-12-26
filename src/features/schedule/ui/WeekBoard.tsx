@@ -1,3 +1,4 @@
+import { remaining } from '../../../lib/planner.ts';
 import {
   useLayoutEffect,
   useMemo,
@@ -11,7 +12,6 @@ import {
   formatDay,
   omskMinute,
   omskToday,
-  timeLabel,
 } from '../../../lib/dates.ts';
 import {
   compareDay,
@@ -70,9 +70,10 @@ interface Props {
   week: string;
   day: string;
   onDay: (day: string) => void;
-  openDay?: (date: string) => void;
+  openDay?: (date: string, key?: string) => void;
   dayReveal: number;
   layers: CalendarLayers;
+  minimum: number;
   hiddenKinds: ScheduleKind[];
   actions: HeadingActions;
   choice: ColumnChoice;
@@ -96,6 +97,7 @@ export default function WeekBoard({
   openDay,
   dayReveal,
   layers,
+  minimum,
   hiddenKinds,
   actions,
   choice,
@@ -144,6 +146,9 @@ export default function WeekBoard({
   const pin = pinned && scheduleKey(pinned);
   const many = rows.length > 1;
   const weekly = !!openDay;
+  const compactWeek = weekly && width < 780;
+  const grouped = compactWeek && visible.length > 3;
+  const legend = grouped ? visible.slice(0, 3) : visible;
   const wide = !weekly && width >= 950 && many;
   const docked = wide && (panel ?? rows.length >= 3);
   const side = docked ? Math.min(446, Math.round(width * 0.3125)) : 0;
@@ -191,7 +196,13 @@ export default function WeekBoard({
   }
   const capacity = fittingColumns(dense);
   const pitch = weekly
-    ? Math.min(163, Math.max(116, available / Math.max(1, visible.length)))
+    ? Math.min(
+        175,
+        Math.max(
+          compactWeek ? 76 : 116,
+          (available - (grouped ? 47 : 0)) / Math.max(1, legend.length),
+        ),
+      )
     : Math.max(76 + gap, available / capacity);
   const last = Math.max(0, layout.slots - capacity);
   const frozen =
@@ -418,7 +429,9 @@ export default function WeekBoard({
   }
   const foldLabel = `Колонки · ${visible.length}${visible.length !== rows.length ? ' из ' + rows.length : ''}`;
   const slots = layout.slots;
-  const trackWidth = Math.max(0, slots * pitch - gap);
+  const trackWidth = grouped
+    ? legend.length * pitch + 46
+    : Math.max(0, slots * pitch - gap);
   const hidden = !!rows.length && visible.length < rows.length;
   const panelLabel = docked ? 'Скрыть обзор расписаний' : 'Выбрать колонки';
   const canZoom = fittingColumns(false) !== fittingColumns(true);
@@ -476,18 +489,29 @@ export default function WeekBoard({
           )}
           <div className="board-main">
             <div className="board-head">
-              <button
-                type="button"
-                className="board-choose"
-                ref={columnsButton}
-                title={panelLabel}
-                aria-label={panelLabel}
-                aria-expanded={docked || sheet === 'columns'}
-                onClick={(e) => showColumns(e.currentTarget)}
-              >
-                <Icon name="columns" size={17} />
-              </button>
+              {many ? (
+                <button
+                  type="button"
+                  className="board-choose"
+                  ref={columnsButton}
+                  title={panelLabel}
+                  aria-label={panelLabel}
+                  aria-expanded={docked || sheet === 'columns'}
+                  onClick={(e) => showColumns(e.currentTarget)}
+                >
+                  <Icon name="columns" size={17} />
+                </button>
+              ) : (
+                <span />
+              )}
               <div
+                onScroll={(e) => {
+                  if (
+                    scroll.current &&
+                    scroll.current.scrollLeft !== e.currentTarget.scrollLeft
+                  )
+                    scroll.current.scrollLeft = e.currentTarget.scrollLeft;
+                }}
                 {...drag.handlers}
                 className="board-head-window"
                 ref={heads}
@@ -514,51 +538,73 @@ export default function WeekBoard({
                 }}
               >
                 <div className="board-head-track">
-                  {layout.lanes.map(({ key, slot, span }) => {
-                    const data = byKey.get(key)!;
-                    return (
-                      <div
-                        key={key}
-                        data-sort-key={key}
-                        data-motion={'head:' + key}
-                        className="board-label"
-                        data-fixed={slot < frozen ? 'true' : undefined}
-                        style={{
-                          width: pitch * span - gap,
-                          left: slot * pitch,
-                        }}
-                      >
-                        <ColumnHeading
-                          row={data}
-                          actions={actions}
-                          catalog={subgroupCatalog}
-                          day={day}
-                          color={chipColor(colors[key] ?? 0)}
-                          column={
-                            many
-                              ? {
-                                  pinned: pin === key,
-                                  pin: () => change({ type: 'pin', key }),
-                                  fold:
-                                    visible.length > 1
-                                      ? () => {
-                                          columnsButton.current?.focus({
-                                            preventScroll: true,
-                                          });
-                                          change({ type: 'toggle', key });
-                                        }
-                                      : undefined,
-                                  only:
-                                    visible.length > 1
-                                      ? () => change({ type: 'only', key })
-                                      : undefined,
-                                }
-                              : undefined
-                          }
-                        />
-                      </div>
-                    );
-                  })}
+                  {layout.lanes
+                    .slice(0, legend.length)
+                    .map(({ key, slot, span }) => {
+                      const data = byKey.get(key)!;
+                      return (
+                        <div
+                          key={key}
+                          data-sort-key={key}
+                          data-motion={'head:' + key}
+                          className="board-label"
+                          data-fixed={slot < frozen ? 'true' : undefined}
+                          style={{
+                            width: pitch * span - gap,
+                            left: slot * pitch,
+                          }}
+                        >
+                          <ColumnHeading
+                            row={data}
+                            actions={actions}
+                            catalog={subgroupCatalog}
+                            day={day}
+                            color={chipColor(colors[key] ?? 0)}
+                            column={
+                              many
+                                ? {
+                                    pinned: pin === key,
+                                    pin: () => change({ type: 'pin', key }),
+                                    fold:
+                                      visible.length > 1
+                                        ? () => {
+                                            columnsButton.current?.focus({
+                                              preventScroll: true,
+                                            });
+                                            change({ type: 'toggle', key });
+                                          }
+                                        : undefined,
+                                    only:
+                                      visible.length > 1
+                                        ? () => change({ type: 'only', key })
+                                        : undefined,
+                                  }
+                                : undefined
+                            }
+                          />
+                        </div>
+                      );
+                    })}
+                  {grouped && (
+                    <button
+                      className="legend-more"
+                      style={{ left: legend.length * pitch }}
+                      aria-label={'Ещё расписаний · ' + (visible.length - 3)}
+                      onClick={(e) => showColumns(e.currentTarget)}
+                    >
+                      +{visible.length - 3}
+                    </button>
+                  )}
+                  {!many && (
+                    <button
+                      className="legend-compare"
+                      style={{ left: pitch }}
+                      onClick={() => actions.onManage('')}
+                    >
+                      <Icon name="plus" size={16} />
+                      Сравнить
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -566,6 +612,7 @@ export default function WeekBoard({
               <SevenDays
                 day={day}
                 days={days}
+                minimum={minimum}
                 today={today}
                 minute={minute}
                 start={start}
@@ -596,7 +643,14 @@ export default function WeekBoard({
                   nextStart={personal?.next?.start}
                 />
                 <ComparisonHighlights
-                  result={result}
+                  result={{
+                    presence: result.presence,
+                    free: result.complete
+                      ? result.free.filter((r) =>
+                          remaining(r, day === today ? minute : 0, minimum),
+                        )
+                      : [],
+                  }}
                   layers={layers}
                   saved={saved}
                   start={start}
@@ -672,15 +726,17 @@ export default function WeekBoard({
                 </div>
               </div>
             )}
-            <div className="board-tools">
-              <button
-                type="button"
-                aria-expanded={docked || sheet === 'columns'}
-                onClick={(e) => showColumns(e.currentTarget)}
-              >
-                <Icon name={docked ? 'hidePanel' : 'showPanel'} size={16} />
-                {foldLabel}
-              </button>
+            <div className="board-tools" hidden={!many && !weekly}>
+              {many && (
+                <button
+                  type="button"
+                  aria-expanded={docked || sheet === 'columns'}
+                  onClick={(e) => showColumns(e.currentTarget)}
+                >
+                  <Icon name={docked ? 'hidePanel' : 'showPanel'} size={16} />
+                  {foldLabel}
+                </button>
+              )}
               {openDay && (
                 <button
                   type="button"
@@ -799,16 +855,8 @@ export default function WeekBoard({
               : (['presence', 'free'] as const)
             ).map((layer) => (
               <span key={layer}>
-                {layer === 'presence' ? 'В вузе вместе' : 'Общие окна'}{' '}
-                <b>
-                  {result[layer].length
-                    ? timeLabel(result[layer][0].start) +
-                      '–' +
-                      timeLabel(result[layer][0].end)
-                    : 'Нет'}
-                  {result[layer].length > 1 &&
-                    ' +' + (result[layer].length - 1)}
-                </b>
+                {layer === 'presence' ? 'В вузе вместе' : 'Все окна'}{' '}
+                <b>{result[layer].length}</b>
               </span>
             ))
           ) : (
