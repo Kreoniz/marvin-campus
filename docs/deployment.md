@@ -3,7 +3,32 @@
 Deployment remains manual by the owner's choice. GitHub CI validates the
 repository. The existing admin SSH connection runs the installed receiver.
 
-## Current release 0.9.0 — 2026-12-16
+## Current release 0.10.0 — 2026-12-26
+
+[Campus 0.10.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.10.0)
+was activated at `2026-12-26T00:15:16Z` from revision
+`03727877a307456412ee78b49621adbf654fbf2a`. The image config ID is
+`sha256:b153984a35d3b0f6e6e773147e2b55d2908a510f0e8a3956fb69f8ff9c66db58`.
+The published archive SHA-256 is
+`e28082f344da2c9e4423e0bb76aeb50d14734104f745f5227ad28cfc08077194`.
+
+[GitHub CI](https://github.com/Kreoniz/marvin-campus/actions/runs/51869189124)
+passed for the release revision. The isolated image and public site matched
+all 37 file hashes and passed three app-shell routes and API health checks.
+A live VUC day matched all six lessons in the corresponding weekly data.
+MCP returned 401 without credentials. All 108 legacy comparisons were
+preserved. The SQLite backup passed quick_check, the rollback image was
+verified and only the image selection changed in the environment.
+
+Chromium checked the calendar with synthetic schedules at 320, 390 and
+1360 px. At 390 px, the personal agenda requested one schedule and added
+one more when comparing with a friend. The cached lesson kept its position
+and focus during a refresh. Two tabs kept their active version and an open
+search retained its input while the update waited. After both tabs closed,
+0.10.0 opened offline with the saved schedule. A separate local test
+exercised manual activation and reloading the second tab.
+
+## Previous release 0.9.0 — 2026-12-16
 
 [Campus 0.9.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.9.0)
 was activated at `2026-12-16T02:59:32Z` from revision
