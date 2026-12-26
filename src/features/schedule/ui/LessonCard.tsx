@@ -604,7 +604,7 @@ export default function LessonCard({
           style={
             {
               ...chipStyle(lecturer ?? primaryMember, true),
-              ...(block.parallel
+              ...(!face && block.parallel
                 ? {
                     '--lesson-stripe-base':
                       dimmed || !allSaved
@@ -628,9 +628,9 @@ export default function LessonCard({
               ? ''
               : undefined
           }
-          data-group-card={groupCard ? '' : undefined}
+          data-group-card={groupCard && !face ? '' : undefined}
           data-resource-kind={lecturer ? 'lecturer' : resourceKind}
-          className={`lesson-card relative flex size-full cursor-pointer flex-col items-stretch justify-start gap-0.5 overflow-hidden rounded-[4px] ${compact ? 'p-1' : 'p-[5px]'} [@container(height<36px)]:px-[3px] [@container(height<36px)]:py-0 text-left text-[11px] leading-[1.2] motion-safe:transition-[background-color,border-color,color,--lesson-stripe-base,--lesson-stripe-accent] motion-safe:duration-300 motion-safe:ease-out hover:shadow-[0_0_0_1px_var(--u-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--u-ink) ${(resourceSurface || lecturer) && !block.parallel ? `resource-card resource-${lecturer ? 'lecturer' : resourceKind} bg-u-surface text-u-ink` : `${background} ${dimmed || shared || allSaved ? 'text-u-ink' : 'text-(--u-category-ink)'}`} ${border} ${remote ? 'remote-lesson border-2 border-dashed' : 'border'} ${shared ? 'shared-card' : ''} ${block.parallel ? 'parallel-card' : ''} ${allSaved ? 'saved-card' : ''}`}
+          className={`lesson-card relative flex size-full cursor-pointer flex-col items-stretch justify-start gap-0.5 overflow-hidden rounded-[4px] ${compact ? 'p-1' : 'p-[5px]'} [@container(height<36px)]:px-[3px] [@container(height<36px)]:py-0 text-left text-[11px] leading-[1.2] motion-safe:transition-[background-color,border-color,color,--lesson-stripe-base,--lesson-stripe-accent] motion-safe:duration-300 motion-safe:ease-out hover:shadow-[0_0_0_1px_var(--u-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--u-ink) ${face ? '' : (resourceSurface || lecturer) && !block.parallel ? `resource-card resource-${lecturer ? 'lecturer' : resourceKind} bg-u-surface text-u-ink` : `${background} ${dimmed || shared || allSaved ? 'text-u-ink' : 'text-(--u-category-ink)'}`} ${border} ${remote ? 'remote-lesson border-2 border-dashed' : 'border'} ${shared ? 'shared-card' : ''} ${block.parallel ? 'parallel-card' : ''} ${allSaved ? 'saved-card' : ''}`}
           onClick={() => {
             setHovering(false);
             if (sheet) {

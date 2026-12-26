@@ -524,7 +524,7 @@ export default function ComparisonPage({
         <div
           className="app-shell mx-auto max-w-[1440px] px-6 pt-2 compact:px-3 compact:pt-1"
           data-board={!!groups.length || links.opening || undefined}
-          data-reading={readingMine || scheduleView === 'list' || undefined}
+          data-reading={readingMine || undefined}
         >
           <HelpDialog hideTrigger open={helpOpen} onOpenChange={setHelpOpen} />
           <SiteHeader

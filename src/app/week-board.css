@@ -360,9 +360,6 @@
   left: 0;
   z-index: 5;
 }
-.board-label[data-fixed] {
-  box-shadow: 6px 0 var(--u-canvas);
-}
 .board-band[data-fixed] {
   height: 0;
   z-index: 6;
@@ -399,7 +396,7 @@
   border: 0;
   border-radius: 3px;
   box-shadow: none;
-  background-color: color-mix(
+  background: color-mix(
     in srgb,
     var(--owner) var(--lesson-tint),
     var(--u-canvas)
@@ -431,18 +428,31 @@
 .board-track .lesson-position[data-motion] .lesson-card.remote-lesson {
   border: 2px dashed currentColor;
 }
-.board-track .lesson-position[data-motion] .lesson-card.parallel-card {
-  color: var(--u-category-ink);
-}
-.board-track .lesson-position[data-motion] .lesson-card.saved-card {
+/* The edge carries ownership. Keep stripes translucent over the same
+   surface as the text, even when another schedule is highlighted. */
+.board-track .lesson-position[data-motion] .lesson-card.saved-card,
+.board-track .lesson-position[data-dimmed] .lesson-card {
   background-color: var(--u-well);
 }
 .board-track .lesson-position[data-dimmed] .lesson-card {
-  background-color: var(--u-well);
   color: var(--u-muted);
+}
+.board-track .lesson-position[data-motion] .lesson-card.parallel-card {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 8px,
+    color-mix(in srgb, var(--owner) 9%, transparent) 8px 16px
+  );
 }
 .board-track .lesson-position[data-spotlight] .lesson-card {
   box-shadow: inset 0 0 0 2px var(--owner);
+  color: var(--u-ink);
+}
+.board-track
+  .lesson-position[data-spotlight]
+  .lesson-card:not(.shared-card, .parallel-card, .saved-card) {
+  background-color: var(--owner);
+  color: var(--u-category-ink);
 }
 .board-subject {
   overflow: hidden;
@@ -471,7 +481,7 @@
   line-height: 15px;
   min-width: 0;
 }
-.board-meta > span {
+.lesson-position:not([data-spotlight]) .board-meta > span {
   color: var(--u-muted);
 }
 .board-meta .card-room {
@@ -506,7 +516,6 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: currentColor;
 }
 .board-track .lesson-card[data-upcoming] .board-meta .card-room::before {
   content: '→ ';
@@ -751,6 +760,9 @@
   translate: -50% -50%;
 }
 .column-axis > div > b {
+  width: max-content;
+  white-space: nowrap;
+  line-height: 1.6;
   background: var(--u-accent);
   color: var(--u-accent-ink);
   padding: 1px 5px;
@@ -928,7 +940,7 @@
 .columns-sheet .sheet-body {
   display: flex;
   flex-direction: column;
-  height: min(75dvh, 680px);
+  max-height: min(75dvh, 680px);
   background: var(--u-canvas);
 }
 .columns-sheet .sheet-body > p {
@@ -940,7 +952,11 @@
   background: var(--u-surface-raised);
 }
 .columns-sheet .column-list {
-  flex: 1;
+  flex: 1 1 auto;
+}
+/* Filtering should keep the heading, search and footer under the pointer. */
+.columns-sheet .column-rows {
+  flex-basis: calc(var(--row-count) * 50px);
 }
 .columns-sheet .column-entry,
 .columns-sheet .column-pick {
@@ -948,18 +964,27 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .u-dialog.campus-sheet {
-    transition: transform 220ms cubic-bezier(0.22, 0.85, 0.23, 1);
+    --sheet-entry: 22px;
+    transition:
+      transform 260ms cubic-bezier(0.2, 0.65, 0.25, 1),
+      opacity 200ms ease-out;
+  }
+  @media (pointer: coarse), (max-width: 700px) {
+    .u-dialog.campus-sheet {
+      --sheet-entry: 100%;
+      transition-duration: 360ms, 220ms;
+    }
   }
   .u-dialog.campus-sheet[data-dragging] {
     transition: none;
   }
   .u-dialog.campus-sheet:is([data-starting-style], [data-ending-style]) {
-    transform: translateY(102%);
-    opacity: 1;
+    transform: translateY(var(--sheet-entry));
+    opacity: 0;
   }
   .u-dialog.campus-sheet[data-ending-style] {
-    transition-duration: 170ms;
-    transition-timing-function: ease-in;
+    transition-duration: 220ms, 180ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.8, 0.5), ease-in;
   }
   .column-entry,
   .column-check,
@@ -1271,7 +1296,8 @@
   scrollbar-width: thin;
 }
 .week-board[data-weekly] .board-heading {
-  border: 0;
+  border-bottom: 0;
+  border-right: 1px solid var(--u-line-soft);
   padding-left: 10px;
 }
 .week-board[data-weekly] .board-heading strong:not(:has(svg))::before {
@@ -1286,9 +1312,6 @@
 }
 .week-board[data-weekly] .board-heading small {
   padding-left: 13px;
-}
-.week-board[data-weekly] .board-label {
-  border-right: 1px solid var(--u-line-soft);
 }
 .week-board[data-weekly] .board-heading:has([data-grip]) {
   touch-action: auto;

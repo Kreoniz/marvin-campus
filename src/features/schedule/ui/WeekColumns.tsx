@@ -184,9 +184,7 @@ export function WeekColumns({
             ) : null,
           )}
           {minute !== undefined && (
-            <b style={{ left: `clamp(20px,${time},100% - 20px)` }}>
-              {timeLabel(minute)}
-            </b>
+            <b style={{ left: time }}>{timeLabel(minute)}</b>
           )}
         </div>
       </div>
@@ -196,6 +194,7 @@ export function WeekColumns({
       <div
         {...order.handlers}
         className="column-rows"
+        style={{ '--row-count': rows.length } as CSSProperties}
         role="group"
         aria-label={`Расписания на ${formatDay(day, { month: 'long', day: 'numeric' })}`}
       >

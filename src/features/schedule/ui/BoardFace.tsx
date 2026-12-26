@@ -65,8 +65,8 @@ export default function BoardFace({
         ) : shared ? (
           <span className="board-peers">
             {members.slice(0, 4).map((row) => (
-              <span key={scheduleKey(row)} style={{ color: color(row) }}>
-                <i />
+              <span key={scheduleKey(row)}>
+                <i style={{ background: color(row) }} />
                 {width > members.length * 75 + 55 && selectionLabel(row)}
               </span>
             ))}

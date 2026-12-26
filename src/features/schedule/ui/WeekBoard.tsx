@@ -553,7 +553,10 @@ export default function WeekBoard({
                           className="board-label"
                           data-fixed={slot < frozen ? 'true' : undefined}
                           style={{
-                            width: pitch * span - gap,
+                            width: Math.min(
+                              pitch * span,
+                              trackWidth - slot * pitch,
+                            ),
                             left: slot * pitch,
                           }}
                         >

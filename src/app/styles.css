@@ -182,8 +182,12 @@
 
 /* Leave the time column in place. Only use a single line when the list
    itself has enough room alongside the comparison panel. */
-.day-agenda[data-group-list] {
+.day-agenda[data-list-layout] {
   container: agenda / inline-size;
+  --agenda-labels: clamp(110px, 24cqi, 162px);
+}
+.day-agenda[data-list-layout='mixed'] {
+  --agenda-labels: min(33cqi, 352px);
 }
 @container agenda (width < 520px) {
   .agenda-entry article {
@@ -204,7 +208,7 @@
 @container agenda (min-width: 520px) {
   .agenda-entry article {
     display: grid;
-    grid-template-columns: clamp(110px, 24cqi, 162px) minmax(0, 1fr);
+    grid-template-columns: var(--agenda-labels) minmax(0, 1fr);
     gap: 8px;
     align-items: center;
     min-height: 44px;

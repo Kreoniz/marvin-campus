@@ -313,12 +313,12 @@ export default function DayAgenda({
   );
   return (
     <section
-      className="day-agenda mx-auto w-full min-w-0 max-w-[920px] px-3 py-1 compact:px-4"
-      data-group-list={
-        schedules.length > 1 &&
-        schedules.every((row) => isGroup(row.selection)) &&
-        !military
-          ? ''
+      className="day-agenda w-full min-w-0 px-4 py-1"
+      data-list-layout={
+        schedules.length > 1 && !military
+          ? schedules.every((row) => isGroup(row.selection))
+            ? 'groups'
+            : 'mixed'
           : undefined
       }
       aria-label={`Список занятий на ${formatDay(day, { day: 'numeric', month: 'long' })}`}
