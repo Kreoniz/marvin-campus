@@ -1143,3 +1143,103 @@
     border: 1px solid CanvasText;
   }
 }
+
+/* Heading drags move horizontally. The roster scrolls vertically except
+   for its grip, which lets touch users move a row without also scrolling. */
+.board-heading[data-drag-id]:has([data-grip]),
+.column-pick:has([data-grip]) {
+  cursor: grab;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.board-heading:has([data-grip]) {
+  touch-action: pan-y pinch-zoom;
+  padding-right: 20px;
+  position: relative;
+}
+.board-heading [data-grip] {
+  position: absolute;
+  right: 2px;
+  inset-block: 0;
+  display: grid;
+  align-items: center;
+  color: var(--u-muted);
+  opacity: 0.65;
+}
+@container (width < 115px) {
+  .board-heading:has([data-grip]) {
+    padding-right: 3px;
+  }
+  .board-heading [data-grip] {
+    display: none;
+  }
+}
+.column-name {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.column-name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.column-name [data-grip] {
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  min-width: 23px;
+  align-self: stretch;
+  color: var(--u-muted);
+}
+.column-pin {
+  min-width: 32px;
+}
+.column-entry {
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+.column-pick {
+  grid-template-columns: calc(var(--names) - 22px) 1fr var(--check);
+}
+[data-sorting] [data-sort-key] {
+  pointer-events: none;
+}
+[data-sorting] {
+  cursor: grabbing;
+  user-select: none;
+}
+.board-main:has([data-sorting]) .board-scroll {
+  scroll-snap-type: none;
+}
+[data-sort-key][data-moving] {
+  z-index: 10;
+  opacity: 0.82;
+  background: var(--u-surface-raised);
+  box-shadow:
+    0 3px 14px #0002,
+    inset 0 0 0 1px var(--u-accent);
+}
+.column-entry[data-moving],
+.column-entry[data-drop] {
+  position: relative;
+}
+[data-sort-key][data-drop]::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--u-accent);
+  z-index: 11;
+}
+[data-sort-key][data-drop='after']::after {
+  left: auto;
+  right: 0;
+}
+.column-entry[data-drop]::after {
+  inset: 0 0 auto;
+  width: auto;
+  height: 3px;
+}
+.column-entry[data-drop='after']::after {
+  top: auto;
+  bottom: 0;
+}

@@ -28,6 +28,7 @@ import { personalLessons } from '../../../lib/current-lesson.ts';
 import type {
   GroupSchedule,
   ScheduleKind,
+  Selection,
   Subgroup,
 } from '../../../lib/types.ts';
 import Icon from '../../../shared/ui/Icon.tsx';
@@ -39,10 +40,12 @@ import {
   boardCells,
   shownColumns,
   changeColumns,
+  reorderColumns,
   type BoardCell,
   type ColumnChoice,
   type ColumnChange,
 } from '../model/week-board.ts';
+import { useColumnOrder, type MoveColumn } from '../model/use-column-order.ts';
 import { useBoardMotion } from '../model/use-board-motion.ts';
 import WeekOverview from './WeekOverview.tsx';
 import TimeRail from './TimeRail.tsx';
@@ -71,6 +74,7 @@ interface Props {
   actions: HeadingActions;
   choice: ColumnChoice;
   onChoice: (choice: ColumnChoice) => void;
+  onReorder: (groups: Selection[]) => void;
   summary: ReactNode;
   mobile: boolean;
   loading: boolean;
@@ -91,6 +95,7 @@ export default function WeekBoard({
   actions,
   choice,
   onChoice,
+  onReorder,
   summary,
   mobile,
   loading,
@@ -258,6 +263,21 @@ export default function WeekBoard({
     setOffset(Math.round(scroller.scrollLeft / pitch));
   }, [layout, capacity, pitch, last, frozen]);
   const capture = useBoardMotion(root, day);
+  const reorder: MoveColumn = (order, from, to) => {
+    const next = reorderColumns(
+      schedules.map((row) => row.selection),
+      order,
+      from,
+      to,
+      pin,
+    );
+    if (!next) return;
+    capture();
+    reveal.current = order[from];
+    if (next.unpin) onChoice({ ...choice, pin: null });
+    onReorder(next.groups);
+  };
+  const drag = useColumnOrder(reorder, false, scroll);
   function change(action: ColumnChange) {
     const next = changeColumns(shown, keys, action);
     const folding =
@@ -351,6 +371,7 @@ export default function WeekBoard({
         end={end}
         minute={clock}
         change={change}
+        move={reorder}
         done={exit}
       />
     );
@@ -387,6 +408,9 @@ export default function WeekBoard({
         } as CSSProperties
       }
     >
+      <span className="sr-only" role="status">
+        {drag.announcement}
+      </span>
       <WeekOverview
         activity
         columns={days}
@@ -421,6 +445,7 @@ export default function WeekBoard({
                 <Icon name="columns" size={17} />
               </button>
               <div
+                {...drag.handlers}
                 className="board-head-window"
                 ref={heads}
                 onFocusCapture={(e) => {
@@ -451,6 +476,7 @@ export default function WeekBoard({
                     return (
                       <div
                         key={key}
+                        data-sort-key={key}
                         data-motion={'head:' + key}
                         className="board-label"
                         data-fixed={slot < frozen ? 'true' : undefined}

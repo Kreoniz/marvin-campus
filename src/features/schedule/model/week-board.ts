@@ -9,6 +9,36 @@ export interface ColumnChoice {
   pin?: string | null;
 }
 
+// Only move the schedules the user could see in this strip or filter.
+// A pinned schedule stays in its saved slot until the drop crosses the pin.
+export function reorderColumns(
+  groups: Selection[],
+  order: string[],
+  from: number,
+  to: number,
+  pin?: string,
+) {
+  if (from === to || !order[from] || !order[to]) return;
+  const byKey = new Map(groups.map((group) => [scheduleKey(group), group]));
+  if (
+    new Set(order).size !== order.length ||
+    order.some((key) => !byKey.has(key))
+  )
+    return;
+  const moved = [...order];
+  moved.splice(to, 0, ...moved.splice(from, 1));
+  const unpin = order[0] === pin && moved[0] !== pin;
+  const slots = new Set(moved.filter((key) => unpin || key !== pin));
+  const replacements = [...slots].map((key) => byKey.get(key)!);
+  let index = 0;
+  return {
+    groups: groups.map((group) =>
+      slots.has(scheduleKey(group)) ? replacements[index++] : group,
+    ),
+    unpin,
+  };
+}
+
 export function shownColumns(
   rows: Selection[],
   choice: ColumnChoice,

@@ -22,6 +22,7 @@ import ScheduleMenu, {
   type ColumnActions,
 } from '../../groups/ui/ScheduleMenu.tsx';
 import SubgroupPicker from '../../groups/ui/SubgroupPicker.tsx';
+import { useColumnOrder, type MoveColumn } from '../model/use-column-order.ts';
 import type { ColumnChange } from '../model/week-board.ts';
 
 const filters: Record<ScheduleKind, string> = {
@@ -53,6 +54,7 @@ export function WeekColumns({
   end,
   minute,
   change,
+  move,
   done,
 }: {
   rows: GroupSchedule[];
@@ -65,8 +67,10 @@ export function WeekColumns({
   end: number;
   minute?: number;
   change: (action: ColumnChange) => void;
+  move: MoveColumn;
   done?: () => void;
 }) {
+  const order = useColumnOrder(move, true);
   const [filter, setFilter] = useState<ScheduleKind | 'all'>('all');
   const [search, setSearch] = useState(false);
   const [term, setTerm] = useState('');
@@ -75,7 +79,11 @@ export function WeekColumns({
   const choices = visible.map(scheduleKey);
   const kinds = [...new Set(rows.map((r) => selectionKind(r.selection)))];
   const current = filter !== 'all' && kinds.includes(filter) ? filter : 'all';
-  const shown = rows.filter(
+  const pinned = rows.find((row) => scheduleKey(row.selection) === pin);
+  const ordered = pinned
+    ? [pinned, ...rows.filter((row) => row !== pinned)]
+    : rows;
+  const shown = ordered.filter(
     ({ selection }) =>
       (current === 'all' || current === selectionKind(selection)) &&
       label(selection).toLowerCase().includes(term.trim().toLowerCase()),
@@ -180,7 +188,11 @@ export function WeekColumns({
           )}
         </div>
       </div>
+      <span className="sr-only" role="status">
+        {order.announcement}
+      </span>
       <div
+        {...order.handlers}
         className="column-rows"
         role="group"
         aria-label={`Расписания на ${formatDay(day, { month: 'long', day: 'numeric' })}`}
@@ -203,6 +215,7 @@ export function WeekColumns({
             <div
               key={key}
               className="column-entry"
+              data-sort-key={key}
               data-active={active || undefined}
               style={
                 { '--source': chipColor(colors[key] ?? 0) } as CSSProperties
@@ -220,6 +233,9 @@ export function WeekColumns({
               </button>
               <button
                 className="column-pick"
+                data-drag-id={key}
+                data-drag-label={title}
+                aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
                 type="button"
                 aria-pressed={active}
                 aria-disabled={locked}
@@ -229,7 +245,14 @@ export function WeekColumns({
                   if (!locked) change({ type: 'toggle', key });
                 }}
               >
-                <span className="column-name">{title}</span>
+                <span className="column-name">
+                  {shown.length > 1 && (
+                    <span data-grip="" aria-hidden="true">
+                      <Icon name="order" size={14} />
+                    </span>
+                  )}
+                  <span>{title}</span>
+                </span>
                 <span className="column-track" aria-hidden="true">
                   {lessons.map((l, i) => (
                     <i
@@ -341,9 +364,16 @@ export function ColumnHeading({
         type="button"
         className="board-heading"
         data-drag-id={key}
+        data-drag-label={s.label}
+        aria-keyshortcuts={column ? 'Alt+ArrowLeft Alt+ArrowRight' : undefined}
         aria-label={`Меню расписания ${s.label}${column?.pinned ? ', закреплено' : ''}${mine ? ', моя группа' : ''}${number ? ', подгруппа ' + number : ''}`}
-        title={s.label}
+        title={column ? s.label + ' · Перетащи или нажми Alt + ← / →' : s.label}
       >
+        {column && (
+          <span data-grip="" aria-hidden="true">
+            <Icon name="order" size={14} />
+          </span>
+        )}
         <strong style={{ color }}>
           {column?.pinned && <Icon name="dock" size={13} />}
           <span>{s.kind === 'lecturer' ? name[0] : s.label}</span>

@@ -6,6 +6,7 @@ import {
   boardLayout,
   boardCells,
   changeColumns,
+  reorderColumns,
   shownColumns,
 } from './week-board.ts';
 import { scheduleKey } from '../../../lib/schedule-ref.ts';
@@ -74,6 +75,20 @@ test('folding, pinning and restoring columns never remove the last open source',
   });
   assert.deepEqual(shownColumns(rows, restored, other).visible, rows);
   assert.deepEqual(shownColumns([b], only, other).visible, [b]);
+});
+
+test('moving rendered columns preserves hidden positions and releases a displaced pin', () => {
+  const rows = [a, room, b, teacher];
+  const [first, , pinned, last] = rows.map(scheduleKey);
+  const order = [pinned, first, last];
+  const after = reorderColumns(rows, order, 2, 1, pinned);
+  assert.deepEqual(after, { groups: [teacher, room, b, a], unpin: false });
+  assert.deepEqual(reorderColumns(rows, order, 0, 2, pinned), {
+    groups: [a, room, teacher, b],
+    unpin: true,
+  });
+  assert.equal(reorderColumns(rows, order, 0, 0, pinned), undefined);
+  assert.equal(reorderColumns([a, b], order, 0, 2, pinned), undefined);
 });
 
 test('column spans stop at frozen boundaries and reserve shared lessons for every collision', () => {

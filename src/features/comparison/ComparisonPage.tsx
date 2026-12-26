@@ -713,6 +713,7 @@ export default function ComparisonPage({
                             summary={summary}
                             choice={columns}
                             onChoice={setColumns}
+                            onReorder={view.reorder}
                             actions={{
                               personal: personalGroup,
                               spotlightIds,
