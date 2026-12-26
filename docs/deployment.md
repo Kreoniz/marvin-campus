@@ -3,7 +3,33 @@
 Deployment remains manual by the owner's choice. GitHub CI validates the
 repository. The existing admin SSH connection runs the installed receiver.
 
-## Current release 0.10.0 — 2026-12-26
+## Current release 0.10.1 — 2026-12-26
+
+[Campus 0.10.1](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.10.1)
+was activated at `2026-12-26T10:22:11Z` from revision
+`da219030d055b47a1cc30754c6cf96b797f860e4`. The image config ID is
+`sha256:3feda1d51eeb3d798e96a70bd2a6843795b1ebc754e106223bd07de758e0e984`.
+The published archive SHA-256 is
+`c74e351b59ffa6ef47e0c827dfd18b8b40c2c2d5bf81272df290cb95ae7b9dce`.
+
+[GitHub CI](https://github.com/Kreoniz/marvin-campus/actions/runs/51932280699)
+passed for the release revision. The isolated image and public site matched
+all 37 file hashes and passed three app-shell routes and API health checks.
+A live VUC day matched 6 lessons in the corresponding weekly data.
+MCP returned 401 without credentials. All 108 legacy comparisons were
+preserved. The SQLite backup passed quick_check, the rollback image was
+verified and only the image selection changed in the environment.
+
+Chromium checked Mint in light and dark modes using synthetic schedules.
+Three columns fit at 320 px. At 390 px, changing between three and four
+columns preserved the selected date, comparison results, URL and lesson
+count for six schedules. The preference survived reload. The desktop
+check used a 1360 px viewport. Two open tabs kept 0.10.0 and an unfinished
+search while the update waited. The next offline launch opened 0.10.1
+with cached schedules. A separate local check exercised manual rollback
+and reloading the second tab.
+
+## Previous release 0.10.0 — 2026-12-26
 
 [Campus 0.10.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.10.0)
 was activated at `2026-12-26T00:15:16Z` from revision
