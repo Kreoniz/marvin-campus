@@ -17,6 +17,12 @@ test('day selection reveals measured columns, respects the rail and clamps edges
   assert.equal(revealDay(columns[1], 0, 900, 48, 680, false), 0);
   assert.equal(revealDay(columns[1], 0, 400, 48, 1180, false), 350);
   assert.equal(revealDay(columns[1], 0, 400, 48, 1180, true), 536);
+  // A wide screen can keep a neighbouring day visible on either side.
+  const day = columns[2];
+  const scroll = revealDay(day, 0, 600, 48, 800, false);
+  assert.ok(day.left - scroll >= 48 + day.width);
+  assert.ok(day.left + 2 * day.width - scroll <= 600);
+  assert.equal(revealDay(day, scroll, 600, 48, 800, false), scroll);
   assert.equal(revealDay(columns[0], 300, 400, 48, 1180, false), 0);
   assert.equal(revealDay(columns[2], 0, 400, 48, 500, true), 500);
 });

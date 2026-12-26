@@ -48,7 +48,17 @@ export function revealDay(
   compact: boolean,
 ): number {
   if (!column) return clamp(scroll, max);
-  if (compact || column.width > viewport - rail || column.left < scroll + rail)
+  const available = viewport - rail;
+  // Centre a newly revealed date when its neighbours fit. Don't move a
+  // date already in view, or force wide comparison days away from lane one.
+  if (
+    !compact &&
+    available >= 3 * column.width &&
+    (column.left < scroll + rail ||
+      column.left + column.width > scroll + viewport)
+  )
+    return clamp(column.left - rail - (available - column.width) / 2, max);
+  if (compact || column.width > available || column.left < scroll + rail)
     return clamp(column.left - rail, max);
   if (column.left + column.width > scroll + viewport)
     return clamp(column.left + column.width - viewport, max);
