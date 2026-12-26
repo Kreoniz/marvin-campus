@@ -2,6 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessonBlocks } from '../../../lib/lesson-layout.ts';
 import { weekLayout } from './week-layout.ts';
+import {
+  boardLayout,
+  boardCells,
+  changeColumns,
+  shownColumns,
+} from './week-board.ts';
 import { scheduleKey } from '../../../lib/schedule-ref.ts';
 import type { GroupSchedule, Lesson, Selection } from '../../../lib/types.ts';
 import {
@@ -46,6 +52,56 @@ function schedule(selection: Selection, lessons: Lesson[]): GroupSchedule {
     },
   };
 }
+
+test('folding, pinning and restoring columns never remove the last open source', () => {
+  const rows = [a, b, teacher];
+  const keys = rows.map(scheduleKey);
+  const [mine, other, tutor] = keys;
+  const initial = shownColumns(rows, { folded: [] }, other);
+  assert.deepEqual(initial.visible, [b, a, teacher]);
+  const only = changeColumns(initial, keys, { type: 'only', key: mine });
+  const single = shownColumns(rows, only, other);
+  assert.deepEqual(
+    changeColumns(single, keys, { type: 'toggle', key: mine }),
+    only,
+  );
+  const pinned = changeColumns(single, keys, { type: 'pin', key: tutor });
+  const shown = shownColumns(rows, pinned, other);
+  assert.deepEqual(shown.visible, [teacher, a]);
+  const folded = changeColumns(shown, keys, { type: 'toggle', key: tutor });
+  const restored = changeColumns(shownColumns(rows, folded, other), keys, {
+    type: 'all',
+  });
+  assert.deepEqual(shownColumns(rows, restored, other).visible, rows);
+  assert.deepEqual(shownColumns([b], only, other).visible, [b]);
+});
+
+test('column spans stop at frozen boundaries and reserve shared lessons for every collision', () => {
+  const blocks = lessonBlocks(
+    [
+      schedule(a, [event('joint')]),
+      schedule(teacher, [event('joint'), event('conflict', 550, 575)]),
+      schedule(b, [event('unrelated')]),
+      schedule(room, [event('joint')]),
+    ],
+    date,
+  );
+  const layout = boardLayout(blocks, [a, teacher, b, room], 480, 0.77);
+  const cards = boardCells(layout, 0);
+  const joint = cards.filter((c) => c.block.lesson.id === 'joint');
+  assert.deepEqual(
+    joint.map((c) => c.members),
+    [[a, teacher], [room]],
+  );
+  assert.equal(joint[1].linkedTo, a);
+  const pinned = boardCells(layout, 1);
+  assert.equal(pinned.filter((c) => !c.linkedTo).length, blocks.length);
+  assert.deepEqual(pinned[0].members, [a]);
+  assert.equal(new Set(pinned.map((c) => c.slot)).size, pinned.length);
+  const folded = boardCells(boardLayout(blocks, [room, teacher], 480, 0.77), 0);
+  assert.deepEqual(folded[0].members, [room, teacher]);
+  assert.equal(folded[0].block.members.length, 3);
+});
 
 test('personal week keeps shared lessons once and preserves distinct simultaneous triggers on expansion', () => {
   const rows = [
