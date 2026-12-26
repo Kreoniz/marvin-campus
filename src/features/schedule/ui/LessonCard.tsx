@@ -1,4 +1,11 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import Sheet from '../../../shared/ui/Sheet.tsx';
 import { Popover } from 'unlikely-ui/popover';
 import { Badge } from 'unlikely-ui/badge';
 import { Button } from 'unlikely-ui/button';
@@ -50,6 +57,9 @@ interface LessonCardProps {
   headed?: boolean;
   axisStart?: boolean;
   eventKey?: string;
+  face?: ReactNode;
+  linkedTo?: string;
+  sheet?: boolean;
   timing?: 'Сейчас' | 'Далее';
 }
 
@@ -76,6 +86,9 @@ export default function LessonCard({
   headed = false,
   axisStart = false,
   eventKey,
+  face,
+  linkedTo,
+  sheet = false,
   timing,
 }: LessonCardProps) {
   const { lesson } = block;
@@ -168,7 +181,7 @@ export default function LessonCard({
   const repeatsHeading =
     headed && group && lecturerAudience === sourceLabel(primaryMember);
   const extra = surfaceMembers.length - (group ? 2 : 1);
-  const needsSectors = shared && !lecturer;
+  const needsSectors = !face && shared && !lecturer;
   const memberMetrics = needsSectors
     ? surfaceMembers.map((member) => ({
         label: groupLabel(member),
@@ -366,11 +379,146 @@ export default function LessonCard({
       </div>
     );
   }
+  const title = sharedEvent
+    ? allGroups
+      ? 'Общая пара'
+      : group && lecturer && members.length === 2
+        ? 'Группа и преподаватель'
+        : 'Общее занятие'
+    : groupLabel(primaryMember);
+  function details() {
+    return (
+      <>
+        {' '}
+        <p className="lesson-time my-1 text-base font-bold">
+          {timeLabel(lesson.start)}–{timeLabel(lesson.end)}
+        </p>
+        {events.map((event, index) => (
+          <div
+            key={`${lessonKey(event)}:${index}`}
+            className={`lesson-description ${index > 0 ? 'mt-2 border-t border-(--u-line-soft) pt-2' : ''}`}
+          >
+            <h3 className="mt-0 mb-[5px] text-[15px] font-[750]">
+              {event.subject}
+            </h3>
+            {block.parallel && participants(event)}
+            {(event.audiences?.length || event.audience) && (
+              <p className="my-1 text-xs text-u-muted">
+                {event.audiences?.join('; ') || event.audience}
+              </p>
+            )}
+            {event.metadataWarnings?.map((warning) => (
+              <p className="my-1 text-xs text-u-muted" key={warning}>
+                {warning}
+              </p>
+            ))}
+            <p className="my-1">
+              {event.kind || 'Тип занятия не указан'} ·{' '}
+              <LessonRoom
+                lesson={event}
+                onOpen={(resource, _trigger, date) => {
+                  resourceAction.current = true;
+                  setHovering(false);
+                  setOpen(false);
+                  openResource(resource, cardTrigger.current, date, {
+                    eventKey: lessonKey(event),
+                    region:
+                      cardTrigger.current?.closest<HTMLElement>(
+                        '[data-lesson-region], [role="region"]',
+                      ) ?? null,
+                    popup: popover.current,
+                  });
+                }}
+              />
+            </p>
+            {(event.teacher || event.teachers?.length) && (
+              <p className="my-1">
+                <LessonTeachers
+                  lesson={event}
+                  onOpen={(resource, _trigger, date) => {
+                    resourceAction.current = true;
+                    setHovering(false);
+                    setOpen(false);
+                    openResource(resource, cardTrigger.current, date, {
+                      eventKey: lessonKey(event),
+                      region:
+                        cardTrigger.current?.closest<HTMLElement>(
+                          '[data-lesson-region], [role="region"]',
+                        ) ?? null,
+                      popup: popover.current,
+                    });
+                  }}
+                />
+              </p>
+            )}
+            <LessonTeacherSources
+              entry={{
+                ...block,
+                lesson: event,
+                memberLessons: Object.fromEntries(
+                  block.members.map((member) => [
+                    scheduleKey(member),
+                    eventMemberLessons(block, scheduleKey(member), event),
+                  ]),
+                ),
+              }}
+            />
+            <LessonDocument lesson={event} />
+          </div>
+        ))}
+        {military && (
+          <MilitaryPreview
+            date={lesson.date}
+            entriesMode={inlineEntries > 0 ? 'collapsed' : 'open'}
+          />
+        )}
+        {!block.parallel && participants()}
+        {saved && (
+          <p className="saved-lesson-note mt-2 mb-1 flex items-baseline gap-1 text-[11px] text-u-muted">
+            <Icon name="clock" size={13} />
+            По сохранённым данным:{' '}
+            {block.members
+              .filter(savedMember)
+              .map((group) => group.label)
+              .join(', ')}
+            .
+          </p>
+        )}
+        {block.parallel && (
+          <p className="common-label my-1 border-t border-(--u-line-soft) pt-2 text-[11px] text-u-muted">
+            {events.length} отдельных занятий одного расписания идут
+            одновременно. Подробности каждого занятия указаны выше.
+          </p>
+        )}
+        {block.common ? (
+          <p className="common-label my-1 border-t border-(--u-line-soft) pt-2 text-[11px] text-u-muted">
+            {allGroups
+              ? 'Общая пара всех выбранных групп'
+              : 'Одно занятие в выбранных расписаниях'}
+          </p>
+        ) : (
+          sharedEvent && (
+            <p className="common-label my-1 border-t border-(--u-line-soft) pt-2 text-[11px] text-u-muted">
+              {allGroups
+                ? `Общая пара ${block.members.length} групп.`
+                : `Одно занятие в ${block.members.length} выбранных расписаниях.`}
+            </p>
+          )
+        )}
+      </>
+    );
+  }
+  function returnTo() {
+    return resourceAction.current || focusLeft.current
+      ? false
+      : (cardTrigger.current ?? true);
+  }
   return (
     <div
-      className={`lesson-position absolute z-[2] [container-type:size] ${members.every((member) => member.kind === 'vuc') ? '' : 'motion-safe:animate-lesson-appear'}`}
+      className={`lesson-position absolute z-[2] [container-type:size] ${face || members.every((member) => member.kind === 'vuc') ? '' : 'motion-safe:animate-lesson-appear'}`}
       style={style}
       data-event-key={eventKey}
+      data-motion={face ? eventKey : undefined}
       data-source-member={
         presentationOwner ? scheduleKey(presentationOwner) : undefined
       }
@@ -379,8 +527,9 @@ export default function LessonCard({
       data-dimmed={dimmed ? '' : undefined}
     >
       <Popover.Root
-        open={open}
+        open={!sheet && open}
         onOpenChange={(next, details) => {
+          if (sheet) return;
           if (next && !open) setHoverSide(undefined);
           if (details.reason === 'focus-out') focusLeft.current = true;
           if (details.reason === 'trigger-press') {
@@ -436,13 +585,22 @@ export default function LessonCard({
       >
         <Popover.Trigger
           ref={cardTrigger}
-          openOnHover
+          openOnHover={!sheet}
           delay={100}
           closeDelay={120}
           data-lesson-keys={JSON.stringify(
             events.filter((event) => event.id).map(lessonKey),
           )}
-          render={<button type="button" aria-label={accessibleLabel} />}
+          render={
+            <button
+              type="button"
+              aria-label={
+                linkedTo
+                  ? 'Общая пара с ' + linkedTo + '. ' + accessibleLabel
+                  : accessibleLabel
+              }
+            />
+          }
           style={
             {
               ...chipStyle(lecturer ?? primaryMember, true),
@@ -475,6 +633,11 @@ export default function LessonCard({
           className={`lesson-card relative flex size-full cursor-pointer flex-col items-stretch justify-start gap-0.5 overflow-hidden rounded-[4px] ${compact ? 'p-1' : 'p-[5px]'} [@container(height<36px)]:px-[3px] [@container(height<36px)]:py-0 text-left text-[11px] leading-[1.2] motion-safe:transition-[background-color,border-color,color,--lesson-stripe-base,--lesson-stripe-accent] motion-safe:duration-300 motion-safe:ease-out hover:shadow-[0_0_0_1px_var(--u-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--u-ink) ${(resourceSurface || lecturer) && !block.parallel ? `resource-card resource-${lecturer ? 'lecturer' : resourceKind} bg-u-surface text-u-ink` : `${background} ${dimmed || shared || allSaved ? 'text-u-ink' : 'text-(--u-category-ink)'}`} ${border} ${remote ? 'remote-lesson border-2 border-dashed' : 'border'} ${shared ? 'shared-card' : ''} ${block.parallel ? 'parallel-card' : ''} ${allSaved ? 'saved-card' : ''}`}
           onClick={() => {
             setHovering(false);
+            if (sheet) {
+              resourceAction.current = false;
+              focusLeft.current = false;
+              setOpen(true);
+            }
             track('lesson_opened', { remote: lesson.remote });
           }}
           onKeyDown={(event) => {
@@ -485,428 +648,338 @@ export default function LessonCard({
             }
           }}
         >
-          {lecturer ? (
+          {face ?? (
             <>
-              <span className="card-heading relative min-w-0 truncate text-xs leading-[15px] font-bold [@container(height<34px)]:hidden">
-                {lesson.subject || 'Занятие'}
-              </span>
-              <span
-                data-member-id={scheduleKey(lecturer)}
-                style={chipStyle(lecturer)}
-                data-selected={
-                  spotlightIds.includes(scheduleKey(lecturer)) ? '' : undefined
-                }
-                title={labels}
-                className="lecturer-line relative flex min-w-0 shrink-0 items-center gap-1 font-bold"
-              >
-                <Icon name="teacher" size={13} />
-                <span className="min-w-0 truncate">{lecturer.label}</span>
-                {extra > 0 && <span className="shrink-0">+{extra}</span>}
-                {saved && <Icon name="clock" size={11} />}
-              </span>
-              <span className="relative flex min-w-0 items-center gap-1 text-[11px] leading-[14px] [@container(height<50px)]:hidden [@container(width<110px)]:gap-0.5 [@container(width<110px)]:text-[10px]">
-                <span
-                  className={`min-w-0 flex-1 truncate font-semibold ${repeatsHeading ? '[@container(width<130px)]:hidden' : ''}`}
-                  data-member-id={group ? scheduleKey(group) : undefined}
-                >
-                  {lecturerAudience}
-                </span>
-                <strong className="card-room ml-auto max-w-[52%] truncate text-xs [@container(width<130px)]:order-last [@container(width<130px)]:max-w-full [@container(width<110px)]:text-[11px]">
-                  {place}
-                </strong>
-                {badges[0] && (
+              {lecturer ? (
+                <>
+                  <span className="card-heading relative min-w-0 truncate text-xs leading-[15px] font-bold [@container(height<34px)]:hidden">
+                    {lesson.subject || 'Занятие'}
+                  </span>
                   <span
-                    className={`shrink-0 rounded-[3px] border border-current/60 px-0.5 text-[9px] ${!repeatsHeading ? '[@container(width<130px)]:hidden' : ''}`}
+                    data-member-id={scheduleKey(lecturer)}
+                    style={chipStyle(lecturer)}
+                    data-selected={
+                      spotlightIds.includes(scheduleKey(lecturer))
+                        ? ''
+                        : undefined
+                    }
+                    title={labels}
+                    className="lecturer-line relative flex min-w-0 shrink-0 items-center gap-1 font-bold"
                   >
-                    {badges[0].label}
+                    <Icon name="teacher" size={13} />
+                    <span className="min-w-0 truncate">{lecturer.label}</span>
+                    {extra > 0 && <span className="shrink-0">+{extra}</span>}
+                    {saved && <Icon name="clock" size={11} />}
                   </span>
-                )}
-              </span>
-            </>
-          ) : groupCard ? (
-            <>
-              <span className="card-subject min-w-0 text-xs leading-[13px] font-bold">
-                {lesson.subject || 'Занятие'}
-              </span>
-              <span className="week-time flex w-full items-baseline justify-between gap-1 font-medium tabular-nums">
-                {axisStart ? (
-                  <span>
-                    {showEnd ? 'до ' + timeLabel(lesson.end) : badges[0]?.label}
-                  </span>
-                ) : (
-                  <time>
-                    {timeLabel(lesson.start)}
-                    <span className="hidden [@container(width>=156px)]:inline">
-                      –{timeLabel(lesson.end)}
-                    </span>
-                  </time>
-                )}
-                <strong className="card-room min-w-0 truncate text-[13px]">
-                  {place}
-                </strong>
-              </span>
-              {(!repeatLabel || saved || !kindInHeading) && (
-                <span className="week-label flex min-w-0 items-center gap-1 text-[11px] leading-3">
-                  {saved && <Icon name="clock" size={11} />}
-                  {!repeatLabel && (
+                  <span className="relative flex min-w-0 items-center gap-1 text-[11px] leading-[14px] [@container(height<50px)]:hidden [@container(width<110px)]:gap-0.5 [@container(width<110px)]:text-[10px]">
                     <span
-                      className="truncate"
-                      data-member-id={scheduleKey(primaryMember)}
+                      className={`min-w-0 flex-1 truncate font-semibold ${repeatsHeading ? '[@container(width<130px)]:hidden' : ''}`}
+                      data-member-id={group ? scheduleKey(group) : undefined}
                     >
-                      {headed && cardLabel === primaryMember.label
-                        ? 'Вся группа'
-                        : cardLabel}
+                      {lecturerAudience}
+                    </span>
+                    <strong className="card-room ml-auto max-w-[52%] truncate text-xs [@container(width<130px)]:order-last [@container(width<130px)]:max-w-full [@container(width<110px)]:text-[11px]">
+                      {place}
+                    </strong>
+                    {badges[0] && (
+                      <span
+                        className={`shrink-0 rounded-[3px] border border-current/60 px-0.5 text-[9px] ${!repeatsHeading ? '[@container(width<130px)]:hidden' : ''}`}
+                      >
+                        {badges[0].label}
+                      </span>
+                    )}
+                  </span>
+                </>
+              ) : groupCard ? (
+                <>
+                  <span className="card-subject min-w-0 text-xs leading-[13px] font-bold">
+                    {lesson.subject || 'Занятие'}
+                  </span>
+                  <span className="week-time flex w-full items-baseline justify-between gap-1 font-medium tabular-nums">
+                    {axisStart ? (
+                      <span>
+                        {showEnd
+                          ? 'до ' + timeLabel(lesson.end)
+                          : badges[0]?.label}
+                      </span>
+                    ) : (
+                      <time>
+                        {timeLabel(lesson.start)}
+                        <span className="hidden [@container(width>=156px)]:inline">
+                          –{timeLabel(lesson.end)}
+                        </span>
+                      </time>
+                    )}
+                    <strong className="card-room min-w-0 truncate text-[13px]">
+                      {place}
+                    </strong>
+                  </span>
+                  {(!repeatLabel || saved || !kindInHeading) && (
+                    <span className="week-label flex min-w-0 items-center gap-1 text-[11px] leading-3">
+                      {saved && <Icon name="clock" size={11} />}
+                      {!repeatLabel && (
+                        <span
+                          className="truncate"
+                          data-member-id={scheduleKey(primaryMember)}
+                        >
+                          {headed && cardLabel === primaryMember.label
+                            ? 'Вся группа'
+                            : cardLabel}
+                        </span>
+                      )}
+                      {!kindInHeading && badges[0]?.label}
                     </span>
                   )}
-                  {!kindInHeading && badges[0]?.label}
-                </span>
-              )}
-            </>
-          ) : (
-            <>
-              <span className="card-heading relative z-[1] flex min-w-0 flex-none items-start gap-1">
-                {resourceSurface && (
-                  <span className="shrink-0" title={kindLabel(resourceKind)}>
-                    <Icon name={kindIcon(resourceKind)} size={12} />
-                  </span>
-                )}
-                <span
-                  className={`card-subject min-w-0 flex-1 truncate ${presentationOwner && !compact ? 'text-xs' : 'text-[11px]'} font-bold ${!block.parallel ? '[@container(height>=74px)]:line-clamp-2 [@container(height>=74px)]:whitespace-normal' : ''}`}
-                >
-                  {block.parallel
-                    ? `${events.length} занятия`
-                    : lesson.subject || 'Занятие'}
-                </span>
-              </span>
-              {(military || long || (presentationOwner && !compact)) && (
-                <span className="card-time relative z-[1] text-[10px] [@container(height<38px)]:hidden">
-                  {timeLabel(lesson.start)}–{timeLabel(lesson.end)}
-                </span>
-              )}
-              {!shared && resourceKind === 'auditorium' && audience && (
-                <span
-                  className="card-audience relative z-[1] truncate text-[10px] font-semibold [@container(height<52px)]:hidden"
-                  title={events
-                    .map(
-                      (event) => event.audiences?.join('; ') || event.audience,
-                    )
-                    .filter(Boolean)
-                    .join('; ')}
-                >
-                  {audience}
-                </span>
-              )}
-              {shared || resourceKind !== 'auditorium' ? (
-                <span
-                  className={`participant-sectors relative z-[1] min-w-0 flex-none [@container(height<42px)]:hidden ${shared ? 'shared-sectors grid' : 'flex items-center font-semibold'}`}
-                  style={
-                    shared
-                      ? {
-                          gridTemplateColumns:
-                            memberColumns === 1 && hiddenMembers.length > 0
-                              ? 'minmax(0, 1fr) max-content'
-                              : `repeat(${memberColumns}, minmax(0, 1fr))`,
-                        }
-                      : undefined
-                  }
-                >
-                  {(shared ? visibleMembers : [primaryMember]).map((member) => {
-                    const label = groupLabel(member);
-                    const code =
-                      shared && isGroup(member)
-                        ? /^([^-]+)-(\d.*)$/u.exec(label)
-                        : null;
-                    return (
+                </>
+              ) : (
+                <>
+                  <span className="card-heading relative z-[1] flex min-w-0 flex-none items-start gap-1">
+                    {resourceSurface && (
                       <span
-                        key={scheduleKey(member)}
-                        data-member-id={scheduleKey(member)}
-                        data-dimmed={
-                          memberDimmed(member, true) ? '' : undefined
-                        }
-                        data-spotlight={
-                          spotlightIds.includes(scheduleKey(member))
-                            ? ''
-                            : undefined
-                        }
-                        className={`participant-sector inline-flex min-w-0 max-w-full items-center justify-center gap-0.5 px-0.5 py-px leading-3 ${shared ? `text-[11px] font-semibold ${participantBackground(member, true)}` : 'text-[10px]'}`}
-                        style={chipStyle(member, true)}
-                        title={groupLabel(member)}
+                        className="shrink-0"
+                        title={kindLabel(resourceKind)}
                       >
+                        <Icon name={kindIcon(resourceKind)} size={12} />
+                      </span>
+                    )}
+                    <span
+                      className={`card-subject min-w-0 flex-1 truncate ${presentationOwner && !compact ? 'text-xs' : 'text-[11px]'} font-bold ${!block.parallel ? '[@container(height>=74px)]:line-clamp-2 [@container(height>=74px)]:whitespace-normal' : ''}`}
+                    >
+                      {block.parallel
+                        ? `${events.length} занятия`
+                        : lesson.subject || 'Занятие'}
+                    </span>
+                  </span>
+                  {(military || long || (presentationOwner && !compact)) && (
+                    <span className="card-time relative z-[1] text-[10px] [@container(height<38px)]:hidden">
+                      {timeLabel(lesson.start)}–{timeLabel(lesson.end)}
+                    </span>
+                  )}
+                  {!shared && resourceKind === 'auditorium' && audience && (
+                    <span
+                      className="card-audience relative z-[1] truncate text-[10px] font-semibold [@container(height<52px)]:hidden"
+                      title={events
+                        .map(
+                          (event) =>
+                            event.audiences?.join('; ') || event.audience,
+                        )
+                        .filter(Boolean)
+                        .join('; ')}
+                    >
+                      {audience}
+                    </span>
+                  )}
+                  {shared || resourceKind !== 'auditorium' ? (
+                    <span
+                      className={`participant-sectors relative z-[1] min-w-0 flex-none [@container(height<42px)]:hidden ${shared ? 'shared-sectors grid' : 'flex items-center font-semibold'}`}
+                      style={
+                        shared
+                          ? {
+                              gridTemplateColumns:
+                                memberColumns === 1 && hiddenMembers.length > 0
+                                  ? 'minmax(0, 1fr) max-content'
+                                  : `repeat(${memberColumns}, minmax(0, 1fr))`,
+                            }
+                          : undefined
+                      }
+                    >
+                      {(shared ? visibleMembers : [primaryMember]).map(
+                        (member) => {
+                          const label = groupLabel(member);
+                          const code =
+                            shared && isGroup(member)
+                              ? /^([^-]+)-(\d.*)$/u.exec(label)
+                              : null;
+                          return (
+                            <span
+                              key={scheduleKey(member)}
+                              data-member-id={scheduleKey(member)}
+                              data-dimmed={
+                                memberDimmed(member, true) ? '' : undefined
+                              }
+                              data-spotlight={
+                                spotlightIds.includes(scheduleKey(member))
+                                  ? ''
+                                  : undefined
+                              }
+                              className={`participant-sector inline-flex min-w-0 max-w-full items-center justify-center gap-0.5 px-0.5 py-px leading-3 ${shared ? `text-[11px] font-semibold ${participantBackground(member, true)}` : 'text-[10px]'}`}
+                              style={chipStyle(member, true)}
+                              title={groupLabel(member)}
+                            >
+                              <span
+                                className={
+                                  shared
+                                    ? 'line-clamp-2 text-center wrap-anywhere'
+                                    : 'truncate'
+                                }
+                              >
+                                {code ? (
+                                  <>
+                                    {code[1]}
+                                    <span className="member-code-tail">
+                                      <span className="member-code-dash">
+                                        -
+                                      </span>
+                                      {code[2]}
+                                    </span>
+                                  </>
+                                ) : (
+                                  label
+                                )}
+                              </span>
+                              {savedMember(member) && (
+                                <Icon name="clock" size={10} />
+                              )}
+                            </span>
+                          );
+                        },
+                      )}
+                      {hiddenMembers.length > 0 && shared && (
                         <span
-                          className={
-                            shared
-                              ? 'line-clamp-2 text-center wrap-anywhere'
-                              : 'truncate'
+                          className="more-participants inline-flex min-w-0 items-center justify-center gap-0.5 bg-u-well px-0.5 py-px text-[11px] font-semibold"
+                          title={labels}
+                          data-spotlight={
+                            hiddenMembers.some((member) =>
+                              spotlightIds.includes(scheduleKey(member)),
+                            )
+                              ? ''
+                              : undefined
                           }
                         >
-                          {code ? (
+                          +{hiddenMembers.length}
+                          {hiddenMembers.some((member) =>
+                            spotlightIds.includes(scheduleKey(member)),
+                          ) && (
+                            <span className="sr-only">
+                              {' '}
+                              — есть выделенные расписания
+                            </span>
+                          )}
+                          {hiddenSaved && (
                             <>
-                              {code[1]}
-                              <span className="member-code-tail">
-                                <span className="member-code-dash">-</span>
-                                {code[2]}
+                              <Icon name="clock" size={10} />
+                              <span className="sr-only">
+                                {' '}
+                                — есть сохранённые данные
                               </span>
                             </>
-                          ) : (
-                            label
                           )}
                         </span>
-                        {savedMember(member) && <Icon name="clock" size={10} />}
-                      </span>
-                    );
-                  })}
-                  {hiddenMembers.length > 0 && shared && (
-                    <span
-                      className="more-participants inline-flex min-w-0 items-center justify-center gap-0.5 bg-u-well px-0.5 py-px text-[11px] font-semibold"
-                      title={labels}
-                      data-spotlight={
-                        hiddenMembers.some((member) =>
-                          spotlightIds.includes(scheduleKey(member)),
-                        )
-                          ? ''
-                          : undefined
-                      }
-                    >
-                      +{hiddenMembers.length}
-                      {hiddenMembers.some((member) =>
-                        spotlightIds.includes(scheduleKey(member)),
-                      ) && (
-                        <span className="sr-only">
-                          {' '}
-                          — есть выделенные расписания
-                        </span>
                       )}
-                      {hiddenSaved && (
-                        <>
-                          <Icon name="clock" size={10} />
-                          <span className="sr-only">
-                            {' '}
-                            — есть сохранённые данные
-                          </span>
-                        </>
+                    </span>
+                  ) : null}
+                  <span
+                    className={`card-meta relative z-[1] flex min-w-0 flex-none items-center gap-[3px] text-[10px] [@container(height<52px)]:hidden`}
+                  >
+                    <span className="card-room min-w-0 flex-1 truncate text-xs font-bold">
+                      {shared && resourceKind === 'auditorium'
+                        ? audience
+                        : place}
+                    </span>
+                    {presentationOwner && !shared && saved && (
+                      <Icon name="clock" size={10} />
+                    )}
+                    <span className="kind-badges flex shrink-0 gap-0.5">
+                      {badges.map((kind) => (
+                        <Badge
+                          key={kind.label}
+                          className={`kind-badge min-h-0 rounded-[3px] border px-0.5 py-px text-[9px] leading-none font-semibold ${dimmed || resourceSurface || allSaved || shared ? 'border-u-line bg-u-surface text-u-ink' : 'border-current/40 bg-u-surface text-u-ink'}`}
+                          data-kind={kind.tone}
+                          title={kind.title}
+                        >
+                          {kind.label}
+                        </Badge>
+                      ))}
+                    </span>
+                  </span>
+                  {military && (
+                    <MilitaryInline
+                      date={lesson.date}
+                      onVisibleEntriesChange={setInlineEntries}
+                    />
+                  )}
+                  {shared && (
+                    <span
+                      className="short-participant-stripe absolute inset-x-0 bottom-0 hidden h-[3px] [@container(height<42px)]:flex"
+                      aria-hidden="true"
+                    >
+                      {surfaceMembers.slice(0, 3).map((member) => (
+                        <span
+                          key={scheduleKey(member)}
+                          data-short-member={scheduleKey(member)}
+                          data-dimmed={
+                            memberDimmed(member, true) ? '' : undefined
+                          }
+                          data-spotlight={
+                            spotlightIds.includes(scheduleKey(member))
+                              ? ''
+                              : undefined
+                          }
+                          className={`flex-1 ${participantBackground(member, true)}`}
+                          style={chipStyle(member, true)}
+                        />
+                      ))}
+                      {surfaceMembers.length > 3 && (
+                        <span className="flex-1 bg-u-muted" />
                       )}
                     </span>
                   )}
-                </span>
-              ) : null}
-              <span
-                className={`card-meta relative z-[1] flex min-w-0 flex-none items-center gap-[3px] text-[10px] [@container(height<52px)]:hidden`}
-              >
-                <span className="card-room min-w-0 flex-1 truncate text-xs font-bold">
-                  {shared && resourceKind === 'auditorium' ? audience : place}
-                </span>
-                {presentationOwner && !shared && saved && (
-                  <Icon name="clock" size={10} />
-                )}
-                <span className="kind-badges flex shrink-0 gap-0.5">
-                  {badges.map((kind) => (
-                    <Badge
-                      key={kind.label}
-                      className={`kind-badge min-h-0 rounded-[3px] border px-0.5 py-px text-[9px] leading-none font-semibold ${dimmed || resourceSurface || allSaved || shared ? 'border-u-line bg-u-surface text-u-ink' : 'border-current/40 bg-u-surface text-u-ink'}`}
-                      data-kind={kind.tone}
-                      title={kind.title}
-                    >
-                      {kind.label}
-                    </Badge>
-                  ))}
-                </span>
-              </span>
-              {military && (
-                <MilitaryInline
-                  date={lesson.date}
-                  onVisibleEntriesChange={setInlineEntries}
-                />
-              )}
-              {shared && (
-                <span
-                  className="short-participant-stripe absolute inset-x-0 bottom-0 hidden h-[3px] [@container(height<42px)]:flex"
-                  aria-hidden="true"
-                >
-                  {surfaceMembers.slice(0, 3).map((member) => (
-                    <span
-                      key={scheduleKey(member)}
-                      data-short-member={scheduleKey(member)}
-                      data-dimmed={memberDimmed(member, true) ? '' : undefined}
-                      data-spotlight={
-                        spotlightIds.includes(scheduleKey(member))
-                          ? ''
-                          : undefined
-                      }
-                      className={`flex-1 ${participantBackground(member, true)}`}
-                      style={chipStyle(member, true)}
-                    />
-                  ))}
-                  {surfaceMembers.length > 3 && (
-                    <span className="flex-1 bg-u-muted" />
-                  )}
-                </span>
+                </>
               )}
             </>
           )}
         </Popover.Trigger>
-        <Popover.Content
-          ref={popover}
-          className="lesson-popover motion-safe:duration-100 max-h-[min(calc(100dvh-24px),var(--available-height))] w-[min(340px,calc(100vw-28px))] overflow-y-auto overscroll-contain text-xs leading-[1.4] compact:w-[min(440px,calc(100vw-24px))] compact:p-4"
-          positionerProps={{
-            sideOffset: 7,
-            side: hoverSide,
-            // Press-opened compact popups may overlap tall anchors; mouse
-            // previews stay beside the card, including after the pinning click.
-            collisionAvoidance: hoverSide
-              ? { side: 'flip', align: 'shift', fallbackAxisSide: 'none' }
-              : compactPopup
-                ? { side: 'shift', align: 'shift' }
-                : undefined,
-          }}
-          initialFocus={hovering ? false : undefined}
-          onPointerDownCapture={() => {
-            pinned.current = true;
-            setHovering(false);
-          }}
-          finalFocus={() =>
-            resourceAction.current || focusLeft.current
-              ? false
-              : (cardTrigger.current ?? true)
-          }
-        >
-          <div className="popover-heading mb-[5px] flex items-center justify-between gap-2.5">
-            <Popover.Title className="m-0 text-sm">
-              {sharedEvent
-                ? allGroups
-                  ? 'Общая пара'
-                  : group && lecturer && members.length === 2
-                    ? 'Группа и преподаватель'
-                    : 'Общее занятие'
-                : groupLabel(primaryMember)}
-            </Popover.Title>
-            <Popover.Close
-              render={
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="Закрыть подробности"
-                />
-              }
-            >
-              <Icon name="close" size={16} />
-            </Popover.Close>
-          </div>
-          <p className="lesson-time my-1 text-base font-bold">
-            {timeLabel(lesson.start)}–{timeLabel(lesson.end)}
-          </p>
-          {events.map((event, index) => (
-            <div
-              key={`${lessonKey(event)}:${index}`}
-              className={`lesson-description ${index > 0 ? 'mt-2 border-t border-(--u-line-soft) pt-2' : ''}`}
-            >
-              <h3 className="mt-0 mb-[5px] text-[15px] font-[750]">
-                {event.subject}
-              </h3>
-              {block.parallel && participants(event)}
-              {(event.audiences?.length || event.audience) && (
-                <p className="my-1 text-xs text-u-muted">
-                  {event.audiences?.join('; ') || event.audience}
-                </p>
-              )}
-              {event.metadataWarnings?.map((warning) => (
-                <p className="my-1 text-xs text-u-muted" key={warning}>
-                  {warning}
-                </p>
-              ))}
-              <p className="my-1">
-                {event.kind || 'Тип занятия не указан'} ·{' '}
-                <LessonRoom
-                  lesson={event}
-                  onOpen={(resource, _trigger, date) => {
-                    resourceAction.current = true;
-                    setHovering(false);
-                    setOpen(false);
-                    openResource(resource, cardTrigger.current, date, {
-                      eventKey: lessonKey(event),
-                      region:
-                        cardTrigger.current?.closest<HTMLElement>(
-                          '[data-lesson-region], [role="region"]',
-                        ) ?? null,
-                      popup: popover.current,
-                    });
-                  }}
-                />
-              </p>
-              {(event.teacher || event.teachers?.length) && (
-                <p className="my-1">
-                  <LessonTeachers
-                    lesson={event}
-                    onOpen={(resource, _trigger, date) => {
-                      resourceAction.current = true;
-                      setHovering(false);
-                      setOpen(false);
-                      openResource(resource, cardTrigger.current, date, {
-                        eventKey: lessonKey(event),
-                        region:
-                          cardTrigger.current?.closest<HTMLElement>(
-                            '[data-lesson-region], [role="region"]',
-                          ) ?? null,
-                        popup: popover.current,
-                      });
-                    }}
+        {sheet ? (
+          <Sheet
+            title={title}
+            open={open}
+            onClose={() => setOpen(false)}
+            contentRef={popover}
+            returnTo={returnTo}
+            closeLabel="Закрыть подробности"
+            className="lesson-sheet"
+          >
+            {details()}
+          </Sheet>
+        ) : (
+          <Popover.Content
+            ref={popover}
+            className="lesson-popover motion-safe:duration-100 max-h-[min(calc(100dvh-24px),var(--available-height))] w-[min(340px,calc(100vw-28px))] overflow-y-auto overscroll-contain text-xs leading-[1.4] compact:w-[min(440px,calc(100vw-24px))] compact:p-4"
+            positionerProps={{
+              sideOffset: 7,
+              side: hoverSide,
+              // Press-opened compact popups may overlap tall anchors; mouse
+              // previews stay beside the card, including after the pinning click.
+              collisionAvoidance: hoverSide
+                ? { side: 'flip', align: 'shift', fallbackAxisSide: 'none' }
+                : compactPopup
+                  ? { side: 'shift', align: 'shift' }
+                  : undefined,
+            }}
+            initialFocus={hovering ? false : undefined}
+            onPointerDownCapture={() => {
+              pinned.current = true;
+              setHovering(false);
+            }}
+            finalFocus={returnTo}
+          >
+            <div className="popover-heading mb-[5px] flex items-center justify-between gap-2.5">
+              <Popover.Title className="m-0 text-sm">{title}</Popover.Title>
+              <Popover.Close
+                render={
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label="Закрыть подробности"
                   />
-                </p>
-              )}
-              <LessonTeacherSources
-                entry={{
-                  ...block,
-                  lesson: event,
-                  memberLessons: Object.fromEntries(
-                    block.members.map((member) => [
-                      scheduleKey(member),
-                      eventMemberLessons(block, scheduleKey(member), event),
-                    ]),
-                  ),
-                }}
-              />
-              <LessonDocument lesson={event} />
+                }
+              >
+                <Icon name="close" size={16} />
+              </Popover.Close>
             </div>
-          ))}
-          {military && (
-            <MilitaryPreview
-              date={lesson.date}
-              entriesMode={inlineEntries > 0 ? 'collapsed' : 'open'}
-            />
-          )}
-          {!block.parallel && participants()}
-          {saved && (
-            <p className="saved-lesson-note mt-2 mb-1 flex items-baseline gap-1 text-[11px] text-u-muted">
-              <Icon name="clock" size={13} />
-              По сохранённым данным:{' '}
-              {block.members
-                .filter(savedMember)
-                .map((group) => group.label)
-                .join(', ')}
-              .
-            </p>
-          )}
-          {block.parallel && (
-            <p className="common-label my-1 border-t border-(--u-line-soft) pt-2 text-[11px] text-u-muted">
-              {events.length} отдельных занятий одного расписания идут
-              одновременно. Подробности каждого занятия указаны выше.
-            </p>
-          )}
-          {block.common ? (
-            <p className="common-label my-1 border-t border-(--u-line-soft) pt-2 text-[11px] text-u-muted">
-              {allGroups
-                ? 'Общая пара всех выбранных групп'
-                : 'Одно занятие в выбранных расписаниях'}
-            </p>
-          ) : (
-            sharedEvent && (
-              <p className="common-label my-1 border-t border-(--u-line-soft) pt-2 text-[11px] text-u-muted">
-                {allGroups
-                  ? `Общая пара ${block.members.length} групп.`
-                  : `Одно занятие в ${block.members.length} выбранных расписаниях.`}
-              </p>
-            )
-          )}
-        </Popover.Content>
+            {details()}
+          </Popover.Content>
+        )}
       </Popover.Root>
     </div>
   );
