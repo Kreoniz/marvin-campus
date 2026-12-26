@@ -60,7 +60,9 @@
   importer and publishes a new dataset/originals directory together without
   changing live settings or removing prior sets. See `docs/vuc.md`.
 - `presentation-cohort` and `use-presentation-cohort`: publication policy above
-  independent query caches. A week and typed selection set define a generation;
+  independent query caches. The personal agenda observes just its active group
+  or pair while navigation, links and search retain the complete selection.
+  A week and typed selection set define a generation;
   the first usable snapshot for **each** source is shown as soon as it arrives,
   even when other reads or requests are pending. Replacements for published
   data coalesce for at most 1.2 seconds while requests run. Same-week retained inputs

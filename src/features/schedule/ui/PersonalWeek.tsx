@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Popover } from 'unlikely-ui/popover';
 import type { ComparisonView } from '../../comparison/model/use-comparison.ts';
 import MobileDayNav from '../../comparison/ui/MobileDayNav.tsx';
@@ -29,6 +29,7 @@ interface Props {
   subgroupCatalog: Record<number, Subgroup[]>;
   personalGroup: string;
   onPersonal: (id: string) => void;
+  onCompare: (id: string) => void;
   onToday: () => void;
   search: ReactNode;
   onSearch: () => void;
@@ -45,35 +46,34 @@ function savedFriend() {
 
 export default function PersonalWeek({
   view,
-  schedules,
+  schedules: rows,
   colors,
   subgroupCatalog,
   personalGroup,
   onPersonal,
+  onCompare,
   onToday,
   search,
   onSearch,
 }: Props) {
   const [friendKey, setFriendKey] = useState(savedFriend);
-  const [pair, setPair] = useState('');
-  const groups = schedules.filter((s) => isGroup(s.selection));
-  const mine =
-    groups.find((g) => scheduleKey(g.selection) === personalGroup) ??
-    (groups.length === 1 ? groups[0] : undefined);
-  const friends = groups.filter((g) => g !== mine);
-  const friend =
-    friends.find((g) => scheduleKey(g.selection) === friendKey) ?? friends[0];
+  const groups = view.groups.filter(isGroup);
+  const [mine, partner] = rows;
   const selected = mine ? scheduleKey(mine.selection) : '';
-  const other = friend ? scheduleKey(friend.selection) : '';
-  const comparing = !!mine && !!friend && pair === selected + '|' + other;
-  const rows = mine ? (comparing ? [mine, friend] : [mine]) : [];
+  const friends = groups.filter((group) => scheduleKey(group) !== selected);
+  const friend =
+    partner?.selection ??
+    friends.find((group) => scheduleKey(group) === friendKey) ??
+    friends[0];
+  const other = friend ? scheduleKey(friend) : '';
+  const comparing = !!partner;
   function addFriend() {
     if (selected !== personalGroup) onPersonal(selected);
     onSearch();
   }
   function compare(id: string) {
     setFriendKey(id);
-    setPair(selected + '|' + id);
+    onCompare(id);
     try {
       localStorage.setItem(friendPreference, id);
     } catch {}
@@ -84,8 +84,15 @@ export default function PersonalWeek({
   const subgroups = mine
     ? (subgroupCatalog[Number(mine.selection.id)] ?? [])
     : [];
-  const dates = Array.from({ length: 7 }, (_, i) => addDays(view.week, i));
-  const entries = dates.map((date) => dayAgenda(rows, date));
+  const week = view.week;
+  const dates = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => addDays(week, i)),
+    [week],
+  );
+  const entries = useMemo(
+    () => dates.map((date) => dayAgenda(rows, date)),
+    [dates, rows],
+  );
   const unavailable = rows.filter((row) => comparisonIssue(row, view.day));
   const saved = rows.some(
     (row) => row.snapshot && (row.snapshot.stale || row.error),
@@ -106,7 +113,6 @@ export default function PersonalWeek({
               view.subgroup(selected, Number(value.slice(9)) || undefined);
               return;
             }
-            setPair('');
             onPersonal(value);
           }}
         >
@@ -115,7 +121,7 @@ export default function PersonalWeek({
               Моя группа
             </option>
           )}
-          {groups.map(({ selection }) => (
+          {groups.map((selection) => (
             <option key={scheduleKey(selection)} value={scheduleKey(selection)}>
               {selectionLabel(selection)}
             </option>
@@ -134,24 +140,28 @@ export default function PersonalWeek({
         {mine && (
           <button
             type="button"
-            className="flex min-h-11 min-w-0 cursor-pointer items-center gap-1 rounded-u-control px-2 text-xs font-medium text-u-selection-ink hover:bg-u-well"
-            aria-pressed={comparing}
+            className="flex min-h-11 min-w-0 cursor-pointer items-center gap-1 rounded-u-control px-2 text-xs font-semibold text-u-selection-ink hover:bg-u-well"
+            aria-label={
+              comparing
+                ? 'Убрать из сравнения ' + selectionLabel(partner.selection)
+                : undefined
+            }
             onClick={() =>
-              comparing ? setPair('') : friend ? compare(other) : addFriend()
+              comparing ? onCompare('') : friend ? compare(other) : addFriend()
             }
           >
             <Icon name={comparing ? 'close' : 'groups'} size={15} />
-            <span className="max-w-[35vw] truncate">
+            <span className="min-w-0 truncate">
               {comparing
-                ? 'Только моя группа'
+                ? selectionLabel(partner.selection)
                 : friend
-                  ? 'Сравнить с ' + selectionLabel(friend.selection)
+                  ? 'Сравнить с ' + selectionLabel(friend)
                   : 'Добавить друга'}
             </span>
           </button>
         )}
         {mine && friends.length > 1 && (
-          <label className="relative grid size-10 shrink-0 place-items-center rounded-u-control hover:bg-u-well focus-within:outline-2">
+          <label className="relative grid size-11 shrink-0 place-items-center rounded-u-control hover:bg-u-well focus-within:outline-2">
             <Icon name="down" size={15} />
             <select
               className="absolute inset-0 w-full cursor-pointer bg-u-surface text-u-ink opacity-0"
@@ -159,7 +169,7 @@ export default function PersonalWeek({
               value={other}
               onChange={(e) => compare(e.target.value)}
             >
-              {friends.map(({ selection }) => (
+              {friends.map((selection) => (
                 <option
                   key={scheduleKey(selection)}
                   value={scheduleKey(selection)}
@@ -177,7 +187,7 @@ export default function PersonalWeek({
       {!mine ? (
         <div className="p-4">
           <h2 className="mb-3 text-base">Какая группа твоя?</h2>
-          {groups.map(({ selection }) => (
+          {groups.map((selection) => (
             <button
               type="button"
               className="mr-2 mb-2 min-h-11 cursor-pointer rounded-u-control border border-u-line px-3"
@@ -255,7 +265,7 @@ export default function PersonalWeek({
                     )}
                   </h2>
                   {result?.complete && intervals.length > 0 && (
-                    <div className="my-2 flex items-center gap-1 rounded-u-control bg-u-selection px-2 py-1.5 text-xs text-u-selection-ink">
+                    <div className="my-1 flex items-center gap-1.5 border-l-2 border-campus-presence-border pl-2 text-xs font-semibold text-u-ink">
                       <Icon name="groups" size={14} />
                       {result.presence.length
                         ? 'В вузе вместе'
@@ -301,8 +311,8 @@ export default function PersonalWeek({
                             members.length > 1
                               ? 'var(--u-selection-border)'
                               : chipColor(colors[scheduleKey(members[0])] ?? 0);
-                          const next =
-                            ownTiming?.label(entry.memberLessons) === 'Далее';
+                          const timing = ownTiming?.label(entry.memberLessons);
+                          const next = timing === 'Далее';
                           const teacher =
                             lesson.teacher ||
                             lesson.teachers?.map((t) => t.label).join(', ');
@@ -321,6 +331,7 @@ export default function PersonalWeek({
                                     </strong>
                                     <span className="mt-0.5 block text-xs text-u-muted wrap-anywhere">
                                       {[
+                                        timing,
                                         comparing ||
                                         labels !==
                                           selectionLabel(mine.selection)

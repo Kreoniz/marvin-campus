@@ -344,10 +344,29 @@ function rememberSelection(selection: Selection[], vucOnly: boolean) {
   } catch {}
 }
 
+// Personal view reads only the visible pair. Keep the saved selection, URL,
+// order and colours independent of which schedules are being observed.
+function personalSources(
+  selection: Selection[],
+  owner: string,
+  friend: string,
+) {
+  const groups = selection.filter(isGroup);
+  if (!groups.length) return selection;
+  if (groups.length === 1) return groups;
+  const mine = groups.find((group) => scheduleKey(group) === owner);
+  if (!mine) return [];
+  const other = groups.find(
+    (group) => group !== mine && scheduleKey(group) === friend,
+  );
+  return other ? [mine, other] : [mine];
+}
+
 export function useComparison(
   notify: Notify,
   vucOnly = false,
   singleDate = false,
+  personal?: { owner: string; friend: string },
 ) {
   const client = useQueryClient();
   const [state, setState] = useState(initialView);
@@ -789,8 +808,17 @@ export function useComparison(
     };
   }, [client, links, view, vucOnly]);
 
+  const owner = personal?.owner;
+  const friend = personal?.friend;
+  const active = useMemo(
+    () =>
+      owner === undefined
+        ? state.groups
+        : personalSources(state.groups, owner, friend ?? ''),
+    [state.groups, owner, friend],
+  );
   const source = useSchedules(
-    state.groups,
+    active,
     state.week,
     !linkState.opening && !linkState.error,
     vucOnly && singleDate && state.groups.length === 1 ? state.day : undefined,
@@ -873,17 +901,17 @@ export function useComparison(
   }, [subgroupCatalog]);
 
   useEffect(() => {
-    if (fetching || !state.groups.some(isGroup)) return;
+    if (fetching || !active.some(isGroup)) return;
     const revision = JSON.stringify([
       state.week,
-      state.groups.map(scheduleKey).sort(),
+      active.map(scheduleKey).sort(),
       source.revision,
     ]);
     if (reportedLoads.current.has(revision)) return;
     reportedLoads.current.add(revision);
     const currentWeek = monday(omskToday());
     track('schedule_loaded', {
-      group_count: state.groups.filter(isGroup).length,
+      group_count: active.filter(isGroup).length,
       success: source.schedules.every((group) => !comparisonIssue(group)),
       stale: source.schedules.some((group) => !!group.snapshot?.stale),
       week_relation:
@@ -893,11 +921,11 @@ export function useComparison(
             ? 'future'
             : 'current',
     });
-  }, [fetching, state.groups, state.week, source.revision, source.schedules]);
+  }, [fetching, active, state.week, source.revision, source.schedules]);
 
   useEffect(() => {
     const signature = JSON.stringify([
-      state.groups
+      active
         .slice()
         .sort((a, b) => scheduleKey(a).localeCompare(scheduleKey(b)))
         .map((group) => [
@@ -908,7 +936,7 @@ export function useComparison(
       state.mode,
     ]);
     if (
-      state.groups.filter(isGroup).length < 2 ||
+      active.filter(isGroup).length < 2 ||
       busy ||
       source.schedules.some((group) => comparisonIssue(group)) ||
       signature === reportKey.current
@@ -919,7 +947,7 @@ export function useComparison(
       compareDay(source.schedules, addDays(state.week, index)),
     );
     track('comparison_used', {
-      group_count: state.groups.filter(isGroup).length,
+      group_count: active.filter(isGroup).length,
       mode: state.mode,
       has_overlap: results.some((result) =>
         state.mode === 'presence'
@@ -928,7 +956,7 @@ export function useComparison(
       ),
       stale: source.schedules.some((group) => !!group.snapshot?.stale),
     });
-  }, [busy, state, source.schedules]);
+  }, [busy, state, active, source.schedules]);
 
   useEffect(() => {
     if (busy) return;

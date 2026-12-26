@@ -3,10 +3,10 @@ import { useId } from 'react';
 import type { ScheduleView } from '../../../lib/view-preference.ts';
 export type { ScheduleView } from '../../../lib/view-preference.ts';
 const items = [
-  { value: 'mine', label: 'Моя неделя' },
-  { value: 'day', label: 'День' },
-  { value: 'week', label: 'Неделя' },
-  { value: 'list', label: 'Список дня' },
+  { value: 'week', label: 'Неделя', short: 'Неделя' },
+  { value: 'day', label: 'День', short: 'День' },
+  { value: 'list', label: 'Список дня', short: 'Список' },
+  { value: 'mine', label: 'Мои пары', short: 'Мои' },
 ] as const;
 
 export default function ScheduleViewPicker({
@@ -32,40 +32,24 @@ export default function ScheduleViewPicker({
         .map((item) => (
           <label
             key={item.value}
-            title={
-              item.value === 'week' && personal ? 'Сетка недели' : item.label
-            }
-            className={`relative flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-u-control border px-2 max-[359px]:px-0 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-u-ink ${disabled ? 'cursor-default opacity-50' : ''} ${value === item.value ? 'border-u-selection-border bg-u-selection text-u-selection-ink forced-colors:border-[Highlight] forced-colors:text-[Highlight]' : 'border-transparent hover:bg-u-well forced-colors:border-transparent'}`}
+            title={item.label}
+            className={`relative flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-u-control px-2.5 text-sm font-medium has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-u-ink compact:px-2 compact:text-[13px] max-[359px]:px-1 ${item.value === 'mine' ? 'ml-2 before:absolute before:-left-1 before:h-4 before:w-px before:bg-u-line' : ''} ${disabled ? 'cursor-default opacity-50' : ''} ${value === item.value ? 'font-bold text-u-selection-ink forced-colors:text-[Highlight]' : 'text-u-muted hover:text-u-ink'}`}
           >
             <input
-              className="sr-only"
+              className="peer sr-only"
               type="radio"
               name={name}
               value={item.value}
-              aria-label={
-                item.value === 'week' && personal ? 'Сетка недели' : item.label
-              }
+              aria-label={item.label}
               checked={value === item.value}
               disabled={disabled}
               onChange={() => onChange(item.value)}
             />
-            <span className="text-xs font-medium">
-              {item.value === 'mine' ? (
-                <>
-                  <span className="max-[359px]:hidden">Моя неделя</span>
-                  <span className="hidden max-[359px]:inline">Моя</span>
-                </>
-              ) : item.value === 'week' && personal ? (
-                'Сетка'
-              ) : item.value === 'week' ? (
-                <>
-                  <span className="max-[359px]:hidden">Неделя</span>
-                  <span className="hidden max-[359px]:inline">Нед.</span>
-                </>
-              ) : item.value === 'list' ? (
-                'Список'
-              ) : (
-                item.label
+            <span className="absolute inset-x-0 inset-y-1.5 rounded-u-control peer-checked:bg-u-selection peer-checked:forced-colors:border-2" />
+            <span className="relative whitespace-nowrap">
+              {item.short}
+              {item.value === 'mine' && (
+                <span className="max-[370px]:hidden"> пары</span>
               )}
             </span>
           </label>

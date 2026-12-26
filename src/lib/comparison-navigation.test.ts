@@ -69,13 +69,17 @@ function environment(t: TestContext, saved: Selection[] = [a, b]) {
   t.mock.method(globalThis, 'fetch', async () =>
     assert.fail('no network in navigation probes'),
   );
-  function render(path?: string, vucOnly = false) {
+  function render(
+    path?: string,
+    vucOnly = false,
+    personal?: { owner: string; friend: string },
+  ) {
     if (path) navigate(path);
     const client = new QueryClient();
     t.after(() => client.clear());
     let result: ReturnType<typeof useComparison>;
     function Probe() {
-      result = useComparison(() => {}, vucOnly);
+      result = useComparison(() => {}, vucOnly, false, personal);
       return null;
     }
     renderToString(
@@ -91,6 +95,24 @@ function environment(t: TestContext, saved: Selection[] = [a, b]) {
     saved: () => JSON.parse(values.get('campus-groups')!) as Selection[],
   };
 }
+
+test('personal reads follow the chosen pair without dropping the rest of the workspace', (t) => {
+  const room: Selection = { kind: 'auditorium', id: 2, label: '1-100' };
+  const env = environment(t, [a, room, b, c]);
+  function sources(owner: string, friend = '') {
+    const { source, view } = env.render('/', false, { owner, friend });
+    assert.deepEqual(view.groups, [a, room, b, c]);
+    return source.schedules.map((row) => row.selection);
+  }
+  assert.deepEqual(sources(''), []);
+  assert.deepEqual(sources(scheduleKey(b)), [b]);
+  assert.deepEqual(sources(scheduleKey(b), scheduleKey(a)), [b, a]);
+  assert.deepEqual(sources(scheduleKey(b), scheduleKey(room)), [b]);
+  assert.deepEqual(
+    env.render('/').source.schedules.map((row) => row.selection),
+    [a, room, b, c],
+  );
+});
 
 test('temporary selection, date/mode changes and copying preserve Home workspace', async (t) => {
   const env = environment(t);

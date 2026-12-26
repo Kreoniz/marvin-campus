@@ -38,14 +38,15 @@ but cannot establish a complete comparison when subgroup lessons exist and the
 response does not verify that ID.
 
 The general calendar opens in Week on phones and desktop. The VUC page starts
-with List on both. The header offers Day, Week and List. With academic groups,
-“Моя неделя” shows a personal agenda from the selected date through Sunday.
+with List on both. Week, Day and List keep the same names as sources change.
+With academic groups, “Мои пары” shows a personal agenda from the selected
+date through Sunday.
 A single group is implicit. Multiple groups require a personal choice.
 The comparison button includes one other group's lessons and shows joint
-presence only with complete data for the two. The last companion is remembered
-locally. The choice of these two rows does not alter the full selection.
-The chosen view
-survives resizing, selection changes and restart as a validated local preference,
+presence only with complete data for the two. Choosing a companion from the
+list remembers that preference locally. Only the active group or pair is
+loaded here. Switching to the calendar restores the full selection.
+The chosen view survives resizing, selection changes and restart,
 separately for the general calendar and VUC. The header's “Ещё” button
 opens display settings, theme and help.
 The list preserves exact intervals and subjects, shows known shared lessons once

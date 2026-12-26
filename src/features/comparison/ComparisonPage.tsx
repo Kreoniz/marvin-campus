@@ -91,10 +91,21 @@ export default function ComparisonPage({
   const [preferredView, setScheduleView] = useState<ScheduleView>(
     () => savedScheduleView(vucOnly) ?? (vucOnly ? 'list' : 'week'),
   );
+  const [personalGroup, setPersonalGroup] = useState(() => {
+    try {
+      return localStorage.getItem(personalGroupKey) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const [personalFriend, setPersonalFriend] = useState('');
   const { view, links, source, colors, subgroupCatalog } = useComparison(
     notify,
     vucOnly,
     preferredView !== 'week',
+    preferredView === 'mine' && !vucOnly
+      ? { owner: personalGroup, friend: personalFriend }
+      : undefined,
   );
   const pwa = usePwa();
   const [theme, setTheme] = useState<Appearance>(
@@ -115,16 +126,10 @@ export default function ComparisonPage({
     false,
   );
   const [companion, setCompanion] = useState('');
-  const [personalGroup, setPersonalGroup] = useState(() => {
-    try {
-      return localStorage.getItem(personalGroupKey) ?? '';
-    } catch {
-      return '';
-    }
-  });
   function togglePersonalGroup(id: string) {
     const next = personalGroup === id ? '' : id;
     setCompanion('');
+    setPersonalFriend('');
     lanes.reset();
     setPersonalGroup(next);
     try {
@@ -236,14 +241,18 @@ export default function ComparisonPage({
         );
         return;
       }
-      if (scheduleView === 'mine' && !isGroup(selection))
-        setScheduleView('week');
+      if (scheduleView === 'mine') {
+        if (!isGroup(selection)) {
+          setPersonalFriend('');
+          setScheduleView('week');
+        } else if (personalGroup) setPersonalFriend(scheduleKey(selection));
+      }
       view.addSchedule(
         selection,
         !view.groups.length ? nearestVucDate(selection, view.day) : undefined,
       );
     },
-    [view, notify, scheduleView],
+    [view, notify, scheduleView, personalGroup],
   );
   function fromSearch(action: () => void) {
     searchMutation.current = true;
@@ -257,6 +266,7 @@ export default function ComparisonPage({
     view.cancelInitialDate();
     rememberScheduleView(vucOnly, value);
     if (value === scheduleView) return;
+    setPersonalFriend('');
     setScheduleView(value);
     track('mobile_view_changed', { view: value });
   }
@@ -370,6 +380,17 @@ export default function ComparisonPage({
   }, [view, links]);
 
   const readingMine = scheduleView === 'mine' && !links.opening;
+  // Search and lesson links still need to recognise every selected source.
+  // Dormant rows provide identity only and never enter a comparison.
+  const selectedRows = useMemo(() => {
+    if (!readingMine) return source.schedules;
+    const active = new Map(
+      source.schedules.map((row) => [scheduleKey(row.selection), row]),
+    );
+    return groups.map(
+      (selection) => active.get(scheduleKey(selection)) ?? { selection },
+    );
+  }, [groups, source.schedules, readingMine]);
   const platoonDay =
     vucOnly && scheduleView !== 'week' && groups.length === 1 && !links.opening;
   const beside =
@@ -396,7 +417,7 @@ export default function ComparisonPage({
       className="campus-theme min-h-svh bg-u-canvas text-u-ink"
       tokens={{ '--u-accent': '#87f19d', '--u-font': 'var(--font-sans)' }}
     >
-      <ResourceProvider onAdd={addSchedule} schedules={source.schedules}>
+      <ResourceProvider onAdd={addSchedule} schedules={selectedRows}>
         <a
           className="fixed top-2 left-2 z-[200] -translate-y-[160%] rounded-u-control bg-u-accent p-2.5 text-u-accent-ink focus:translate-y-0"
           href="#comparison"
@@ -507,6 +528,7 @@ export default function ComparisonPage({
                         colors={colors}
                         subgroupCatalog={subgroupCatalog}
                         personalGroup={personalGroup}
+                        onCompare={setPersonalFriend}
                         onPersonal={togglePersonalGroup}
                         onToday={selectToday}
                         onSearch={() => {
