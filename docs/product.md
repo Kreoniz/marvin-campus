@@ -203,7 +203,10 @@ every selected schedule.
 
 In the general ordered Week, the grid pins dates and lane labels during page
 scrolling. Matching group codes can be omitted from single-group cards.
-Repeated start times use the common axis where they fit clear of the clock.
+The common time axis prioritizes the live clock, starts on the selected day,
+then frequently shared start times. Cards keep their own time where needed.
+The next personal room has a directional cue in Week and Day. On wide screens
+a newly revealed off-screen date is centred when space allows.
 A regular lecturer lesson shows the first selected visible lecturer on its
 own line with the attending group or source audience below. Extra selected
 members are counted and remain available in details.

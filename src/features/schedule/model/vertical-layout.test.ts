@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessonBlocks } from '../../../lib/lesson-layout.ts';
 import type { GroupSchedule, Lesson } from '../../../lib/types.ts';
-import { verticalLayout } from './vertical-layout.ts';
+import { verticalLayout, axisLabels } from './vertical-layout.ts';
 const date = '2026-10-26';
 function schedules(intervals: [number, number][]): GroupSchedule[] {
   return intervals.map(([start, end], i) => ({
@@ -186,4 +186,27 @@ test('generated layouts have no semantic or painted collisions and use the reser
         }
     }
   }
+});
+
+test('the common time rail favours the selected day and never covers the live clock', () => {
+  const starts = [
+    [680, 680, 895, 895],
+    [695, 695, 795, 910],
+  ];
+  const labels = axisLabels(starts, 1, 0.72);
+  assert.deepEqual(labels, [695, 795, 910]);
+  const live = axisLabels(starts, 1, 0.72, 796);
+  assert.deepEqual(live, [695, 910]);
+  assert.deepEqual(
+    axisLabels(
+      [
+        [600, 600],
+        [615, 615],
+        [615, 615],
+      ],
+      -1,
+      0.72,
+    ),
+    [615],
+  );
 });

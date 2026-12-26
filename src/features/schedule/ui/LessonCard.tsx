@@ -238,14 +238,9 @@ export default function LessonCard({
   );
   const hiddenSaved = hiddenMembers.some(savedMember);
   const remote = events.every((event) => event.remote);
-  const weekCard =
-    compact &&
-    !shared &&
-    !military &&
-    !long &&
-    !block.parallel &&
-    isGroup(primaryMember);
-  const cardLabel = weekCard ? groupLabel(primaryMember) : '';
+  const groupCard =
+    !shared && !military && !long && !block.parallel && isGroup(primaryMember);
+  const cardLabel = groupCard ? groupLabel(primaryMember) : '';
   const repeatLabel = headed && cardLabel === sourceLabel(primaryMember);
   const showEnd = axisStart && lesson.end - lesson.start !== 90;
   const kindInHeading = axisStart && !showEnd;
@@ -463,7 +458,8 @@ export default function LessonCard({
                 : {}),
             } as CSSProperties
           }
-          data-week-card={weekCard ? '' : undefined}
+          data-upcoming={!saved && timing === 'Далее' ? '' : undefined}
+          data-group-card={groupCard ? '' : undefined}
           data-resource-kind={lecturer ? 'lecturer' : resourceKind}
           className={`lesson-card relative flex size-full cursor-pointer flex-col items-stretch justify-start gap-0.5 overflow-hidden rounded-(--u-radius) ${compact ? 'p-1' : 'p-[5px]'} [@container(height<36px)]:px-[3px] [@container(height<36px)]:py-0 text-left text-[11px] leading-[1.2] motion-safe:transition-[background-color,border-color,color,--lesson-stripe-base,--lesson-stripe-accent] motion-safe:duration-300 motion-safe:ease-out hover:shadow-[0_0_0_1px_var(--u-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--u-ink) ${(resourceSurface || lecturer) && !block.parallel ? `resource-card resource-${lecturer ? 'lecturer' : resourceKind} bg-u-surface text-u-ink` : `${background} ${dimmed || shared || allSaved ? 'text-u-ink' : 'text-[#142016]'}`} ${border} ${remote ? 'remote-lesson border-2 border-dashed' : 'border'} ${shared ? 'shared-card' : ''} ${block.parallel ? 'parallel-card' : ''} ${allSaved ? 'saved-card' : ''}`}
           onClick={() => {
@@ -480,7 +476,7 @@ export default function LessonCard({
         >
           {lecturer ? (
             <>
-              <span className="card-heading relative min-w-0 truncate font-bold [@container(height<34px)]:hidden">
+              <span className="card-heading relative min-w-0 truncate text-xs leading-[15px] font-bold [@container(height<34px)]:hidden">
                 {lesson.subject || 'Занятие'}
               </span>
               <span
@@ -497,14 +493,14 @@ export default function LessonCard({
                 {extra > 0 && <span className="shrink-0">+{extra}</span>}
                 {saved && <Icon name="clock" size={11} />}
               </span>
-              <span className="relative flex min-w-0 items-center gap-1 text-[10px] leading-3 [@container(height<50px)]:hidden">
+              <span className="relative flex min-w-0 items-center gap-1 text-[11px] leading-[14px] [@container(height<50px)]:hidden">
                 <span
                   className="min-w-0 flex-1 truncate font-semibold"
                   data-member-id={group ? scheduleKey(group) : undefined}
                 >
                   {group ? groupLabel(group) : audience}
                 </span>
-                <strong className="max-w-[52%] truncate text-[11px]">
+                <strong className="card-room max-w-[52%] truncate text-xs">
                   {place}
                 </strong>
                 {badges[0] && (
@@ -514,9 +510,12 @@ export default function LessonCard({
                 )}
               </span>
             </>
-          ) : weekCard ? (
+          ) : groupCard ? (
             <>
-              <span className="week-time flex w-full items-baseline justify-between gap-1 font-semibold tabular-nums">
+              <span className="card-subject min-w-0 text-xs leading-[13px] font-bold">
+                {lesson.subject || 'Занятие'}
+              </span>
+              <span className="week-time flex w-full items-baseline justify-between gap-1 font-medium tabular-nums">
                 {axisStart ? (
                   <span>
                     {showEnd ? 'до ' + timeLabel(lesson.end) : badges[0]?.label}
@@ -524,7 +523,7 @@ export default function LessonCard({
                 ) : (
                   <time>
                     {timeLabel(lesson.start)}
-                    <span className="hidden [@container(width>=144px)]:compact:inline">
+                    <span className="hidden [@container(width>=156px)]:inline">
                       –{timeLabel(lesson.end)}
                     </span>
                   </time>
@@ -533,11 +532,8 @@ export default function LessonCard({
                   {place}
                 </strong>
               </span>
-              <span className="card-subject min-w-0 text-xs leading-[13px] font-bold">
-                {lesson.subject || 'Занятие'}
-              </span>
               {(!repeatLabel || saved || !kindInHeading) && (
-                <span className="week-label flex min-w-0 items-center gap-1 text-[10px] leading-3">
+                <span className="week-label flex min-w-0 items-center gap-1 text-[11px] leading-3">
                   {saved && <Icon name="clock" size={11} />}
                   {!repeatLabel && (
                     <span
@@ -683,7 +679,7 @@ export default function LessonCard({
               <span
                 className={`card-meta relative z-[1] flex min-w-0 flex-none items-center gap-[3px] text-[10px] [@container(height<52px)]:hidden`}
               >
-                <span className="card-room min-w-0 flex-1 truncate">
+                <span className="card-room min-w-0 flex-1 truncate text-xs font-bold">
                   {shared && resourceKind === 'auditorium' ? audience : place}
                 </span>
                 {presentationOwner && !shared && saved && (

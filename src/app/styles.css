@@ -256,57 +256,68 @@
   align-items: stretch;
 }
 @container (width < 146px) {
-  .lesson-card[data-week-card] .card-subject {
+  .lesson-card[data-group-card] .card-subject {
     font-size: 11px;
     letter-spacing: -0.01em;
   }
 }
-.lesson-card[data-week-card] {
-  padding: 2px 6px 2px 8px;
-  gap: 1px;
+.lesson-card[data-group-card] {
+  padding: 3px 7px 3px 9px;
+  gap: 2px;
   justify-content: center;
   color: var(--u-ink);
   background: color-mix(in srgb, var(--chip) 12%, var(--u-surface));
-  border-color: color-mix(in srgb, var(--chip) 46%, var(--u-line));
+  border-color: color-mix(in srgb, var(--chip) 30%, var(--u-line-soft));
   box-shadow: inset 3px 0 var(--chip);
 }
-.lesson-position[data-spotlight] .lesson-card[data-week-card] {
+.lesson-position[data-spotlight] .lesson-card[data-group-card] {
   color: #142016;
   background: var(--chip);
 }
-.lesson-position[data-dimmed] .lesson-card[data-week-card],
-.lesson-card[data-week-card].saved-card {
+.lesson-position[data-dimmed] .lesson-card[data-group-card],
+.lesson-card[data-group-card].saved-card {
   background: var(--u-well);
 }
-.lesson-card[data-week-card] .card-subject {
+.lesson-card[data-group-card] .card-subject {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-.lesson-card[data-week-card] .week-time {
+@container (height >= 59px) and (width >= 132px) {
+  .lesson-card[data-group-card] .card-subject {
+    font-size: 13px;
+    line-height: 15px;
+    letter-spacing: -0.02em;
+  }
+  .lesson-card[data-group-card]:has(.week-label) {
+    padding-block: 1px;
+    gap: 0;
+  }
+}
+.lesson-card[data-group-card] .week-time {
   line-height: 15px;
 }
-.lesson-card[data-week-card] .week-label .truncate {
+.lesson-card[data-group-card] .week-label .truncate {
   opacity: 0.84;
 }
-.lesson-card[data-week-card] .week-time .card-room {
+.lesson-card[data-group-card] .week-time .card-room {
   font-weight: 700;
 }
 /* Keep the room beside the time in a three- or four-group phone week. */
 @container (width < 125px) {
-  .lesson-card[data-week-card] {
+  .lesson-card[data-group-card] {
     padding-inline: 5px 3px;
   }
-  .lesson-card[data-week-card] .week-time {
+  .lesson-card[data-group-card] .week-time {
     font-size: 10px;
     gap: 2px;
   }
-  .lesson-card[data-week-card] .week-time .card-room {
+  .lesson-card[data-group-card] .week-time .card-room {
     font-size: 11px;
   }
-  .lesson-card[data-week-card] .card-subject {
+  .lesson-card[data-group-card] .card-subject {
     hyphens: auto;
     text-wrap: balance;
     margin-inline-end: -2px;
@@ -314,70 +325,90 @@
   }
 }
 @container (width < 99px) {
-  .lesson-card[data-week-card] .week-label:has(strong) .truncate {
+  .lesson-card[data-group-card] .week-label:has(strong) .truncate {
     display: none;
   }
-  .lesson-card[data-week-card] .card-subject {
+  .lesson-card[data-group-card] .card-subject {
     font-size: 10.5px;
   }
 }
 @container (width < 80px) {
-  .lesson-card[data-week-card] .card-subject,
-  .lesson-card[data-week-card] .week-time .card-room {
+  .lesson-card[data-group-card] .card-subject,
+  .lesson-card[data-group-card] .week-time .card-room {
     font-size: 10px;
   }
-  .lesson-card[data-week-card] .week-label {
+  .lesson-card[data-group-card] .week-label {
     font-size: 9.5px;
     gap: 2px;
   }
 }
 @container (width < 125px) and (height >= 71px) {
-  .lesson-card[data-week-card] .card-subject {
+  .lesson-card[data-group-card] .card-subject {
     -webkit-line-clamp: 3;
   }
 }
 @container (height < 59px) {
-  .lesson-position [data-week-card] .card-subject {
+  .lesson-position [data-group-card] .card-subject {
     -webkit-line-clamp: 1;
   }
 }
 @container (width < 125px) and (height >= 55px) and (height < 71px) {
-  .lesson-position [data-week-card] .card-subject {
+  .lesson-position [data-group-card] .card-subject {
     -webkit-line-clamp: 2;
     line-height: 12px;
   }
-  .lesson-position [data-week-card] {
+  .lesson-position [data-group-card] {
     gap: 0;
     padding-block: 1px;
   }
 }
 @container (height < 47px) {
-  .lesson-position [data-week-card] .week-label {
+  .lesson-position [data-group-card] .week-label {
     display: none;
   }
 }
 @container (height < 35px) {
-  .lesson-position [data-week-card] {
+  .lesson-position [data-group-card] {
     flex-direction: row;
     align-items: center;
     padding-block: 0;
     gap: 4px;
   }
-  .lesson-position [data-week-card] .week-time {
+  .lesson-position [data-group-card] .week-time {
     width: auto;
     flex-shrink: 0;
     max-width: 45%;
   }
-  [data-week-card] .week-time time {
+  [data-group-card] .week-time time {
     display: none;
   }
 }
+/* The time rail already marks now. One directional cue points to the
+   next room, including a confirmed shared event, without a second timestamp. */
+.lesson-position:not([data-dimmed], [data-spotlight])
+  .lesson-card[data-upcoming]:not(.saved-card, .parallel-card) {
+  border-color: var(--u-selection-border);
+}
+@container (width >= 120px) {
+  .lesson-card[data-upcoming] .card-room:not(:empty)::before {
+    content: '→ ';
+  }
+}
 .lesson-card.shared-card {
-  padding-block: 3px;
+  padding-block: 1px;
+  justify-content: center;
+  gap: 1px;
+}
+.shared-card .card-heading {
+  font-size: 12px;
+}
+.shared-card .card-meta {
+  flex-direction: row-reverse;
+  text-align: right;
 }
 .shared-sectors .participant-sector {
   padding-block: 0;
-  line-height: 11px;
+  line-height: 12px;
   border-right: 1px solid color-mix(in srgb, var(--u-surface) 45%, transparent);
 }
 .shared-sectors .more-participants[data-spotlight] {

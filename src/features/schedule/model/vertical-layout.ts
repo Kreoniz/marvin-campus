@@ -108,3 +108,32 @@ export function verticalLayout(
   finish();
   return result;
 }
+
+// A start label sits 6px below its tick, while the clock is centred. Reserve
+// space for the clock first, then for lessons on the date being read.
+export function axisLabels(
+  starts: number[][],
+  selected: number,
+  scale: number,
+  minute?: number,
+) {
+  const local = new Set(starts[selected]);
+  const counts = new Map<number, number>();
+  for (const day of starts)
+    for (const time of day) counts.set(time, (counts.get(time) ?? 0) + 1);
+  const candidates = [...counts].filter(
+    ([time, count]) => local.has(time) || count > 1,
+  );
+  candidates.sort(
+    ([a, ca], [b, cb]) =>
+      Number(local.has(b)) - Number(local.has(a)) || cb - ca || a - b,
+  );
+  const labels: number[] = [];
+  for (const [time] of candidates) {
+    if (minute !== undefined && Math.abs((time - minute) * scale + 6) < 16)
+      continue;
+    if (labels.every((other) => Math.abs(time - other) * scale >= 16))
+      labels.push(time);
+  }
+  return labels.sort((a, b) => a - b);
+}

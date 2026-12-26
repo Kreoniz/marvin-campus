@@ -18,8 +18,12 @@ import {
   lessonsFor,
   compareDay,
 } from '../../../lib/domain.ts';
-import { formatDay, timeLabel } from '../../../lib/dates.ts';
+import TimeRail from './TimeRail.tsx';
+import { axisLabels } from '../model/vertical-layout.ts';
+import { formatDay, omskMinute, omskToday } from '../../../lib/dates.ts';
 import { scheduleKey, selectionKind } from '../../../lib/schedule-ref.ts';
+import { personalLessons } from '../../../lib/current-lesson.ts';
+import { useMinuteClock } from '../../../lib/use-minute-clock.ts';
 import { scheduleLabels } from '../../../lib/selection-labels.ts';
 import type { GroupColors } from '../../../lib/colors.ts';
 import { lessonBlocks, presentationKeys } from '../../../lib/lesson-layout.ts';
@@ -54,6 +58,7 @@ interface Props {
   hiddenKinds: ScheduleKind[];
   vucOnly?: boolean;
   orderedLanes?: boolean;
+  personalGroup?: string;
 }
 const scale = 1;
 const rail = 44;
@@ -70,7 +75,16 @@ export default function SourceDayCalendar({
   hiddenKinds,
   vucOnly = false,
   orderedLanes = true,
+  personalGroup,
 }: Props) {
+  const now = useMinuteClock();
+  const personal = personalLessons(
+    schedules,
+    personalGroup,
+    hiddenKinds,
+    day,
+    now,
+  );
   const label = scheduleLabels(schedules);
   const scroller = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLDivElement>(null);
@@ -227,10 +241,23 @@ export default function SourceDayCalendar({
       window.scrollBy({ top: box.top - headerBottom - 8, behavior: 'instant' });
   }
 
-  const hours = Array.from(
-    { length: (end - start) / 60 + 1 },
-    (_, i) => start + i * 60,
-  );
+  const current = omskMinute(now);
+  const minute =
+    !vucOnly &&
+    !placeholder &&
+    day === omskToday(now) &&
+    current >= start &&
+    current < end
+      ? current
+      : undefined;
+  const ticks = vucOnly
+    ? []
+    : axisLabels(
+        [events.occurrences.map((item) => item.block.lesson.start)],
+        0,
+        scale,
+        minute,
+      );
   return (
     <section
       className="source-day-calendar min-w-0"
@@ -286,17 +313,15 @@ export default function SourceDayCalendar({
         }
       >
         <div className="relative" style={{ width, height }}>
-          <div className="time-rail sticky left-0 z-[5] h-full w-11 border-r border-u-line-soft bg-u-surface">
-            {hours.map((hour) => (
-              <span
-                key={hour}
-                className="absolute right-1 -translate-y-1/2 text-[10px] leading-none tabular-nums first:translate-y-0.5 last:-translate-y-full"
-                style={{ top: (hour - start) * scale }}
-              >
-                {timeLabel(hour)}
-              </span>
-            ))}
-          </div>
+          <TimeRail
+            dayView
+            start={start}
+            end={end}
+            height={height}
+            scale={scale}
+            ticks={ticks}
+            minute={minute}
+          />
           <div
             data-lesson-region
             className="absolute top-0 left-11 h-full"
@@ -317,6 +342,8 @@ export default function SourceDayCalendar({
                   <LessonCard
                     key={keys.get(block.identity)}
                     block={block}
+                    timing={personal?.label(block.memberLessons)}
+                    axisStart={ticks.includes(block.lesson.start)}
                     presentationOwner={member}
                     colors={colors}
                     subgroupCatalog={subgroupCatalog}

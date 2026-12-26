@@ -681,6 +681,9 @@ export default function ComparisonPage({
                           </div>
                         ) : scheduleView === 'day' ? (
                           <SourceDayCalendar
+                            personalGroup={
+                              groups.length === 1 ? undefined : personalGroup
+                            }
                             ref={dayCalendarRef}
                             orderedLanes={orderedLanes}
                             vucOnly={vucOnly}

@@ -41,6 +41,8 @@ import { useResourceInspector } from '../../resources/ResourceInspector.tsx';
 import { chipColor, type GroupColors } from '../../../lib/colors.ts';
 import { lessonBlocks, presentationKeys } from '../../../lib/lesson-layout.ts';
 import { weekLayout, type WeekItem } from '../model/week-layout.ts';
+import TimeRail from './TimeRail.tsx';
+import { axisLabels } from '../model/vertical-layout.ts';
 import { personalLessons } from '../../../lib/current-lesson.ts';
 import { useMinuteClock } from '../../../lib/use-minute-clock.ts';
 import { calendarBounds } from '../model/calendar-bounds.ts';
@@ -177,7 +179,7 @@ function Calendar({
     personalWeek || foldedKeys.length > 0 || hiddenWeek.length > 0,
     overview && !placeholder ? onDay : undefined,
   );
-  const railWidth = compact ? 32 : 44;
+  const railWidth = compact ? 38 : 44;
   const scale = 0.72;
   const available = Math.max(0, viewportWidth - railWidth);
   const twoDates =
@@ -186,7 +188,7 @@ function Calendar({
     available >= 704;
   const phoneWidth = overview ? available / (twoDates ? 2 : 1) : undefined;
   // Minute ticks update personal labels independently of the week's positions.
-  const { start, end, calendarHeight, hours, layout, sources } = useMemo(() => {
+  const { start, end, calendarHeight, layout, sources } = useMemo(() => {
     const dates = Array.from({ length: 7 }, (_, i) => addDays(week, i));
     const all = schedules.flatMap(
       (group) => group.snapshot?.data.lessons ?? [],
@@ -199,10 +201,6 @@ function Calendar({
           (lesson.start - start) * scale +
           Math.max((lesson.end - lesson.start) * scale - 3, 18),
       ),
-    );
-    const hours = Array.from(
-      { length: (end - start) / 60 + 1 },
-      (_, i) => start + i * 60,
     );
     const shown = schedules.filter(
       (s) => !hiddenWeek.includes(scheduleKey(s.selection)),
@@ -241,7 +239,6 @@ function Calendar({
       start,
       end,
       calendarHeight,
-      hours,
       layout,
       sources: selections.map(scheduleKey),
     };
@@ -268,44 +265,29 @@ function Calendar({
     day === today &&
     minute >= start &&
     minute < end;
-  // Only move a repeated start to the common axis if its label fits there.
-  const repeatedStarts = useMemo(() => {
-    const ticks = new Set<number>();
-    if (!vucOnly && orderedLanes)
-      for (const column of layout) {
-        const seen = new Set<number>();
-        for (const item of column.events.occurrences) {
-          if (item.rail) continue;
-          const time = item.block.lesson.start;
-          if (seen.has(time)) ticks.add(time);
-          seen.add(time);
-        }
-      }
-    return [...ticks].sort((a, b) => a - b);
-  }, [layout, orderedLanes, vucOnly]);
-  // A tick is top-aligned to the card, whereas the live time is centred.
-  const firstBlocked = clock
-    ? repeatedStarts.findIndex((tick) => (tick - minute) * scale + 6 > -16)
-    : -1;
-  const nextClear = clock
-    ? repeatedStarts.findIndex((tick) => (tick - minute) * scale + 6 >= 16)
-    : -1;
-  const axisStarts = useMemo(() => {
-    const result = new Set<number>();
-    let last = -Infinity;
-    for (const [index, tick] of repeatedStarts.entries()) {
-      if (
-        (tick - last) * scale < 16 ||
-        (firstBlocked >= 0 &&
-          index >= firstBlocked &&
-          (nextClear < 0 || index < nextClear))
-      )
-        continue;
-      result.add(tick);
-      last = tick;
-    }
-    return result;
-  }, [repeatedStarts, firstBlocked, nextClear, scale]);
+  const starts = useMemo(
+    () =>
+      vucOnly || !orderedLanes
+        ? []
+        : layout.map(({ events }) =>
+            events.occurrences.flatMap((item) =>
+              item.rail ? [] : [item.block.lesson.start],
+            ),
+          ),
+    [layout, orderedLanes, vucOnly],
+  );
+  const ticks = axisLabels(
+    starts,
+    selectedIndex,
+    scale,
+    clock ? minute : undefined,
+  );
+  // A minute tick should only invalidate cards when the visible labels change.
+  const tickKey = ticks.join(',');
+  const axisStarts = useMemo(
+    () => new Set(tickKey ? tickKey.split(',').map(Number) : []),
+    [tickKey],
+  );
   const saved = layout.find((column) => column.date === day)?.saved;
   const minima = layout.map((column) =>
     Math.max(column.events.width, phoneWidth ?? (compact ? available / 2 : 0)),
@@ -571,55 +553,14 @@ function Calendar({
                   </div>
                 ))}
               </div>
-              <div className="time-rail sticky left-0 z-[4] bg-u-surface">
-                {[...axisStarts].map((tick) => (
-                  <time
-                    key={tick}
-                    className="absolute right-0.5 text-[10px] leading-3 font-bold tabular-nums"
-                    style={{ top: (tick - start) * scale }}
-                  >
-                    {timeLabel(tick)}
-                  </time>
-                ))}
-                {hours.map((hour) => (
-                  <span
-                    key={hour}
-                    className="absolute right-1.5 -translate-y-1/2 text-[10px] leading-none tabular-nums first-of-type:translate-y-0.5 last-of-type:-translate-y-full"
-                    style={{
-                      top: (hour - start) * scale,
-                      opacity:
-                        (clock && Math.abs(hour - minute) * scale < 15) ||
-                        [...axisStarts].some(
-                          (tick) => Math.abs((hour - tick) * scale - 6) < 15,
-                        )
-                          ? 0
-                          : undefined,
-                    }}
-                  >
-                    <span className="compact:hidden">{timeLabel(hour)}</span>
-                    <span className="hidden compact:inline" aria-hidden="true">
-                      {String(hour / 60).padStart(2, '0')}
-                    </span>
-                    <span className="sr-only hidden compact:inline">
-                      {timeLabel(hour)}
-                    </span>
-                  </span>
-                ))}
-                {clock && (
-                  <time
-                    aria-label={`Сейчас в Омске ${timeLabel(minute)}`}
-                    className="absolute left-0 w-full -translate-y-1/2 rounded-r bg-u-accent text-center text-[10px] leading-4 font-bold text-u-accent-ink tabular-nums"
-                    style={{
-                      top: Math.max(
-                        8,
-                        Math.min(calendarHeight - 8, (minute - start) * scale),
-                      ),
-                    }}
-                  >
-                    {timeLabel(minute)}
-                  </time>
-                )}
-              </div>
+              <TimeRail
+                start={start}
+                end={end}
+                height={calendarHeight}
+                scale={scale}
+                ticks={ticks}
+                minute={clock ? minute : undefined}
+              />
               {layout.map((column, index) => {
                 const active =
                   !deferDistant ||
@@ -663,7 +604,11 @@ function Calendar({
                         />
                         <WeekLessons
                           items={column.events.occurrences}
-                          headed={!vucOnly && column.events.lanes.length > 0}
+                          headed={
+                            !vucOnly &&
+                            (schedules.length === 1 ||
+                              column.events.lanes.length > 0)
+                          }
                           axisStarts={axisStarts}
                           keys={column.keys}
                           colors={colors}

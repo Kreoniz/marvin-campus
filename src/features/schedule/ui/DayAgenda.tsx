@@ -132,6 +132,10 @@ export default function DayAgenda({
           member.kind === 'auditorium' &&
           member.label.trim() === lesson.room.trim(),
       );
+    const singlePlatoon =
+      schedules.length === 1 &&
+      members[0]?.kind === 'vuc' &&
+      !staleMembers.length;
     const participants = members.map((member) => {
       const memberDimmed =
         spotlightIds.length > 0 && !spotlightIds.includes(scheduleKey(member));
@@ -229,7 +233,7 @@ export default function DayAgenda({
               </Popover.Root>
             </h4>
             {!roomInMembers && (
-              <span className="max-w-[42%] shrink-0 pt-0.5 text-right text-xs leading-snug font-semibold wrap-anywhere">
+              <span className="max-w-[42%] shrink-0 pt-0.5 text-right text-sm leading-snug font-bold wrap-anywhere">
                 <LessonRoom lesson={lesson} includeBuilding />
               </span>
             )}
@@ -240,11 +244,17 @@ export default function DayAgenda({
                 {timeLabel(lesson.start)}–{timeLabel(lesson.end)}
               </span>
             )}
-            {participants}
+            {!singlePlatoon && participants}
             {kind && (
               <span className="text-[11px] text-u-muted" title={kind.title}>
-                <span aria-hidden="true">{kind.label}</span>
-                <span className="sr-only">{kind.title}</span>
+                {singlePlatoon ? (
+                  kind.title
+                ) : (
+                  <>
+                    <span aria-hidden="true">{kind.label}</span>
+                    <span className="sr-only">{kind.title}</span>
+                  </>
+                )}
               </span>
             )}
             {timing && (
