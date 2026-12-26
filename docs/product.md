@@ -99,7 +99,8 @@ Results show compact Г/П/А/В kind markers with full accessible names.
 The field shows outstanding searches and names the last pending category.
 A failed category has its own retry while successful categories remain usable.
 For the same query, results arriving later appear below the displayed rows.
-An exact group match ranks first among results arriving together.
+An exact group match ranks first among results arriving together. Otherwise,
+new results that can still be added precede selected ones. Published rows stay put.
 Its reserved results area keeps the search field still while typing and loading.
 Adding a schedule keeps the same search dialog, query and results open, including
 the first addition from the welcome screen. The row stays in place and shows

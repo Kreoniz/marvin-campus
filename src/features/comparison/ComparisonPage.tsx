@@ -542,7 +542,7 @@ export default function ComparisonPage({
                           />
                         }
                       />
-                    ) : (
+                    ) : groups.length || links.opening || vucOnly ? (
                       <ComparisonToolbar
                         singlePlatoon={platoonDay}
                         showAll={lanes.active ? !lanes.compact : undefined}
@@ -612,7 +612,7 @@ export default function ComparisonPage({
                         onGroups={() => setOrderFocus('')}
                         onToday={selectToday}
                       />
-                    )}
+                    ) : null}
                     {readingMine ? null : groups.length || links.opening ? (
                       <>
                         {platoonDay ? (
@@ -772,14 +772,18 @@ export default function ComparisonPage({
                         />
                         <div>
                           <h2 className="mb-3 text-[28px] font-bold tracking-[-1px] compact:text-2xl">
-                            С кем пересечёмся?
+                            Расписание ОмГТУ
                           </h2>
                           <p className="mb-5 text-[15px] leading-relaxed text-u-muted compact:mb-[15px] compact:text-[13px]">
-                            Добавь группу, преподавателя, аудиторию или взвод.
+                            Начни со своей группы, преподавателя или аудитории.
                             <br />
-                            Все выбранные расписания — в одном календаре.
+                            Добавь группу друга, чтобы увидеть общее время.
                           </p>
-                          <GroupPickerTrigger labelled />
+                          <GroupPickerTrigger
+                            labelled
+                            buttonRef={addGroupRef}
+                            onClick={() => setOrderFocus('')}
+                          />
                           <a
                             href="/vuc"
                             className="ml-3 inline-flex min-h-11 items-center text-sm underline underline-offset-2"

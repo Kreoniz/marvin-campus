@@ -317,10 +317,13 @@ function ScheduleSearch({
             (knownPositions?.get(scheduleKey(a.selection)) ?? appendPosition) -
               (knownPositions?.get(scheduleKey(b.selection)) ??
                 appendPosition) ||
-            Number(isExactGroup(b)) - Number(isExactGroup(a)),
+            Number(isExactGroup(b)) - Number(isExactGroup(a)) ||
+            Number(selectedKeys.has(scheduleKey(a.selection))) -
+              Number(selectedKeys.has(scheduleKey(b.selection))),
         );
   // Keep the combobox's keyboard index and the positions of published rows as
-  // independent search sources finish. Exact matches rank among new arrivals.
+  // independent sources finish. For new arrivals prefer an exact match, then
+  // a result the user can add with ArrowDown and Enter.
   useLayoutEffect(() => {
     resultOrder.current = {
       term,
@@ -368,7 +371,7 @@ function ScheduleSearch({
   return (
     <Dialog.Content
       showCloseButton={false}
-      className="schedule-search flex h-[min(640px,calc(100dvh-24px))] w-[min(500px,calc(100vw-24px))] max-h-[calc(100dvh-24px)] flex-col overflow-y-auto p-4"
+      className="schedule-search flex h-[min(560px,calc(100dvh-24px))] w-[min(500px,calc(100vw-24px))] max-h-[calc(100dvh-24px)] flex-col overflow-y-auto p-4"
       initialFocus={() =>
         (focusScheduleKey
           ? document.querySelector<HTMLElement>(
@@ -395,6 +398,15 @@ function ScheduleSearch({
         <Dialog.Title className="m-0 text-xl leading-6">
           {vucOnly ? 'Расписания ВУЦ' : 'Расписания'}
         </Dialog.Title>
+        {!vucOnly && (
+          <a
+            href="/vuc"
+            className="ml-auto inline-flex min-h-11 items-center text-xs font-medium text-u-selection-ink"
+            aria-label="Расписания ВУЦ"
+          >
+            ВУЦ →
+          </a>
+        )}
         <Dialog.Close
           render={
             <Button
@@ -408,14 +420,6 @@ function ScheduleSearch({
           <Icon name="close" />
         </Dialog.Close>
       </div>
-      {!vucOnly && (
-        <a
-          href="/vuc"
-          className="mb-1 inline-flex min-h-8 shrink-0 items-center text-xs underline"
-        >
-          Отдельное сравнение ВУЦ →
-        </a>
-      )}
       <Dialog.Description className="sr-only">
         {vucOnly
           ? 'Найди расписание ВУЦ по номеру. Можно выбрать несколько.'
@@ -453,15 +457,26 @@ function ScheduleSearch({
             }
           }}
         >
-          <div className="my-1 flex min-h-5 shrink-0 items-center justify-between gap-2">
-            <Field.Label
-              className="shrink-0 text-sm font-semibold"
-              htmlFor={searchId}
-            >
+          <div className="relative shrink-0">
+            <span className="pointer-events-none absolute inset-y-0 left-3 z-1 flex items-center text-u-muted">
+              <Icon name="search" />
+            </span>
+            <Combobox.Input
+              className="min-h-11 w-full pl-10 text-base"
+              id={searchId}
+              ref={input}
+              placeholder={
+                vucOnly ? 'Например, 431' : 'ФИТ-232, Иванов, 8-201, ВУЦ'
+              }
+              autoComplete="off"
+            />
+          </div>
+          <div className="flex min-h-11 shrink-0 items-center justify-between gap-2">
+            <Field.Label className="sr-only" htmlFor={searchId}>
               {vucOnly ? 'Номер ВУЦ' : 'Что найти'}
             </Field.Label>
             <Combobox.Status
-              className="m-0 flex min-w-0 items-center gap-1.5 p-0 text-xs font-medium text-u-ink"
+              className="m-0 flex min-w-0 items-center gap-1.5 p-0 text-xs font-medium text-u-selection-ink"
               aria-atomic="true"
             >
               {!showManagement &&
@@ -480,26 +495,11 @@ function ScheduleSearch({
                   `Найдено · ${visible.length}`
                 ) : null)}
             </Combobox.Status>
-          </div>
-          <div className="relative shrink-0">
-            <span className="pointer-events-none absolute inset-y-0 left-3 z-1 flex items-center text-u-muted">
-              <Icon name="search" />
-            </span>
-            <Combobox.Input
-              className="min-h-11 w-full pl-10 text-base"
-              id={searchId}
-              ref={input}
-              placeholder={
-                vucOnly ? 'Например, 431' : 'ФИТ-232, Иванов, 8-201, ВУЦ'
-              }
-              autoComplete="off"
-            />
-          </div>
-          <div className="mt-1 shrink-0">
+
             {managing && (term || vucOnly) ? (
               <Button
                 variant="ghost"
-                className="min-h-11 text-sm"
+                className="min-h-11 px-1 text-xs"
                 onClick={() => {
                   setManaging(false);
                   requestAnimationFrame(() => {
@@ -512,28 +512,28 @@ function ScheduleSearch({
                 <Icon name="left" size={16} />
                 Назад к поиску
               </Button>
-            ) : term || vucOnly ? (
+            ) : (term || vucOnly) && selected.length ? (
               <Button
                 variant="ghost"
-                className="min-h-11 text-sm"
+                className="min-h-11 px-1 text-xs"
                 onClick={() => {
                   savedScroll.current = resultScroll.current?.scrollTop ?? 0;
                   setManaging(true);
                 }}
               >
-                Управлять выбранными · {selected.length}
+                Выбраны · {selected.length} <Icon name="right" size={14} />
               </Button>
-            ) : (
+            ) : selected.length ? (
               <p className="my-2 text-xs text-u-muted">
                 Выбраны · {selected.length}
               </p>
-            )}
-            {selected.length >= 30 && (
-              <p className="m-0 text-xs text-u-muted">
-                Выбраны все 30. Убери одно, чтобы добавить другое.
-              </p>
-            )}
+            ) : null}
           </div>
+          {selected.length >= 30 && (
+            <p className="m-0 text-xs text-u-muted">
+              Выбраны все 30. Убери одно, чтобы добавить другое.
+            </p>
+          )}
           {showManagement && (
             <section
               className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
@@ -593,14 +593,14 @@ function ScheduleSearch({
                   .join(' · ');
                 return (
                   <Combobox.Item
-                    className="min-h-12 border-b border-u-line-soft px-2 py-2 [&>span:first-child]:w-full"
+                    className="min-h-12 border-b border-u-line-soft px-2 py-2 data-disabled:opacity-100 [&>span:first-child]:w-full"
                     key={key}
                     value={result}
                     disabled={added || selected.length >= 30}
                   >
                     <span className="flex w-full items-center gap-2.5">
                       <span
-                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-u-control bg-u-well text-sm font-semibold text-u-muted"
+                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-u-control bg-u-selection text-sm font-bold text-u-selection-ink"
                         title={kind}
                         aria-hidden="true"
                       >
@@ -608,7 +608,9 @@ function ScheduleSearch({
                       </span>
                       <span className="sr-only">{kind} </span>
                       <span className="min-w-0 flex-1">
-                        <strong className="block text-[15px] leading-5 wrap-anywhere">
+                        <strong
+                          className={`block text-[15px] leading-5 wrap-anywhere ${added ? 'text-u-muted' : ''}`}
+                        >
                           {selectionLabel(selection)}
                         </strong>
                         {description && (
@@ -675,14 +677,14 @@ export function GroupPickerTrigger({
               ? 'add-group compact:min-h-11'
               : 'add-group compact:size-11 compact:min-h-11 compact:min-w-11 compact:p-0'
           }
-          variant="secondary"
-          aria-label={labelled ? 'Добавить расписание' : 'Расписания'}
+          variant={labelled ? 'primary' : 'secondary'}
+          aria-label={labelled ? 'Найти расписание' : 'Расписания'}
         />
       }
     >
       <Icon name={labelled ? 'plus' : 'search'} />
       <span className={labelled ? undefined : 'compact:hidden'}>
-        {labelled ? 'Добавить расписание' : 'Расписания'}
+        {labelled ? 'Найти расписание' : 'Расписания'}
       </span>
     </Dialog.Trigger>
   );
