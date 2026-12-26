@@ -1,3 +1,9 @@
+import {
+  availableWindow,
+  intersections,
+  semester,
+  weekRange,
+} from './planner.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -289,4 +295,120 @@ test('today and week follow Omsk even when the browser is in another timezone', 
   assert.equal(omskToday(new Date('2026-10-11T18:01:00Z')), date);
   assert.equal(monday('2026-10-11'), '2026-10-05');
   assert.equal(addDays('2026-12-28', 6), '2027-01-03');
+});
+
+test('meeting suggestions use remaining time, skip past breaks and require complete days', () => {
+  const members = [
+    group(1, [
+      lesson(580, 670),
+      lesson(695, 785),
+      lesson(795, 885),
+      lesson(910, 1000),
+    ]),
+    group(2, [lesson(580, 670), lesson(910, 1000)]),
+  ];
+  assert.deepEqual(availableWindow(members, date, date, 773, 0)?.interval, {
+    start: 785,
+    end: 795,
+  });
+  assert.deepEqual(availableWindow(members, date, date, 773, 20)?.interval, {
+    start: 885,
+    end: 910,
+  });
+  assert.deepEqual(availableWindow(members, date, date, 790, 5)?.interval, {
+    start: 790,
+    end: 795,
+  });
+  assert.equal(availableWindow(members, date, date, 790, 26), undefined);
+  assert.equal(
+    availableWindow(
+      [...members, { selection: { id: 3, label: 'В' } }],
+      date,
+      date,
+      773,
+      0,
+    ),
+    undefined,
+  );
+  for (const row of members)
+    row.snapshot.data.lessons.push(
+      lesson(600, 680, { date: addDays(date, 1) }),
+      lesson(710, 800, { date: addDays(date, 1) }),
+    );
+  assert.equal(
+    availableWindow(members, date, date, 920, 20)?.date,
+    addDays(date, 1),
+  );
+});
+test('semester overlaps preserve identity, exclude adjacent times and never claim unknown coverage', () => {
+  const a = group(1, [
+    lesson(540, 600),
+    lesson(630, 710, { id: '2' }),
+    lesson(810, 900, { id: '' }),
+  ]);
+  const b = group(2, [
+    lesson(540, 600),
+    lesson(600, 680, { id: '3' }),
+    lesson(810, 900, { id: '' }),
+  ]);
+  const result = intersections([a, b], date)!;
+  assert.deepEqual(
+    result.parallel.map((m) => [m.start, m.end, m.shared]),
+    [
+      [540, 600, true],
+      [630, 680, false],
+      [810, 900, false],
+    ],
+  );
+  assert.equal(intersections([a, { selection: b.selection }], date), undefined);
+  assert.deepEqual(intersections([a, group(2, [])], date)?.parallel, []);
+  assert.equal(
+    intersections(
+      [a, { ...b, selection: { kind: 'auditorium', id: 10, label: '1' } }],
+      date,
+    ),
+    undefined,
+  );
+});
+test('a possible visit uses a physical teaching boundary during the group day and respects remote classes', () => {
+  const a = group(1, [
+    lesson(540, 600),
+    lesson(720, 800),
+    lesson(600, 630, { remote: true }),
+  ]);
+  const tutor = {
+    ...group(3, [
+      lesson(620, 690, { room: '204' }),
+      lesson(700, 765, { remote: true }),
+    ]),
+    selection: { kind: 'lecturer' as const, id: 5, label: 'П.' },
+  };
+  assert.deepEqual(
+    intersections([tutor, a], date)?.visits.map((v) => [
+      v.start,
+      v.end,
+      v.lesson.room,
+      v.before,
+    ]),
+    [[690, 700, '204', false]],
+  );
+  assert.deepEqual(
+    intersections(
+      [group(1, [lesson(540, 600), lesson(720, 800)]), tutor],
+      date,
+    )?.visits.map((v) => v.before),
+    [true, false],
+  );
+});
+test('editable semester bounds include both partial weeks, including January across years', () => {
+  assert.deepEqual(semester('2027-01-11'), {
+    from: '2026-09-01',
+    to: '2027-01-31',
+  });
+  assert.deepEqual(weekRange('2027-01-31', '2027-02-01'), [
+    '2027-01-25',
+    '2027-02-01',
+  ]);
+  assert.deepEqual(weekRange(date, '2027-11-30'), []);
+  assert.deepEqual(weekRange(date, '2026-02-30'), []);
 });
