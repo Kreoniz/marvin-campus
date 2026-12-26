@@ -340,6 +340,19 @@ function useSchedules(
   };
 }
 
+function sameSelection(left: Selection[], right: Selection[]) {
+  return (
+    left.length === right.length &&
+    left.every((group, index) => {
+      const previous = right[index];
+      return (
+        scheduleKey(group) === scheduleKey(previous) &&
+        group.subgroup === previous.subgroup &&
+        group.subgroupNumber === previous.subgroupNumber
+      );
+    })
+  );
+}
 function rememberSelection(selection: Selection[], vucOnly: boolean) {
   if (!vucOnly) rememberGroups(selection);
   try {
@@ -381,11 +394,13 @@ export function useComparison(
   const [temporary, setTemporary] = useState(() => {
     if (typeof location === 'undefined' || vucOnly) return false;
     const url = new URL(location.href);
+    const saved = restoreSelection(state, false).groups;
     return (
       (url.pathname !== '/' ||
         url.searchParams.has('g') ||
         url.searchParams.has('s')) &&
-      restoreSelection(state, false).groups.length > 0
+      saved.length > 0 &&
+      !sameSelection(saved, state.groups)
     );
   });
   const protectSaved = useRef(temporary);
@@ -431,16 +446,7 @@ export function useComparison(
       cancelInitialDate();
       const current = stateRef.current;
       const next = { ...current, ...value };
-      const sameGroups =
-        next.groups.length === current.groups.length &&
-        next.groups.every((group, index) => {
-          const previous = current.groups[index];
-          return (
-            scheduleKey(group) === scheduleKey(previous) &&
-            group.subgroup === previous.subgroup &&
-            group.subgroupNumber === previous.subgroupNumber
-          );
-        });
+      const sameGroups = sameSelection(next.groups, current.groups);
       if (
         sameGroups &&
         next.week === current.week &&
@@ -765,6 +771,13 @@ export function useComparison(
           !value.groups.length
         )
           throw new Error('Некорректная ссылка на сравнение.');
+        if (
+          protectSaved.current &&
+          sameSelection(value.groups, view.savedGroups)
+        ) {
+          protectSaved.current = false;
+          setTemporary(false);
+        }
         view.apply(value);
         if (id || readable !== undefined) {
           reportKey.current = '';

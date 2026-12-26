@@ -88,6 +88,15 @@ export function useColumnOrder(
       vertical ? viewport.scrollTop : viewport.scrollLeft;
     const initial = scrollPosition();
     const boxes = items.map((el) => el.getBoundingClientRect());
+    // On a two-line row the grip is above the visual midpoint. Crossing
+    // the neighbouring grip must be sufficient to drop on that row.
+    const targets = vertical
+      ? items.map(
+          (el, i) =>
+            el.querySelector('[data-grip]')?.getBoundingClientRect() ??
+            boxes[i],
+        )
+      : boxes;
     const gap = Math.max(0, boxes[1][edge] - boxes[0][edge] - boxes[0][size]);
     const pitch = boxes[from][size] + gap;
 
@@ -120,7 +129,7 @@ export function useColumnOrder(
       to = from;
       for (const [index, other] of items.entries()) {
         if (index === from) continue;
-        const box = boxes[index];
+        const box = targets[index];
         const threshold =
           (other.dataset.fixed
             ? box[edge]

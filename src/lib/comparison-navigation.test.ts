@@ -293,3 +293,18 @@ test('editing a shared set is temporary until saved and history never re-adopts 
   view.remove(scheduleKey(a));
   assert.deepEqual(env.saved(), [c]);
 });
+
+test('reloading the saved comparison keeps normal editing enabled', (t) => {
+  const env = environment(t);
+
+  const typed = new URL('https://campus.example/compare?d=' + day);
+  for (const g of [a, b])
+    typed.searchParams.append('s', JSON.stringify({ ...g, kind: 'group' }));
+  const workspace = env.render(typed.href);
+  assert.equal(workspace.temporary, false);
+  workspace.view.reorder([b, a]);
+  assert.deepEqual(
+    env.saved().map((g: Selection) => g.id),
+    [b.id, a.id],
+  );
+});

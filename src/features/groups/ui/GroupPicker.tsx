@@ -144,6 +144,7 @@ function ScheduleSearch({
   const [managing, setManaging] = useState(false);
   const resultScroll = useRef<HTMLElement | null>(null);
   const savedScroll = useRef(0);
+  const previousQuery = useRef('');
   const [debounced, setDebounced] = useState('');
   const [clock, setClock] = useState(Date.now());
   const [announcement, setAnnouncement] = useState('');
@@ -157,6 +158,7 @@ function ScheduleSearch({
   const showManagement = managing || (!term && !vucOnly);
   useEffect(() => {
     if (!open) return;
+    previousQuery.current = '';
     setManaging(!!focusScheduleKey);
     if (focusScheduleKey)
       requestAnimationFrame(() =>
@@ -513,6 +515,7 @@ function ScheduleSearch({
                 className="min-h-11 px-1 text-xs"
                 onClick={() => {
                   setManaging(false);
+                  setQuery(previousQuery.current);
                   requestAnimationFrame(() => {
                     input.current?.focus({ preventScroll: true });
                     if (resultScroll.current)
@@ -523,22 +526,20 @@ function ScheduleSearch({
                 <Icon name="left" size={16} />
                 Назад к поиску
               </Button>
-            ) : (term || vucOnly) && selected.length ? (
+            ) : selected.length ? (
               <Button
                 variant="ghost"
                 className="min-h-11 px-1 text-xs"
                 onClick={() => {
                   savedScroll.current = resultScroll.current?.scrollTop ?? 0;
+                  previousQuery.current = query;
                   setQuery('');
                   setManaging(true);
                 }}
               >
-                Выбраны · {selected.length} <Icon name="right" size={14} />
+                {term || vucOnly ? 'Выбраны' : 'Фильтр выбранных'} ·{' '}
+                {selected.length} <Icon name="right" size={14} />
               </Button>
-            ) : selected.length ? (
-              <p className="my-2 text-xs text-u-muted">
-                Выбраны · {selected.length}
-              </p>
             ) : null}
           </div>
           {selected.length >= 30 && (
