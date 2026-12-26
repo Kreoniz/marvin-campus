@@ -77,6 +77,7 @@ interface Props {
   actions: HeadingActions;
   choice: ColumnChoice;
   onChoice: (choice: ColumnChoice) => void;
+  onUnpin: (key: string) => void;
   onReorder: (groups: Selection[]) => void;
   summary: ReactNode;
   mobile: boolean;
@@ -99,6 +100,7 @@ export default function WeekBoard({
   actions,
   choice,
   onChoice,
+  onUnpin,
   onReorder,
   summary,
   mobile,
@@ -297,7 +299,7 @@ export default function WeekBoard({
     if (!next) return;
     capture();
     reveal.current = order[from];
-    if (next.unpin) onChoice({ ...choice, pin: null });
+    if (next.unpin) onUnpin(order[0]);
     onReorder(next.groups);
   };
   const drag = useColumnOrder(reorder, false, scroll);

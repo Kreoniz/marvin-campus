@@ -1,8 +1,7 @@
 import type { LaneAction } from '../model/use-week-lanes.ts';
 import { supportsPersonalView } from '../../../lib/schedule-ref.ts';
-import { useState, type RefObject } from 'react';
+import { type RefObject } from 'react';
 import { Button } from 'unlikely-ui/button';
-import { Popover } from 'unlikely-ui/popover';
 import type { ComparisonView } from '../model/use-comparison.ts';
 import type {
   GroupSchedule,
@@ -10,19 +9,14 @@ import type {
   ScheduleKind,
 } from '../../../lib/types.ts';
 import type { GroupColors } from '../../../lib/colors.ts';
-import { addDays, omskToday, weekLabel } from '../../../lib/dates.ts';
 import GroupStrip from '../../groups/ui/GroupStrip.tsx';
-import { GroupPickerTrigger } from '../../groups/ui/GroupPicker.tsx';
-import IconButton from '../../../shared/ui/IconButton.tsx';
 import Icon from '../../../shared/ui/Icon.tsx';
-import DatePicker from './LazyDatePicker.tsx';
 
 interface Props {
   showAll?: boolean;
   personalToggle: boolean;
   laneAction: (key: string) => LaneAction | undefined;
   onToggleAll: () => void;
-  singlePlatoon?: boolean;
   view: ComparisonView;
   schedules: GroupSchedule[];
   hiddenKinds?: ScheduleKind[];
@@ -41,15 +35,12 @@ interface Props {
   onClearSpotlights: () => void;
   hasSpotlights: boolean;
   addGroupRef: RefObject<HTMLButtonElement | null>;
-  onGroups: () => void;
-  onToday: () => void;
 }
 export default function ComparisonToolbar({
   showAll,
   personalToggle,
   laneAction,
   onToggleAll,
-  singlePlatoon,
   view,
   schedules,
   hiddenKinds = [],
@@ -68,10 +59,7 @@ export default function ComparisonToolbar({
   onClearSpotlights,
   hasSpotlights,
   addGroupRef,
-  onGroups,
-  onToday,
 }: Props) {
-  const [weekOpen, setWeekOpen] = useState(false);
   const toggleLabel = showAll
     ? personalToggle
       ? 'Свернуть остальные'
@@ -83,11 +71,6 @@ export default function ComparisonToolbar({
     showAll && !personalToggle
       ? 'Свернуть остальные расписания в полоски'
       : `Показать ${showAll ? 'мою группу и полоски' : toggleLabel.toLowerCase()}`;
-  function selectDate(value: string) {
-    if (value === omskToday()) onToday();
-    else view.selectDate(value);
-    setWeekOpen(false);
-  }
   return (
     <div
       className="toolbar flex flex-wrap items-center justify-between gap-[15px] border-b border-[var(--u-line-soft)] px-2.5 py-1 min-[1100px]:flex-nowrap max-[1100px]:gap-3 compact:gap-0 compact:px-2 compact:py-0"
@@ -131,7 +114,6 @@ export default function ComparisonToolbar({
           />
         )}
         <div className="flex shrink-0 items-center">
-          <GroupPickerTrigger buttonRef={addGroupRef} onClick={onGroups} />
           {showAll !== undefined && (
             <Button
               variant="ghost"
@@ -144,61 +126,6 @@ export default function ComparisonToolbar({
               <span className="compact:hidden">{toggleLabel}</span>
             </Button>
           )}
-        </div>
-      </div>
-      <div
-        hidden={singlePlatoon}
-        className="[&[hidden]]:hidden flex flex-wrap items-center gap-[11px] min-[1100px]:shrink-0 max-[1100px]:w-full max-[1100px]:justify-between compact:hidden"
-      >
-        <div className="flex items-center gap-px" data-schedule-week>
-          <Button
-            variant="ghost"
-            className="today-button min-h-11 px-2 text-xs underline underline-offset-[3px]"
-            onClick={onToday}
-          >
-            Сегодня
-          </Button>
-          <IconButton
-            label="Предыдущая неделя"
-            name="left"
-            onClick={() => view.selectWeek(addDays(view.week, -7))}
-          />
-          <Popover.Root open={weekOpen} onOpenChange={setWeekOpen}>
-            <Popover.Trigger
-              render={
-                <Button
-                  variant="secondary"
-                  className="week-button w-[218px] [&>.u-button-label]:grid [&>.u-button-label]:w-full [&>.u-button-label]:min-w-0 [&>.u-button-label]:grid-cols-[20px_minmax(0,1fr)_20px] [&>.u-button-label]:gap-2.5 [&>.u-button-label>span]:min-w-0 [&>.u-button-label>span]:whitespace-normal [&>.u-button-label>span]:leading-[1.15] [&>.u-button-label>span]:text-center"
-                  aria-label={`Выбрать дату. ${weekLabel(view.week)}`}
-                />
-              }
-            >
-              <Icon name="calendar" />
-              <span>
-                {opening ? (
-                  <span
-                    className="inline-block h-3.5 w-32 animate-pulse rounded-u-control bg-[var(--u-well)] align-middle motion-reduce:animate-none"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  weekLabel(view.week)
-                )}
-              </span>
-              <Icon name="down" size={16} />
-            </Popover.Trigger>
-            <Popover.Content
-              aria-label="Выбор даты расписания"
-              className="week-popover w-[min(340px,calc(100vw-24px))] p-3"
-              positionerProps={{ sideOffset: 8 }}
-            >
-              <DatePicker day={view.day} onSelect={selectDate} />
-            </Popover.Content>
-          </Popover.Root>
-          <IconButton
-            label="Следующая неделя"
-            name="right"
-            onClick={() => view.selectWeek(addDays(view.week, 7))}
-          />
         </div>
       </div>
     </div>

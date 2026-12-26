@@ -26,7 +26,7 @@
 [data-board] .brand-name {
   font-size: 20px;
 }
-[data-board] .site-header nav {
+[data-board] .site-header nav:not(.vuc-dates) {
   display: none;
 }
 [data-board] .site-header > .ml-auto {
@@ -1210,31 +1210,54 @@
     inset 0 0 0 1px var(--u-accent);
 }
 .column-entry[data-moving],
-.column-entry[data-drop] {
+[data-group-order] li[data-moving],
+.group-chip[data-moving] {
   position: relative;
 }
-[data-sort-key][data-drop]::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: var(--u-accent);
-  z-index: 11;
+[data-group-order] [data-grip] {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
-[data-sort-key][data-drop='after']::after {
-  left: auto;
-  right: 0;
+[data-group-order] [data-sort-key] {
+  user-select: none;
 }
-.column-entry[data-drop]::after {
-  inset: 0 0 auto;
-  width: auto;
-  height: 3px;
+[data-group-order] [data-sort-key] > button:not(.order-drag) {
+  width: 36px;
+  min-width: 36px;
+  min-height: 44px;
+  padding: 0;
 }
-.column-entry[data-drop='after']::after {
-  top: auto;
-  bottom: 0;
+[data-group-order] .order-drag {
+  gap: 6px;
+  min-width: 0;
 }
-
+[data-group-order] .order-drag > span:last-child {
+  min-width: 0;
+}
+[data-group-order] .order-drag > span:last-child > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 440px) {
+  [data-group-order] [data-sort-key] {
+    flex-wrap: wrap;
+    gap: 0;
+    justify-content: space-between;
+  }
+  [data-group-order] .order-drag {
+    flex-basis: 100%;
+  }
+  [data-group-order] [data-sort-key] > button:not(.order-drag) {
+    width: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-sorting] [data-sort-key]:not([data-moving]) {
+    transition: transform 155ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
 /* The Week legend scrolls independently. Dates always share the available
    width and a single time axis, even with thirty selected schedules. */
 .week-board[data-weekly] .board-head {
@@ -1272,7 +1295,7 @@
   padding-right: 23px;
   padding-left: 6px;
 }
-.week-board[data-weekly] .board-heading [data-grip] {
+.board-heading [data-grip] {
   top: 0;
   touch-action: none;
   width: 24px;
@@ -1513,5 +1536,87 @@
   .seven-bars i {
     forced-color-adjust: none;
     background: ButtonText;
+  }
+}
+
+[data-board][data-reading] main {
+  max-width: 1220px;
+  margin-inline: auto;
+}
+[data-board] .site-header .vuc-dates {
+  overflow: hidden;
+}
+.pin-return {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  background: var(--u-well);
+  color: var(--u-muted);
+  font-size: 13px;
+  padding: 0 10px;
+}
+.pin-return :is(a, button) {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--u-selection-ink);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.welcome-find {
+  display: flex;
+  align-items: center;
+  background: var(--u-well);
+  border: 1px solid var(--u-line);
+  overflow: hidden;
+  border-radius: var(--u-radius);
+  margin-bottom: 5px;
+}
+.welcome-find:focus-within {
+  outline: 2px solid var(--u-focus);
+}
+.welcome-find input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  outline: 0;
+  font-size: 16px;
+}
+.welcome-find input::placeholder {
+  font-size: 13px;
+}
+.welcome-find button {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  cursor: pointer;
+}
+[data-strip] [data-grip] {
+  touch-action: none;
+}
+@media (max-width: 950px) {
+  [data-board] .site-header .vuc-dates {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 409px) {
+  [data-board] .view-picker label {
+    padding-inline: 4px;
+    font-size: 12px;
+    min-width: 36px;
+  }
+  [data-board] .header-actions > button {
+    width: 37px;
+    min-width: 37px;
+  }
+}
+@media (max-width: 349px) {
+  [data-board] .site-header .brand {
+    display: none;
   }
 }

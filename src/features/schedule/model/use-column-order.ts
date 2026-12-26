@@ -40,12 +40,13 @@ export function useColumnOrder(
     if (!items[to] || from === to) return;
     move(order, from, to);
     announce(
-      `${button.dataset.dragLabel}. Позиция ${to + 1} из ${items.length}.`,
+      `${button.dataset.dragLabel ?? items[from].dataset.dragLabel}. Позиция ${to + 1} из ${items.length}.`,
     );
     requestAnimationFrame(() => {
       if (!button.isConnected) return;
       button.focus({ preventScroll: true });
-      if (vertical) button.scrollIntoView({ block: 'nearest' });
+      if (vertical || button.closest('[data-strip]'))
+        button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
   }
   function onKeyDownCapture(e: KeyboardEvent<HTMLElement>) {
@@ -66,7 +67,6 @@ export function useColumnOrder(
     const item = itemAt(root, e.target);
     if (!item) return;
     if (
-      (vertical || root.closest('[data-weekly]')) &&
       e.pointerType === 'touch' &&
       !(e.target as Element).closest('[data-grip]')
     )
@@ -74,13 +74,23 @@ export function useColumnOrder(
     cancel.current?.();
     const { items, from } = item;
     const node = items[from],
-      viewport = scroller?.current ?? root;
+      viewport =
+        scroller?.current ??
+        root.closest<HTMLElement>('[data-sort-scroll]') ??
+        root;
     const id = e.pointerId,
       edge = vertical ? 'top' : 'left',
       size = vertical ? 'height' : 'width',
       axis = vertical ? 'clientY' : 'clientX';
     const offset = e[axis] - node.getBoundingClientRect()[edge];
     const start = e[axis];
+    const scrollPosition = () =>
+      vertical ? viewport.scrollTop : viewport.scrollLeft;
+    const initial = scrollPosition();
+    const boxes = items.map((el) => el.getBoundingClientRect());
+    const gap = Math.max(0, boxes[1][edge] - boxes[0][edge] - boxes[0][size]);
+    const pitch = boxes[from][size] + gap;
+
     let position = start,
       to = from,
       active = false,
@@ -89,14 +99,15 @@ export function useColumnOrder(
     const controller = new AbortController();
     const options = { signal: controller.signal };
     function paint() {
-      const bounds = root.getBoundingClientRect();
+      const bounds = viewport.getBoundingClientRect();
       const left = bounds[edge],
         right = left + bounds[size];
       const delta = position < left + 22 ? -9 : position > right - 22 ? 9 : 0;
       if (delta) {
         if (vertical) viewport.scrollTop += delta;
         else viewport.scrollLeft += delta;
-        if (viewport !== root) root.scrollLeft = viewport.scrollLeft;
+        if (!vertical && viewport !== root)
+          root.scrollLeft = viewport.scrollLeft;
       }
       const rect = node.getBoundingClientRect();
       shift +=
@@ -105,19 +116,36 @@ export function useColumnOrder(
       node.style.transform = vertical
         ? `translateY(${shift}px)`
         : `translateX(${shift}px)`;
-      delete items[to].dataset.drop;
+      const last = to;
       to = from;
       for (const [index, other] of items.entries()) {
         if (index === from) continue;
-        const box = other.getBoundingClientRect();
-        const threshold = box[edge] + box[size] * (index < from ? 0.6 : 0.4);
+        const box = boxes[index];
+        const threshold =
+          (other.dataset.fixed
+            ? box[edge]
+            : box[edge] + initial - scrollPosition()) +
+          box[size] * (index < from ? 0.6 : 0.4);
         if (index < from && position <= threshold) {
           to = index;
           break;
         }
         if (index > from && position >= threshold) to = index;
       }
-      if (to !== from) items[to].dataset.drop = to < from ? 'before' : 'after';
+      if (to !== last) {
+        for (const [index, other] of items.entries()) {
+          if (index === from) continue;
+          const amount =
+            index >= to && index < from
+              ? pitch
+              : index <= to && index > from
+                ? -pitch
+                : 0;
+          other.style.transform = amount
+            ? (vertical ? 'translateY(' : 'translateX(') + amount + 'px)'
+            : '';
+        }
+      }
       if (delta) frame = requestAnimationFrame(paint);
     }
     function finish(apply = false) {
@@ -129,8 +157,7 @@ export function useColumnOrder(
       // Capture the dragged position before removing its preview transform.
       if (apply && items.every((el) => root.contains(el))) commit(item!, to);
       delete node.dataset.moving;
-      node.style.removeProperty('transform');
-      delete items[to].dataset.drop;
+      for (const el of items) el.style.removeProperty('transform');
       delete root.dataset.sorting;
     }
     function update(event: globalThis.PointerEvent) {

@@ -45,7 +45,7 @@ export default function VucDayNav({
       <MobileDayNav view={view} vucOnly opening={false} onToday={onToday} />
     );
   return (
-    <nav className="border-b border-u-line-soft px-3 py-2" aria-label="Дни ВУЦ">
+    <nav className="vuc-dates min-w-0 flex-1 px-3 py-1" aria-label="Дни ВУЦ">
       <div className="flex items-center justify-between">
         <strong className="text-sm first-letter:uppercase">
           {formatDay(view.day, {

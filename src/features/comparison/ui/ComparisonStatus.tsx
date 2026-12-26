@@ -298,17 +298,6 @@ export default function ComparisonStatus({
               </ul>
             </Popover.Content>
           </Popover.Root>
-          <IconButton
-            label={
-              links.sharing
-                ? 'Копируем ссылку…'
-                : 'Скопировать ссылку на сравнение'
-            }
-            disabled={links.sharing || links.opening}
-            name="copy"
-            size={17}
-            onClick={links.copy}
-          />
         </div>
       </div>
       {links.manual && (

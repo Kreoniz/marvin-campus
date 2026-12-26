@@ -136,7 +136,7 @@ test('temporary selection, date/mode changes and copying preserve Home workspace
 
 test('repeated active navigation and equal order add no history; edits retain one step', (t) => {
   const env = environment(t);
-  const { view } = env.render();
+  const { view, adopt } = env.render();
   view.selectDay(day);
   view.selectDate(day);
   view.selectWeek(day);
@@ -161,12 +161,14 @@ test('repeated active navigation and equal order add no history; edits retain on
   view.subgroup(scheduleKey(a), 11);
   view.subgroup(scheduleKey(a), 11);
   assert.equal(env.pushes.length, 4);
+  assert.deepEqual(env.saved(), [a, b]);
+  adopt();
   assert.deepEqual(env.saved(), [{ ...a, subgroup: 11, subgroupNumber: 2 }]);
 });
 
-test('subgroup re-selection preserves a saved public number without a catalogue; choosing all adopts it', (t) => {
+test('subgroup re-selection preserves a saved public number without a catalogue; choosing all can be saved', (t) => {
   const env = environment(t);
-  const { view } = env.render();
+  const { view, adopt } = env.render();
   view.apply({
     ...view.current(),
     groups: [{ ...a, subgroup: 99, subgroupNumber: 2 }],
@@ -177,6 +179,8 @@ test('subgroup re-selection preserves a saved public number without a catalogue;
   view.apply({ ...view.current(), groups: [{ ...a, subgroupNumber: 2 }] });
   view.subgroup(scheduleKey(a), undefined);
   assert.equal(env.pushes.length, 1);
+  assert.deepEqual(env.saved(), [a, b]);
+  adopt();
   assert.deepEqual(env.saved(), [a]);
 });
 
@@ -191,8 +195,10 @@ test('choosing one of two subgroups with the same number preserves the selected 
       ],
     }),
   );
-  const { view } = env.render();
+  const { view, adopt } = env.render();
   view.subgroup(scheduleKey(a), 82);
+  assert.deepEqual(env.saved(), [a, b]);
+  adopt();
   assert.deepEqual(env.saved(), [{ ...a, subgroup: 82 }]);
   assert.equal(location.pathname, '/ab-123-sid82');
 });
@@ -256,13 +262,13 @@ test('VUC selection edits stay separate from the ordinary saved workspace', asyn
   assert.deepEqual(view.savedGroups, [platoon, saved[0]]);
 });
 
-test('selection edits adopt the viewed set; replaying history does not re-adopt it', (t) => {
+test('editing a shared set is temporary until saved and history never re-adopts it', (t) => {
   const env = environment(t);
-  const { view, links } = env.render();
+  const { view, links, adopt } = env.render();
   links.canonicalize();
   const original = view.current();
   view.addSchedule(c);
-  assert.deepEqual(env.saved(), [a, c]);
+  assert.deepEqual(env.saved(), [a, b]);
   view.reorder([c, a]);
   view.reorder([{ ...c }, { ...a }]);
   assert.equal(
@@ -270,6 +276,8 @@ test('selection edits adopt the viewed set; replaying history does not re-adopt 
     2,
     'one committed reorder is one history step',
   );
+  assert.deepEqual(env.saved(), [a, b]);
+  adopt();
   // History replay uses the same apply + canonicalize path as popstate.
   for (const previous of [
     original,

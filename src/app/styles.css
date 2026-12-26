@@ -757,11 +757,6 @@
   color: var(--u-category-ink);
   box-shadow: none;
 }
-[data-group-order] [data-dragging] {
-  opacity: 0.5;
-  outline: 2px solid var(--u-focus);
-  outline-offset: -2px;
-}
 @media (forced-colors: active) {
   .group-chip[data-spotlight] {
     outline: 2px solid Highlight;

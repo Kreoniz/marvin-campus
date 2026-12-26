@@ -23,13 +23,19 @@ import { compareDay } from '../../lib/domain.ts';
 import useScheduleHotkeys from './model/use-schedule-hotkeys.ts';
 import SiteHeader from '../../app/ui/SiteHeader.tsx';
 import ReleaseNotesDialog from '../../app/ui/ReleaseNotesDialog.tsx';
-import GroupPicker, { GroupPickerTrigger } from '../groups/ui/GroupPicker.tsx';
+import GroupPicker from '../groups/ui/GroupPicker.tsx';
 import ComparisonToolbar from './ui/ComparisonToolbar.tsx';
 import ComparisonStatus from './ui/ComparisonStatus.tsx';
 import MobileDayNav from './ui/MobileDayNav.tsx';
 import Calendar from '../schedule/ui/Calendar.tsx';
 import WeekBoard from '../schedule/ui/WeekBoard.tsx';
-import type { ColumnChoice } from '../schedule/model/week-board.ts';
+import { useDayNavigation } from './model/use-day-navigation.ts';
+import {
+  changeColumns,
+  shownColumns,
+  type ColumnChoice,
+  type ColumnChange,
+} from '../schedule/model/week-board.ts';
 import SourceDayCalendar, {
   type SourceDayCalendarHandle,
 } from '../schedule/ui/SourceDayCalendar.tsx';
@@ -91,14 +97,27 @@ export default function ComparisonPage({
     }
   });
   const [personalFriend, setPersonalFriend] = useState('');
-  const { view, links, source, colors, subgroupCatalog } = useComparison(
-    notify,
-    vucOnly,
-    preferredView !== 'week',
-    preferredView === 'mine' && !vucOnly
-      ? { owner: personalGroup, friend: personalFriend }
-      : undefined,
-  );
+  const [columns, choose] = useState<ColumnChoice>({ folded: [] });
+  const [released, setReleased] = useState<string>();
+  const [query, setQuery] = useState('');
+  function setColumns(next: ColumnChoice) {
+    setReleased(undefined);
+    choose(next);
+  }
+  function unpin(key: string) {
+    choose({ ...columns, pin: null });
+    setReleased(key);
+  }
+  const { view, links, source, colors, subgroupCatalog, temporary, adopt } =
+    useComparison(
+      notify,
+      vucOnly,
+      preferredView !== 'week',
+      preferredView === 'mine' && !vucOnly
+        ? { owner: personalGroup, friend: personalFriend }
+        : undefined,
+      [columns.pin ?? '', personalGroup],
+    );
   const pwa = usePwa();
   const [theme, setTheme] = useState<Appearance>(
     document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
@@ -149,7 +168,7 @@ export default function ComparisonPage({
     'campus-expanded-week',
     false,
   );
-  const [columns, setColumns] = useState<ColumnChoice>({ folded: [] });
+
   const [vimHotkeys, toggleVimHotkeys] = useDisplayFlag(
     'campus-vim-hotkeys',
     true,
@@ -168,7 +187,23 @@ export default function ComparisonPage({
     groups.length > 0 &&
     !links.opening &&
     !links.error;
-  function manageSchedules(key: string) {
+  const { openDay, selectScreen } = useDayNavigation(
+    view,
+    links,
+    scheduleView,
+    setScheduleView,
+  );
+  const roster = groups.filter((g) => !hiddenKinds.includes(selectionKind(g)));
+  const shown = shownColumns(roster, columns, personalGroup);
+  function change(action: ColumnChange) {
+    setColumns(changeColumns(shown, roster.map(scheduleKey), action));
+  }
+  const undo =
+    released && groups.some((g) => scheduleKey(g) === released)
+      ? () => change({ type: 'pin', key: released })
+      : undefined;
+  function manageSchedules(key: string, term = '') {
+    setQuery(term);
     setOrderFocus(key);
     setOrderOpen(true);
   }
@@ -283,7 +318,7 @@ export default function ComparisonPage({
     rememberScheduleView(vucOnly, value);
     if (value === scheduleView) return;
     setPersonalFriend('');
-    setScheduleView(value);
+    selectScreen(value);
     track('mobile_view_changed', { view: value });
   }
   const selectWeekDate = useCallback(
@@ -448,19 +483,29 @@ export default function ComparisonPage({
         </a>
         <div
           className="app-shell mx-auto max-w-[1440px] px-6 pt-2 compact:px-3 compact:pt-1"
-          data-board={board || undefined}
+          data-board={!!groups.length || links.opening || undefined}
+          data-reading={readingMine || scheduleView === 'list' || undefined}
         >
           <HelpDialog hideTrigger open={helpOpen} onOpenChange={setHelpOpen} />
           <SiteHeader
             vucOnly={vucOnly}
             dates={
-              board && (
-                <MobileDayNav
+              platoonDay ? (
+                <VucDayNav
                   view={view}
-                  opening={false}
-                  showDays={false}
+                  row={source.schedules[0]}
                   onToday={selectToday}
                 />
+              ) : (
+                (!!groups.length || links.opening) && (
+                  <MobileDayNav
+                    vucOnly={vucOnly}
+                    view={view}
+                    opening={false}
+                    showDays={false}
+                    onToday={selectToday}
+                  />
+                )
               )
             }
             viewControl={
@@ -475,17 +520,29 @@ export default function ComparisonPage({
             }
             settingsControl={
               <>
-                {board && (
-                  <button
-                    className="add-group board-find"
-                    type="button"
-                    ref={addGroupRef}
-                    onClick={() => manageSchedules('')}
-                    aria-label="Расписания"
-                    title="Найти или изменить расписания"
-                  >
-                    <Icon name="search" size={19} />
-                  </button>
+                {!!groups.length && !links.error && (
+                  <>
+                    <button
+                      type="button"
+                      className="board-find header-share"
+                      disabled={links.sharing || links.opening}
+                      aria-label={'Скопировать сравнение · ' + groups.length}
+                      title={'Скопировать сравнение · ' + groups.length}
+                      onClick={links.copy}
+                    >
+                      <Icon name="copy" size={17} />
+                    </button>
+                    <button
+                      className="add-group board-find"
+                      type="button"
+                      ref={addGroupRef}
+                      onClick={() => manageSchedules('')}
+                      aria-label="Расписания"
+                      title="Найти или изменить расписания"
+                    >
+                      <Icon name="search" size={19} />
+                    </button>
+                  </>
                 )}
                 <DisplaySettings
                   theme={theme}
@@ -511,6 +568,25 @@ export default function ComparisonPage({
             }
           />
           <main>
+            {temporary && !links.opening && !links.error && (
+              <div className="pin-return" role="status">
+                Открыто по ссылке <a href="/">К своему</a>
+                {!!groups.length && (
+                  <button onClick={adopt}>Сохранить набор</button>
+                )}
+              </div>
+            )}
+            {undo && !orderOpen && (
+              <div className="pin-return" role="status">
+                Откреплено <button onClick={undo}>Вернуть</button>
+                <button
+                  aria-label="Скрыть уведомление"
+                  onClick={() => setReleased(undefined)}
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              </div>
+            )}
             {pwa.offline && (
               <p className="my-2 text-xs text-u-muted" role="status">
                 Нет сети. Доступны сохранённые расписания.
@@ -563,8 +639,19 @@ export default function ComparisonPage({
                     open={orderOpen}
                     onOpenChange={setOrderOpen}
                     colors={colors}
-                    onMove={(key, offset) =>
-                      fromSearch(() => view.move(key, offset))
+                    query={query}
+                    setQuery={setQuery}
+                    columns={
+                      board
+                        ? {
+                            pin: shown.pinned && scheduleKey(shown.pinned),
+                            visible: shown.visible.map(scheduleKey),
+                            dock: (key) => change({ type: 'pin', key }),
+                            toggle: (key) => change({ type: 'toggle', key }),
+                            onUnpin: unpin,
+                            undo,
+                          }
+                        : undefined
                     }
                     onReorder={(groups) =>
                       fromSearch(() => view.reorder(groups))
@@ -582,22 +669,12 @@ export default function ComparisonPage({
                         onCompare={setPersonalFriend}
                         onPersonal={togglePersonalGroup}
                         onToday={selectToday}
-                        onSearch={() => {
-                          setOrderFocus('');
-                          setOrderOpen(true);
-                        }}
-                        search={
-                          <GroupPickerTrigger
-                            buttonRef={addGroupRef}
-                            onClick={() => setOrderFocus('')}
-                          />
-                        }
+                        onSearch={() => manageSchedules('')}
                       />
                     ) : board ? null : groups.length ||
                       links.opening ||
                       vucOnly ? (
                       <ComparisonToolbar
-                        singlePlatoon={platoonDay}
                         showAll={lanes.active ? !lanes.compact : undefined}
                         personalToggle={canFocusWeek}
                         laneAction={lanes.action}
@@ -653,29 +730,19 @@ export default function ComparisonPage({
                         hasSpotlights={spotlightGroupIds.length > 0}
                         onSpotlight={spotlight}
                         addGroupRef={addGroupRef}
-                        onGroups={() => setOrderFocus('')}
-                        onToday={selectToday}
                       />
                     ) : null}
                     {readingMine ? null : groups.length || links.opening ? (
                       <>
-                        {board ? null : platoonDay ? (
-                          <VucDayNav
+                        {!board && !platoonDay && scheduleView !== 'week' && (
+                          <MobileDayNav
+                            vucOnly={vucOnly}
                             view={view}
-                            row={source.schedules[0]}
+                            opening={links.opening}
+                            showWeekControls={false}
+
                             onToday={selectToday}
                           />
-                        ) : (
-                          (mobile || scheduleView !== 'week') && (
-                            <MobileDayNav
-                              vucOnly={vucOnly}
-                              view={view}
-                              opening={links.opening}
-                              showWeekControls={mobile}
-                              showDays={scheduleView !== 'week'}
-                              onToday={selectToday}
-                            />
-                          )
                         )}
                         {!board && !mobile && !vucOnly && (
                           <ComparisonStatus
@@ -707,21 +774,8 @@ export default function ComparisonPage({
                             week={week}
                             day={day}
                             onDay={selectWeekDate}
-                            openDay={
-                              generalWeek
-                                ? (date) => {
-                                    view.selectDay(date);
-                                    selectFormat('day');
-                                    requestAnimationFrame(() =>
-                                      document
-                                        .querySelector<HTMLButtonElement>(
-                                          '[data-schedule-day="' + date + '"]',
-                                        )
-                                        ?.focus(),
-                                    );
-                                  }
-                                : undefined
-                            }
+                            openDay={generalWeek ? openDay : undefined}
+                            onUnpin={unpin}
                             dayReveal={dayReveal}
                             mobile={mobile}
                             layers={layers}
@@ -877,14 +931,30 @@ export default function ComparisonPage({
                             <br />
                             Добавь группу друга, чтобы увидеть общее время.
                           </p>
-                          <GroupPickerTrigger
-                            labelled
-                            buttonRef={addGroupRef}
-                            onClick={() => setOrderFocus('')}
-                          />
+                          <div className="welcome-find">
+                            <input
+                              type="search"
+                              autoComplete="off"
+                              placeholder="Группа, преподаватель, аудитория"
+                              aria-label="Найти расписание"
+                              value={orderOpen ? query : ''}
+                              onChange={(event) =>
+                                manageSchedules('', event.target.value)
+                              }
+                            />
+                            <button
+                              type="button"
+                              className="add-group"
+                              ref={addGroupRef}
+                              onClick={() => manageSchedules('')}
+                              aria-label="Открыть поиск"
+                            >
+                              <Icon name="search" size={19} />
+                            </button>
+                          </div>
                           <a
                             href="/vuc"
-                            className="ml-3 inline-flex min-h-11 items-center text-sm underline underline-offset-2"
+                            className="inline-flex min-h-11 items-center text-sm underline underline-offset-2"
                           >
                             Расписания ВУЦ →
                           </a>

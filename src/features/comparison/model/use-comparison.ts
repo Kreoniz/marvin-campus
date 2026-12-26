@@ -79,7 +79,7 @@ export interface ComparisonView extends ViewState {
   selectWeek(value: string): void;
   selectDay(value: string): void;
   selectMode(value: Mode): void;
-  move(key: string, offset: number): void;
+
   example(): void;
 }
 
@@ -164,6 +164,7 @@ function useSchedules(
   selection: Selection[],
   week: string,
   enabled: boolean,
+  priority: string[],
   date?: string,
 ) {
   const period = date ? 'date:' + date : week;
@@ -175,8 +176,13 @@ function useSchedules(
     enabled ? selection.map(scheduleKey).sort() : [],
   );
   const ids = useMemo<string[]>(() => JSON.parse(idKey), [idKey]);
+  // Request the pinned and personal schedules first on a cold open.
+  // Keep the storage subscription keyed by membership, independent of order.
+  const order = [
+    ...new Set([...priority, ...selection.map(scheduleKey)]),
+  ].filter((key) => ids.includes(key));
   const queries = useQueries({
-    queries: ids.map((key) =>
+    queries: order.map((key) =>
       selectionWeekOptions(
         selection.find((ref) => scheduleKey(ref) === key)!,
         week,
@@ -237,7 +243,7 @@ function useSchedules(
   }, [ids, week, period, date]);
   const availableSchedules: GroupSchedule[] = selection.map((ref) => {
     const key = scheduleKey(ref),
-      query = queries[ids.indexOf(key)];
+      query = queries[order.indexOf(key)];
     const local = saved.period === period ? saved.entries[key] : undefined;
     const observed = Math.max(now, Date.now(), query?.dataUpdatedAt ?? 0);
     const snapshot = preferredSnapshot(
@@ -280,7 +286,7 @@ function useSchedules(
     };
   });
   const changeAt = nextSnapshotChangeAt(
-    ids.flatMap((key, index) => [
+    order.flatMap((key, index) => [
       queries[index]?.data,
       saved.period === period ? saved.entries[key]?.snapshot : undefined,
     ]),
@@ -367,10 +373,27 @@ export function useComparison(
   vucOnly = false,
   singleDate = false,
   personal?: { owner: string; friend: string },
+  priority: string[] = [],
 ) {
   const client = useQueryClient();
   const [state, setState] = useState(initialView);
   const stateRef = useRef(state);
+  const [temporary, setTemporary] = useState(() => {
+    if (typeof location === 'undefined' || vucOnly) return false;
+    const url = new URL(location.href);
+    return (
+      (url.pathname !== '/' ||
+        url.searchParams.has('g') ||
+        url.searchParams.has('s')) &&
+      restoreSelection(state, false).groups.length > 0
+    );
+  });
+  const protectSaved = useRef(temporary);
+  function adopt() {
+    rememberSelection(stateRef.current.groups, false);
+    protectSaved.current = false;
+    setTemporary(false);
+  }
   const [openedAt] = useState(() =>
     typeof location === 'undefined'
       ? undefined
@@ -426,9 +449,9 @@ export function useComparison(
       )
         return false;
       apply(next);
-      // Explicit links are temporary views. Only an intentional selection edit
-      // adopts their set as the saved workspace; dates and copying do not.
-      if (value.groups && !sameGroups) rememberSelection(next.groups, vucOnly);
+      // Exploring a shared link must leave the saved workspace accessible.
+      if (value.groups && !sameGroups && !protectSaved.current)
+        rememberSelection(next.groups, vucOnly);
       changedRef.current();
       return true;
     }
@@ -582,15 +605,6 @@ export function useComparison(
         if (!change({ mode })) return;
         track('mode_changed', { mode });
       },
-      move(key, offset) {
-        const groups = stateRef.current.groups;
-        const index = groups.findIndex((group) => scheduleKey(group) === key),
-          target = index + offset;
-        if (index < 0 || target < 0 || target >= groups.length) return;
-        const next = groups.slice();
-        [next[index], next[target]] = [next[target], next[index]];
-        reorder(next);
-      },
       example() {
         change({
           groups: [
@@ -626,7 +640,7 @@ export function useComparison(
       const value = view.current();
       if (!vucOnly) rememberGroups(value.groups);
       history.replaceState(
-        { campusView: value },
+        { ...history.state, campusView: value },
         '',
         viewURL(value, new URL(location.href)),
       );
@@ -656,7 +670,12 @@ export function useComparison(
         const value = view.current();
         if (!vucOnly) rememberGroups(value.groups);
         history.pushState(
-          { campusView: value },
+          {
+            campusView: value,
+            campusLocation: history.state?.campusLocation
+              ? { screen: history.state.campusLocation.screen }
+              : undefined,
+          },
           '',
           viewURL(value, new URL(location.href)),
         );
@@ -821,6 +840,7 @@ export function useComparison(
     active,
     state.week,
     !linkState.opening && !linkState.error,
+    priority,
     vucOnly && singleDate && state.groups.length === 1 ? state.day : undefined,
   );
   const busy = linkState.opening || source.pending;
@@ -979,5 +999,5 @@ export function useComparison(
     reportedSelections.current = next;
   }, [busy, source.schedules]);
 
-  return { view, links, source, colors, subgroupCatalog };
+  return { temporary, adopt, view, links, source, colors, subgroupCatalog };
 }

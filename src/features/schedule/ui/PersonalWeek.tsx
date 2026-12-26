@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { Popover } from 'unlikely-ui/popover';
 import type { ComparisonView } from '../../comparison/model/use-comparison.ts';
 import MobileDayNav from '../../comparison/ui/MobileDayNav.tsx';
@@ -31,7 +31,7 @@ interface Props {
   onPersonal: (id: string) => void;
   onCompare: (id: string) => void;
   onToday: () => void;
-  search: ReactNode;
+
   onSearch: () => void;
 }
 
@@ -53,7 +53,7 @@ export default function PersonalWeek({
   onPersonal,
   onCompare,
   onToday,
-  search,
+
   onSearch,
 }: Props) {
   const [friendKey, setFriendKey] = useState(savedFriend);
@@ -180,9 +180,6 @@ export default function PersonalWeek({
             </select>
           </label>
         )}
-        <div className="shrink-0 compact:[&_.add-group]:size-11 compact:[&_.add-group]:p-0">
-          {search}
-        </div>
       </div>
       {!mine ? (
         <div className="p-4">
@@ -210,6 +207,7 @@ export default function PersonalWeek({
       ) : (
         <>
           <MobileDayNav
+            showWeekControls={false}
             view={view}
             opening={false}
             onToday={onToday}

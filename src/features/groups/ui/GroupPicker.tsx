@@ -35,13 +35,14 @@ import {
 } from '../../../lib/subgroup-search.ts';
 import type { GroupColors } from '../../../lib/colors.ts';
 import Icon from '../../../shared/ui/Icon.tsx';
-import GroupOrder from './GroupOrder.tsx';
+import GroupOrder, { type ColumnControls } from './GroupOrder.tsx';
 import {
   resourceSearchOptions,
   vucSearchOptions,
 } from '../../resources/api.ts';
 
 interface Props {
+  columns?: ColumnControls;
   selected: Selection[];
   vucOnly?: boolean;
   hiddenKinds?: ScheduleKind[];
@@ -52,7 +53,8 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   colors: GroupColors;
-  onMove: (key: string, offset: number) => void;
+  query: string;
+  setQuery: (q: string) => void;
   onReorder: (groups: Selection[]) => void;
   onRemove: (key: string) => void;
   focusScheduleKey: string;
@@ -124,6 +126,7 @@ export default function GroupPicker({
 }
 
 function ScheduleSearch({
+  columns,
   selected,
   vucOnly = false,
   hiddenKinds = [],
@@ -132,12 +135,12 @@ function ScheduleSearch({
   returnFocus,
   open,
   colors,
-  onMove,
+  query,
+  setQuery,
   onReorder,
   onRemove,
   focusScheduleKey,
 }: Omit<Props, 'children' | 'onOpenChange'>) {
-  const [query, setQuery] = useState('');
   const [managing, setManaging] = useState(false);
   const resultScroll = useRef<HTMLElement | null>(null);
   const savedScroll = useRef(0);
@@ -164,7 +167,8 @@ function ScheduleSearch({
           ?.focus(),
       );
   }, [open, focusScheduleKey]);
-  const enabled = open && (vucOnly || term.length >= 2) && term === debounced;
+  const enabled =
+    open && !managing && (vucOnly || term.length >= 2) && term === debounced;
   const selectedKeys = new Set(selected.map(scheduleKey));
   const { schedules } = useResourceInspector();
   const groups = useQuery({
@@ -371,7 +375,7 @@ function ScheduleSearch({
   return (
     <Dialog.Content
       showCloseButton={false}
-      className="schedule-search flex h-[min(560px,calc(100dvh-24px))] w-[min(500px,calc(100vw-24px))] max-h-[calc(100dvh-24px)] flex-col overflow-y-auto p-4"
+      className="schedule-search flex h-[min(620px,calc(100dvh-24px))] w-[min(560px,calc(100vw-24px))] max-h-[calc(100dvh-24px)] flex-col overflow-y-auto p-4"
       initialFocus={() =>
         (focusScheduleKey
           ? document.querySelector<HTMLElement>(
@@ -390,7 +394,7 @@ function ScheduleSearch({
             ).find((button) => button.offsetParent !== null)
           : null) ??
         returnFocus.current ??
-        document.querySelector<HTMLButtonElement>('.welcome .add-group') ??
+        document.querySelector<HTMLInputElement>('.welcome input') ??
         true
       }
     >
@@ -436,7 +440,6 @@ function ScheduleSearch({
           onInputValueChange={(value, details) => {
             if (details.reason !== 'item-press') {
               setQuery(value);
-              setManaging(false);
             }
           }}
           itemToStringLabel={(result) => selectionLabel(result.selection)}
@@ -466,14 +469,22 @@ function ScheduleSearch({
               id={searchId}
               ref={input}
               placeholder={
-                vucOnly ? 'Например, 431' : 'ФИТ-232, Иванов, 8-201, ВУЦ'
+                managing
+                  ? 'Фильтр выбранных'
+                  : vucOnly
+                    ? 'Например, 431'
+                    : 'ФИТ-232, Иванов, 8-201, ВУЦ'
               }
               autoComplete="off"
             />
           </div>
           <div className="flex min-h-11 shrink-0 items-center justify-between gap-2">
             <Field.Label className="sr-only" htmlFor={searchId}>
-              {vucOnly ? 'Номер ВУЦ' : 'Что найти'}
+              {managing
+                ? 'Фильтр выбранных'
+                : vucOnly
+                  ? 'Номер ВУЦ'
+                  : 'Что найти'}
             </Field.Label>
             <Combobox.Status
               className="m-0 flex min-w-0 items-center gap-1.5 p-0 text-xs font-medium text-u-selection-ink"
@@ -496,7 +507,7 @@ function ScheduleSearch({
                 ) : null)}
             </Combobox.Status>
 
-            {managing && (term || vucOnly) ? (
+            {managing ? (
               <Button
                 variant="ghost"
                 className="min-h-11 px-1 text-xs"
@@ -518,6 +529,7 @@ function ScheduleSearch({
                 className="min-h-11 px-1 text-xs"
                 onClick={() => {
                   savedScroll.current = resultScroll.current?.scrollTop ?? 0;
+                  setQuery('');
                   setManaging(true);
                 }}
               >
@@ -537,14 +549,16 @@ function ScheduleSearch({
           {showManagement && (
             <section
               className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+              data-sort-scroll=""
               aria-label="Выбранные расписания"
             >
               {selected.length ? (
                 <GroupOrder
+                  columns={columns}
                   hiddenKinds={hiddenKinds}
                   groups={selected}
                   colors={colors}
-                  onMove={onMove}
+                  filter={managing ? query : ''}
                   onReorder={onReorder}
                   onRemove={onRemove}
                   onEmpty={() => {
@@ -653,39 +667,15 @@ function ScheduleSearch({
           {announcement}
         </span>
       </Field.Root>
-    </Dialog.Content>
-  );
-}
-
-export function GroupPickerTrigger({
-  labelled = false,
-  buttonRef,
-  onClick,
-}: {
-  labelled?: boolean;
-  buttonRef?: RefObject<HTMLButtonElement | null>;
-  onClick?: () => void;
-}) {
-  return (
-    <Dialog.Trigger
-      ref={buttonRef}
-      onClick={onClick}
-      render={
-        <Button
-          className={
-            labelled
-              ? 'add-group compact:min-h-11'
-              : 'add-group compact:size-11 compact:min-h-11 compact:min-w-11 compact:p-0'
+      {selected.length > 0 && (
+        <Dialog.Close
+          render={
+            <Button className="mt-2 min-h-11 w-full">
+              Открыть расписание · {selected.length}
+            </Button>
           }
-          variant={labelled ? 'primary' : 'secondary'}
-          aria-label={labelled ? 'Найти расписание' : 'Расписания'}
         />
-      }
-    >
-      <Icon name={labelled ? 'plus' : 'search'} />
-      <span className={labelled ? undefined : 'compact:hidden'}>
-        {labelled ? 'Найти расписание' : 'Расписания'}
-      </span>
-    </Dialog.Trigger>
+      )}
+    </Dialog.Content>
   );
 }
