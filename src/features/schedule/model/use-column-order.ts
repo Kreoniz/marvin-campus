@@ -88,15 +88,9 @@ export function useColumnOrder(
       vertical ? viewport.scrollTop : viewport.scrollLeft;
     const initial = scrollPosition();
     const boxes = items.map((el) => el.getBoundingClientRect());
-    // On a two-line row the grip is above the visual midpoint. Crossing
-    // the neighbouring grip must be sufficient to drop on that row.
-    const targets = vertical
-      ? items.map(
-          (el, i) =>
-            el.querySelector('[data-grip]')?.getBoundingClientRect() ??
-            boxes[i],
-        )
-      : boxes;
+    // Compare the centre of the moving row with its neighbours. A grab
+    // near the left or top edge should travel as far as a central grab.
+    const centre = boxes[from][size] / 2 - offset;
     const gap = Math.max(0, boxes[1][edge] - boxes[0][edge] - boxes[0][size]);
     const pitch = boxes[from][size] + gap;
 
@@ -111,7 +105,9 @@ export function useColumnOrder(
       const bounds = viewport.getBoundingClientRect();
       const left = bounds[edge],
         right = left + bounds[size];
-      const delta = position < left + 22 ? -9 : position > right - 22 ? 9 : 0;
+      const edgeZone = vertical ? 20 : 8;
+      const delta =
+        position < left + edgeZone ? -9 : position > right - edgeZone ? 9 : 0;
       if (delta) {
         if (vertical) viewport.scrollTop += delta;
         else viewport.scrollLeft += delta;
@@ -125,21 +121,22 @@ export function useColumnOrder(
       node.style.transform = vertical
         ? `translateY(${shift}px)`
         : `translateX(${shift}px)`;
+      const cursor = position + centre;
       const last = to;
       to = from;
       for (const [index, other] of items.entries()) {
         if (index === from) continue;
-        const box = targets[index];
+        const box = boxes[index];
         const threshold =
           (other.dataset.fixed
             ? box[edge]
             : box[edge] + initial - scrollPosition()) +
-          box[size] * (index < from ? 0.6 : 0.4);
-        if (index < from && position <= threshold) {
+          box[size] * (index < from ? 0.92 : 0.08);
+        if (index < from && cursor <= threshold) {
           to = index;
           break;
         }
-        if (index > from && position >= threshold) to = index;
+        if (index > from && cursor >= threshold) to = index;
       }
       if (to !== last) {
         for (const [index, other] of items.entries()) {
