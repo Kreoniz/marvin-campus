@@ -3,7 +3,34 @@
 Deployment remains manual by the owner's choice. GitHub CI validates the
 repository. The existing admin SSH connection runs the installed receiver.
 
-## Current release 0.12.0 — 2026-12-26
+## Current release 0.13.0 — 2026-12-26
+
+[Campus 0.13.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.13.0)
+was activated at `2026-12-26T12:59:26Z` from release revision
+`13ca2e7b6bff9492afbd07a3d537a090b506a071`. The image config ID is
+`sha256:c26a571ce8a3015b5a51754ce893ab2e31b7cf2b7689ff7048e5a6b050cdafc4`.
+The published archive SHA-256 is
+`42b2f6b8351a420b1e62cb6291db03ce07edb2bbafbf0d0f48eeb856be89297d`.
+
+[GitHub CI](https://github.com/Kreoniz/marvin-campus/actions/runs/51949629230)
+passed for the release revision. Both published assets matched their local
+digests. The isolated image and public site matched 40 asset hashes and
+passed three app-shell routes and API health checks. A live VUC date matched
+6 lessons in the weekly response. MCP returned 401 without credentials.
+The receiver preserved all 108 legacy comparisons. The SQLite backup passed
+`quick_check`. The previous image was verified and only the selected image
+changed in the production environment.
+
+Chromium checked the packaged calendar with synthetic schedules at widths
+from 320 to 1380 px. Scenarios covered shared lessons, possible meeting
+times near a teacher's class, skipped weeks, stopping and resuming a search,
+time sharing, drag and keyboard moves, pin undo, saved workspaces and Back.
+A 30-schedule Week opened a time list and then the matching Day column.
+Two open tabs retained 0.12.0 and an unfinished search while the update
+waited. The next offline launch used 0.13.0 with cached schedules. Manual
+rollback and reload of the other tab passed in isolation.
+
+## Previous release 0.12.0 — 2026-12-26
 
 [Campus 0.12.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.12.0)
 was activated at `2026-12-26T11:49:36Z` from release revision
