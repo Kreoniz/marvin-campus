@@ -3,7 +3,33 @@
 Deployment remains manual by the owner's choice. GitHub CI validates the
 repository. The existing admin SSH connection runs the installed receiver.
 
-## Current release 0.11.0 — 2026-12-26
+## Current release 0.12.0 — 2026-12-26
+
+[Campus 0.12.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.12.0)
+was activated at `2026-12-26T11:49:36Z` from release revision
+`89b95e0d186f05ab21094756971d481ec91e8c5d`. The image config ID is
+`sha256:4d5d34d5253f1781c9665a8a2682d34def2a94dd9443b7305b44c1fea42ff017`.
+The published archive SHA-256 is
+`c802f2f12a5ffaf4e047c3fdf5b81d2f14d55d0edbf6bda114021049cac194ca`.
+
+[GitHub CI](https://github.com/Kreoniz/marvin-campus/actions/runs/51942288904)
+passed for the release revision. The isolated image and public site matched
+all 37 asset hashes and passed three app-shell routes and API health checks.
+A live VUC date matched 6 lessons in the weekly response. MCP returned
+401 without credentials. The receiver preserved all 108 legacy comparisons.
+The SQLite backup passed `quick_check`. The previous image was verified
+and only the image selection changed in the environment.
+
+Chromium checked seven visible dates with synthetic schedules at widths
+from 320 to 1380 px. Opening a date preserved folded columns and keyboard
+focus. Checks covered overlapping lessons, partial data, reduced motion,
+touch scrolling, reordering and cancellation. With 30 schedules, a drag
+reached the last position in Week, Day and the sidebar. Two open tabs
+kept 0.11.0 and an unfinished search while the update waited. The next
+offline launch opened 0.12.0 with cached schedules. Manual
+rollback and reloading the other tab passed in the isolated browser.
+
+## Previous release 0.11.0 — 2026-12-26
 
 [Campus 0.11.0](https://github.com/Kreoniz/marvin-campus/releases/tag/v0.11.0)
 was activated at `2026-12-26T11:05:52Z` from release revision
