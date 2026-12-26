@@ -386,7 +386,7 @@ function Calendar({
               style={
                 {
                   '--hour-height': `${60 * scale}px`,
-                  gridTemplateRows: `${overview ? 28 : 44}px auto ${calendarHeight}px`,
+                  gridTemplateRows: `${overview ? 28 : 36}px auto ${calendarHeight}px`,
                   gridTemplateColumns: `${railWidth}px ${minima.map((minimum) => `minmax(${minimum}px,1fr)`).join(' ')}`,
                   minWidth:
                     railWidth +
@@ -404,7 +404,7 @@ function Calendar({
                     <button
                       type="button"
                       key={date}
-                      className={`day-heading border-0 border-r border-b border-(--u-line-soft) text-left text-sm font-bold capitalize compact:text-[13px] ${!placeholder && day === date ? 'selected bg-(--u-selection) text-(--u-selection-ink) shadow-[inset_0_0_0_1.5px_var(--u-selection-border)]' : 'bg-transparent'}`}
+                      className={`day-heading border-0 border-r border-b border-(--u-line-soft) text-left text-sm font-bold capitalize compact:text-[13px] ${!placeholder && day === date ? 'selected bg-(--u-selection) text-(--u-selection-ink) shadow-[inset_0_-2px_var(--u-selection-border)]' : 'bg-transparent'}`}
                       data-schedule-day={date}
                       tabIndex={overview ? -1 : undefined}
                       disabled={placeholder}
@@ -428,12 +428,12 @@ function Calendar({
                           <span>
                             {formatDay(date, {
                               weekday:
-                                overview && minima[index] >= 260
+                                overview && minima[index] >= 340
                                   ? 'long'
                                   : 'short',
                             })}
                           </span>
-                          {overview && minima[index] >= 260 ? ', ' : ' '}
+                          {overview && minima[index] >= 340 ? ', ' : ' '}
                           {Number(date.slice(8))}
                           {layers.presence &&
                             !vucOnly &&
@@ -443,7 +443,7 @@ function Calendar({
                             result.presence.map((range) => (
                               <span
                                 key={range.start}
-                                className="ml-2 inline-block border-l-2 border-campus-presence-border pl-1 text-[10px] font-medium tabular-nums normal-case compact:text-[11px]"
+                                className="ml-2 inline-block border-l-2 border-campus-presence-border pl-1 text-[11px] font-semibold tabular-nums normal-case compact:text-xs"
                                 title="В вузе вместе по расписанию"
                               >
                                 <span

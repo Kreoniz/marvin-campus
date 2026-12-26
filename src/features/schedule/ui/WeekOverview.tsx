@@ -35,29 +35,13 @@ function WeekOverview({
   disabled: boolean;
   onDay: (date: string) => void;
 }) {
-  const ticks = [start, start + 240, start + 480].filter((t) => t < end);
-  const position = (t: number) => `${((t - start) / (end - start)) * 100}%`;
   return (
     <nav
-      className="week-overview flex border-b border-u-line-soft pb-1"
+      className="week-overview flex px-1 pb-1"
       data-schedule-days
       aria-label="Обзор недели"
       inert={disabled}
     >
-      <div
-        className="relative mt-6 mb-1 w-8 shrink-0 text-[10px] leading-none text-u-muted tabular-nums max-[349px]:hidden"
-        aria-hidden="true"
-      >
-        {ticks.map((t) => (
-          <span
-            className="absolute right-1.5 -translate-y-1/2 first:translate-y-0"
-            key={t}
-            style={{ top: position(t) }}
-          >
-            {String(t / 60).padStart(2, '0')}
-          </span>
-        ))}
-      </div>
       <div className="relative grid min-w-0 flex-1 grid-cols-7">
         {!disabled && (
           <span
@@ -117,15 +101,8 @@ function WeekOverview({
               </span>
               <span
                 aria-hidden="true"
-                className="relative block h-14 overflow-hidden rounded-sm bg-u-well/55 [@media(max-height:500px)]:h-6"
+                className="relative block mx-0.5 h-6 overflow-hidden rounded-xs bg-u-well/55"
               >
-                {ticks.slice(1).map((t) => (
-                  <span
-                    key={t}
-                    className="absolute inset-x-0 border-t border-u-line-soft"
-                    style={{ top: position(t) }}
-                  />
-                ))}
                 {count ? (
                   <svg
                     viewBox={`0 0 100 ${end - start}`}
@@ -142,7 +119,7 @@ function WeekOverview({
                           if (!block.memberLessons[key]) return [];
                           const { start: from, end: to } = block.lesson;
                           return [
-                            `M${pitch * i + gap / 2} ${from - start}h${pitch - gap}v${Math.max(10, to - from - 3)}h-${pitch - gap}Z`,
+                            `M${pitch * i + gap / 2} ${from - start}h${pitch - gap}v${Math.max(12, to - from - 9)}h-${pitch - gap}Z`,
                           ];
                         })
                         .join('');

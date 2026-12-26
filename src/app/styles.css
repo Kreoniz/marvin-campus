@@ -68,6 +68,34 @@
   }
 }
 
+/* Keep the timetable neutral so source colours and the time indicator stand out. */
+.u-theme[data-appearance='dark'] {
+  --u-canvas: #101515;
+  --u-surface: #171d1e;
+  --u-well: #111617;
+  --u-surface-raised: #1d2425;
+  --u-surface-hover: #263031;
+  --u-ink: #f1f5f4;
+  --u-muted: #aab9ba;
+  --u-line: #526163;
+  --u-line-soft: #2b3536;
+  --u-selection: #16392f;
+  --u-selection-ink: #90ecc2;
+  --u-selection-border: #59ce9e;
+}
+.u-theme[data-appearance='light'] {
+  --u-canvas: #f1f5f5;
+  --u-surface: #fff;
+  --u-surface-hover: #e8eeee;
+  --u-line-soft: #dce5e5;
+  --u-muted: #526061;
+  --u-well: #f3f6f7;
+  --u-surface-raised: #f6f9fa;
+  --u-selection: #ddf5eb;
+  --u-selection-ink: #096044;
+  --u-selection-border: #138258;
+}
+
 /* Resource kind is also explicit text/icon. These sparse diagonal glyphs are decorative;
    parallel-event stripes, remote dashes and saved clocks keep separate meanings. */
 .resource-card {
@@ -95,7 +123,7 @@
   z-index: 0;
   pointer-events: none;
   background: var(--resource-motif);
-  opacity: 0.28;
+  opacity: 0.16;
   mask-size: 64px 64px;
   mask-repeat: repeat;
 }
@@ -411,11 +439,11 @@
   background: color-mix(in srgb, var(--chip) 60%, white);
 }
 .group-selection-scroll > .u-scrollbar[data-orientation='horizontal'] {
-  height: 8px;
+  height: 6px;
   bottom: 0;
 }
 .group-selection-scroll .u-scroll-thumb::before {
-  inset: 2px 0;
+  inset: 2px 0 1px;
   background: var(--u-muted);
 }
 .group-selection-scroll .u-scroll-thumb:is(:hover, :active)::before {
@@ -620,7 +648,15 @@
 .group-chip {
   user-select: none;
 }
+.group-chip:not(.resource-card, [data-spotlight]) {
+  background: color-mix(in srgb, var(--chip) 15%, var(--u-surface));
+  box-shadow: inset 3px 0 var(--chip);
+}
+.group-chip:not(.resource-card, [data-spotlight]) strong {
+  color: light-dark(var(--u-ink), var(--chip));
+}
 .group-chip[data-spotlight] {
+  color: var(--u-category-ink);
   background-color: color-mix(in srgb, var(--chip) 70%, white);
   box-shadow: inset 0 0 0 2px var(--u-category-ink);
 }
@@ -683,6 +719,15 @@
   width: 118px;
   min-width: 118px;
   max-width: 118px;
+}
+@media (max-width: 350px) {
+  .toolbar[data-personal-count='2'] .group-chip[data-week-toggle] {
+    min-width: 0;
+    width: calc(50vw - 60px);
+  }
+  .toolbar[data-personal-count='2'] [data-week-toggle] button[aria-haspopup] {
+    padding-inline: 1px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .group-chip[data-week-toggle] {

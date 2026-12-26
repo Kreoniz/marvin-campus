@@ -72,7 +72,7 @@ interface Pointer {
 const chipStyle = (color: number) =>
   ({ '--chip': chipColor(color) }) as CSSProperties;
 const chipClassName =
-  'group-chip flex h-11 shrink-0 rounded-[var(--u-radius)] bg-[var(--chip)] [color:var(--u-category-ink)]';
+  'group-chip flex h-11 shrink-0 rounded-[var(--u-radius)] text-u-ink';
 const chipWidth = (selection: Selection) =>
   selectionKind(selection) === 'lecturer' || isGroup(selection)
     ? 'w-24 min-w-24'
@@ -434,7 +434,7 @@ export default function GroupStrip(props: Props) {
                 ? 'Вернуть в сетку'
                 : 'Скрыть в сетке, оставить в сравнении'
             }
-            className="relative grid h-11 w-8 shrink-0 cursor-pointer place-items-center border-r border-current/20 bg-transparent text-inherit hover:bg-black/10 focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-default disabled:opacity-40"
+            className="relative grid h-11 w-8 shrink-0 cursor-pointer place-items-center border-r border-current/10 bg-transparent text-inherit hover:bg-black/10 focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-default disabled:opacity-40"
             onClick={lane.toggleHidden}
           >
             <Icon name={lane.hidden ? 'hidden' : 'visible'} size={15} />
@@ -501,7 +501,7 @@ export default function GroupStrip(props: Props) {
             trigger={
               <button
                 type="button"
-                className="flex min-h-11 min-w-0 flex-auto cursor-pointer items-center justify-center gap-1 border-0 bg-transparent px-2 text-inherit focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--u-category-ink)"
+                className="flex min-h-11 min-w-0 flex-auto cursor-pointer items-center justify-center gap-1 border-0 bg-transparent px-2 text-inherit focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
                 data-drag-id={scheduleKey(group)}
                 aria-describedby={`group-drag-help${issue ? ` group-issue-${scheduleKey(group)}` : ''}`}
                 onKeyDown={(event) => keyboard(event, group)}
@@ -557,14 +557,14 @@ export default function GroupStrip(props: Props) {
   return (
     <>
       <AutoHideScrollArea
-        className="group-selection-scroll group/groups h-14 min-w-0 compact:flex-1 [--u-scroll-area-size:8px]"
+        className="group-selection-scroll group/groups h-13 min-w-0 compact:flex-1 [--u-scroll-area-size:8px]"
         data-dragging={drag ? '' : undefined}
         role="group"
         aria-label="Выбранные расписания"
       >
         <ScrollArea.Viewport
           ref={scroller}
-          className="group-controls relative pb-2"
+          className="group-controls relative pb-1"
           role="region"
           aria-label="Прокрутка выбранных расписаний"
         >
