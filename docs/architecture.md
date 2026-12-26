@@ -69,6 +69,13 @@
   survive selection changes. Snapshot deadlines and current errors are checked
   independently of publication. A unique source occurrence can keep its card
   through an edit to its time or room without changing shared-event matching.
+- `src/lib/planner.ts` calculates date presets, remaining breaks and pairwise
+  intersections over the same subgroup-aware schedule data as the calendar.
+  The planner requests one weekly pair at a time through the existing query
+  client. It starts with the selected week when in range, respects Retry-After
+  and checks snapshot expiry on reuse. Stop invalidates the search generation.
+  Shared queries may finish without advancing a stopped search. No new server
+  endpoint, person-tracking data or persistent search history is needed.
 - `src/features/schedule`: time grid and lesson cards; geometry stays separate
   from the pure calculations in `src/lib`. Day and week views both render the
   same consolidated `lessonBlocks` events. `features/schedule/model` allocates
@@ -79,7 +86,7 @@
   the default general Week and Day. In Week, `SevenDays` fixes seven equal
   columns to one time axis. `weekRanges` groups exact intervals before
   `verticalLayout` resolves partial overlaps. Each event keeps its identity.
-  Narrow layouts show per-schedule time strips and open Day on tap.
+  Narrow layouts show up to three named time strips. `overflowTimes` counts additional schedules and keeps event details for the time sheet.
   `useColumnOrder` handles pointer and keyboard gestures. `reorderColumns`
   maps the visible order into the full selection for one history change.
   In Day, `week-board.ts` projects folded and pinned keys onto the selection.

@@ -85,13 +85,13 @@ Scope captions never ellipsize;
 the whole-group caption is “Все” and short subgroup numbers retain a separate
 chevron. One schedule-search icon opens a dialog combining search and the complete
 selection of all schedule kinds with move-up/down and removal. A nonempty query
-gives the body to results; “Управлять выбранными” opens management in the same
+gives the body to results; “Выбраны” opens management in the same
 dialog, and Back restores the query and result scroll. Empty search shows quiet
 management rows. The whole dialog can scroll at very short viewport heights.
-Desktop management drag commits its final insertion order once, so one Back/Forward
+Pointer and touch management drag commits its final insertion order once, so one Back/Forward
 restores the pre/post-drop order. Cancellation leaves history unchanged.
 Move-up/down buttons support touch; Alt+arrows remain available.
-The strip also retains drag without a visible grip and suppresses menu opening after a drag.
+The same dotted grip works in search, the strip and the board. A drag suppresses the following click.
 Removing the last group keeps the search open and focuses its
 input. The unified search starts empty, without suggestions, and queries the
 official group/lecturer/room categories plus the configured local VUC catalogue.
@@ -125,11 +125,18 @@ providing a solid boundary for native mobile scroll-edge effects. Day source
 status sticks below it when present; keyboard scrolling reserves room for the app header.
 The default general Week fits Monday through Sunday across the viewport.
 All dates share one time axis. On wide screens, select a lesson for details.
-Events in the same interval can share its space. A +N button opens Day
-when more lessons coincide than fit. On phones, each date shows parallel
-strips in the order and colors of the visible schedules. Tap a strip or
-date to open Day. Keyboard users can move between dates with the arrows
-and press Enter. Unavailable data remains marked even alongside known lessons.
+Events in the same interval can share its space. A +N button lists the
+remaining events at that time. On phones a single schedule shows rooms.
+Up to three named schedules have their own strips. Further visible schedules
+are counted once each at the start of their classes. Close starts share a tap
+target and retain individual times in the list. Selecting a result opens Day
+at the corresponding column. Folding affects display only.
+
+Tap a date to open Day. Keyboard users can move between dates with the arrows
+and press Enter. Back restores the originating Week, scroll and focused date
+even when the two entries have the same date. Only explicit view choices
+change the preferred screen. All views share header controls. VUC retains
+its separate selections and published document dates.
 
 The general ordered Day opens one date with schedules side by side.
 Each date has one horizontal timeline per on-screen schedule. Rows match the
@@ -142,7 +149,7 @@ stop with arrow navigation. Tapping the selected date reveals its first column.
 Week and Day share the same order and folding state. Drag headings or rows
 in “Колонки” by the dotted handles. Alt with Left or Right moves a heading,
 and Alt with Up or Down moves a row. Dropping across the pinned first
-position releases the pin. Only entries in the dragged strip or filtered
+position releases the pin and offers undo. Only entries in the dragged strip or filtered
 list change places. Escape cancels the gesture. A completed reorder updates
 the comparison and its URL once.
 
@@ -178,7 +185,7 @@ saved/document qualifications and room/building or remote details. Other dates,
 lecturers/rooms and unusable or unresolved inputs do not infer a personal
 schedule or a finished day. The clock follows minute boundaries and focus return.
 Custom scrollbars fade out fully when idle, preserving their reserved space.
-The selected-schedule strip reserves an eight-pixel scrollbar track below its 44-pixel chips. Soft edge fades appear only where more selections can be scrolled into view. Exclusion outlines stay inside the 44-pixel chip bounds. The visible thumb is four pixels thick and never covers the schedule-menu control. Drag previews reuse the same chip grammar, names and height; their cloned controls are inert.
+The selected-schedule strip reserves an eight-pixel scrollbar track below its 44-pixel chips. Soft edge fades appear only where more selections can be scrolled into view. Exclusion outlines stay inside the 44-pixel chip bounds. The visible thumb is four pixels thick and never covers the schedule-menu control. The dragged chip follows the pointer while neighbouring chips show its destination.
 Scrolling, hover, dragging and visible keyboard focus reveal them; focus left by
 a click or tap does not. Forced-color mode keeps scrollbars visible.
 Today stays beside the date, including desktop Week, and remains available in
@@ -191,8 +198,7 @@ Compact hour labels omit `:00`; full times remain available to assistive technol
 and in lesson details. The time scale and event durations stay proportional.
 Online lessons use a contrasting two-pixel dashed outline.
 Shared presence is enabled by default and uses an amber bracket. Shared free
-windows are available in the summary and can be shown as green bands from
-Display settings. Both layers require at least two usable participants. Their independent visibility is transient presentation state in Display
+windows are available in the summary and highlighted in green by default. Display settings can hide either layer. Both layers require at least two usable participants. Their independent visibility is transient presentation state in Display
 settings; it does not alter comparison inputs or links. Compact summaries show
 both results. The existing URL mode remains readable and selects summary order
 for old links; it no longer limits the visible calendar to one layer.
@@ -385,18 +391,34 @@ numbers. There is no subgroup shade setting. The side-index concept (03) is
 preferred for future exploration but remains a mockup, with implementation deferred.
 Saved-data muting is independent of subgroup membership and remains enabled.
 
-Time board is retained as a future UX idea, not part of the current release:
-show common windows across the week and compact per-group occupancy rows, with
-shared lessons listed once. Before implementation, clarify busy versus off-campus
-time, exact interval boundaries, participant visibility and unavailable data.
+### Finding time together
 
-Home restores the last intentionally edited selection, separately for the general
-calendar and VUC. Opening or copying a link, changing dates or comparison mode,
-and Back/Forward do not adopt that temporary selection. Adding, removing,
-reordering or changing a subgroup does. Learning public group names for offline
-links is independent of saving the workspace. Repeating an active day, week,
-mode, subgroup or order creates no history entry; real changes retain their
-Back/Forward steps.
+One schedule shows the current and next rooms or the first upcoming lessons
+on the selected date. Alternatives, online classes and saved data are labelled.
+With multiple participants, the next common break uses the remaining duration
+on Omsk today and looks through Sunday. Only dates with complete comparison
+coverage qualify. The full summary retains earlier intervals. Sharing a time
+includes the date, Omsk time, participants and a live link. No time is reserved.
+
+“Пересечения” compares two selected groups or lecturers on demand. The
+editable semester presets are September through January and February through
+August. These are date shortcuts. A custom search is limited to 217 days.
+Only weeks with usable data for both participants contribute results. Missing
+weeks can be retried. A common class requires a matching nonempty event ID
+and occurrence details. Other time overlaps show both subjects and locations.
+Presence covers the interval between on-site lessons and includes teaching time.
+
+With a group and a lecturer, “У аудитории” suggests at most ten minutes
+directly before or after a published on-site lesson with a room. Both schedules
+must be clear during that time within the group's on-site day. Online classes
+also block time. The suggestions cannot confirm presence or travel time.
+
+Home restores the last saved selection separately for the calendar and VUC.
+A different general comparison opened by link leaves an existing workspace
+untouched until “Сохранить набор”. “К своему” returns Home. An ordinary edit
+outside that temporary comparison saves the selection. Learning public group
+names for offline links is independent of saving the workspace. Repeated edits
+with no change add no history entry. Actual edits retain Back/Forward steps.
 
 Comparisons live in readable URLs, not on the server. Current-week source data
 is cached for thirty minutes, future weeks for an hour, past weeks for a day; group
